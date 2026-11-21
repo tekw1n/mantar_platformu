@@ -12,6 +12,9 @@ if ($host === 'fef.ogu.edu.tr') {
     define('BASE_URL', 'https://fef.ogu.edu.tr/webler/821620241072');
     define('DB_NAME', 'db_821620241072');
     define('DB_USER', '821620241072');
+    // Never show errors or exception traces (they carry DB_PASS in the PDO constructor args).
+    ini_set('display_errors', '0');
+    ini_set('zend.exception_ignore_args', '1');
 } else {
     define('APP_ENV', 'local');
     define('BASE_URL', $scheme . '://localhost/mantar_platformu');
