@@ -1,0 +1,5 @@
+uploads/
+vendor/
+node_modules/
+*.sql.bak
+.git/
