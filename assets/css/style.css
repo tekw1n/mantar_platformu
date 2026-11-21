@@ -200,3 +200,25 @@ input[aria-invalid="true"] { border-color: var(--safety-danger-border); }
 .photo-row__item { margin: 0; }
 .photo-row__item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--color-border); }
 .photo-row__item figcaption { font-size: var(--text-sm); color: var(--color-muted-foreground); margin-top: var(--space-1); }
+
+/* Observation map */
+:root {
+  --map-verified: #15803d;
+  --map-unverified: #d97706;
+  --map-height: 32rem;
+}
+.map { height: var(--map-height); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: var(--shadow-sm); z-index: 0; }
+.map--picker { height: 18rem; }
+.pin {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 50%; border: 2px solid #fff; box-shadow: var(--shadow-md);
+  color: #fff; font: 700 var(--text-sm)/1 var(--font-body);
+}
+.pin--verified { background: var(--map-verified); }
+.pin--unverified { background: var(--map-unverified); color: var(--safety-unverified-fg); }
+.popup { min-width: 12rem; font-family: var(--font-body); }
+.popup > * + * { margin-top: var(--space-1); }
+.popup__img { display: block; width: 100%; max-width: 12rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); }
+.popup__name { font-family: var(--font-heading); font-style: italic; }
+.popup__warn { font-size: var(--text-sm); color: var(--safety-danger-fg); font-weight: 500; }
+.popup__id { font-size: 0.75rem; color: var(--color-muted-foreground); word-break: break-all; }

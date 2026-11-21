@@ -5,5 +5,6 @@
         <p class="site-footer__note">Bu platform bilgilendirme amaçlıdır. Fotoğraf veya çevrimiçi bilgiyle yenilebilirlik kararı vermeyin: yanlış tür tayini ölümcül olabilir. Yenilebilirlik için uzman mikolog onayı gerekir.</p>
     </div>
 </footer>
+<?= $footExtra ?? '' ?>
 </body>
 </html>

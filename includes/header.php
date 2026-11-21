@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/** Expects $pageTitle (string). auth.php must be loaded by the page. */
+/** Expects $pageTitle (string). Optional $headExtra (trusted HTML for <head>). auth.php must be loaded by the page. */
 $u = current_user();
 $pageTitle = $pageTitle ?? 'Mantar Platformu';
 $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
@@ -17,6 +17,7 @@ $nav = static fn(string $file, string $label): string =>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/css/style.css">
+    <?= $headExtra ?? '' ?>
 </head>
 <body>
 <a class="skip-link" href="#main">İçeriğe geç</a>
@@ -26,6 +27,7 @@ $nav = static fn(string $file, string $label): string =>
         <nav class="nav" aria-label="Ana menü">
             <?= $nav('index.php', 'Ana sayfa') ?>
             <?= $nav('taxa.php', 'Türler') ?>
+            <?= $nav('map.php', 'Gözlem Haritası') ?>
             <?php if ($u): ?>
                 <?= $nav('observe.php', 'Gözlem ekle') ?>
                 <?php if (in_array($u['role'], ['mycologist', 'admin'], true)): ?><?= $nav('admin/verify.php', 'Doğrulama') ?><?= $nav('admin/taxa.php', 'Tür yönetimi') ?><?php endif; ?>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/observations.php';
+require_once __DIR__ . '/includes/map.php';
 
 $user   = require_login();
 $form   = array_fill_keys(['decimal_latitude', 'decimal_longitude', 'event_date', 'locality_name', 'substrate_notes', 'scientific_name'], '');
@@ -66,6 +67,8 @@ $input = static function (string $name, string $label, string $type = 'text', st
         . '" type="' . $type . '" value="' . e($form[$name]) . '"' . $inv . '>' . $h . $err . '</div>';
 };
 
+[$headExtra, $footExtra] = leaflet_assets(false);
+$footExtra .= '<script src="' . e(BASE_URL) . '/assets/js/picker.js"></script>';
 $pageTitle = 'Gözlem ekle';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -76,6 +79,10 @@ require __DIR__ . '/includes/header.php';
     <?= csrf_field() ?>
     <input type="hidden" name="MAX_FILE_SIZE" value="<?= PHOTO_MAX_BYTES ?>">
     <h2>Konum ve tarih</h2>
+    <div class="field">
+        <p class="field__help" id="picker-help">Haritaya tıklayarak konumu seç; enlem ve boylam otomatik dolar.</p>
+        <div id="picker" class="map map--picker" role="application" aria-describedby="picker-help"></div>
+    </div>
     <?= $input('decimal_latitude', 'Enlem *', 'text', 'Ondalık derece, örn. 39.766193') ?>
     <?= $input('decimal_longitude', 'Boylam *', 'text', 'Ondalık derece, örn. 30.526714') ?>
     <?= $input('locality_name', 'Lokalite') ?>
