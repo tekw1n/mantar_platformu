@@ -15,12 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash($error ?? 'Geçersiz gözlem.', 'error');
     } else {
         // Only still-pending rows change, so concurrent reviewers cannot overwrite each other.
+        // user_id <> reviewer: nobody may review their own observation (enforced in SQL, not just UI).
         $st = db()->prepare(
             'UPDATE observations SET verification_status = ?, taxon_id = ?, verified_by = ?, verified_at = NOW()
-             WHERE id = ? AND verification_status = \'unverified\''
+             WHERE id = ? AND verification_status = \'unverified\' AND user_id <> ?'
         );
         try {
-            $st->execute([$status, $taxonId, $user['id'], $oid]);
+            $st->execute([$status, $taxonId, $user['id'], $oid, $user['id']]);
             $done = $st->rowCount() === 1;
         } catch (PDOException $ex) {
             if ($ex->getCode() !== '23000') { // FK: taxon deleted meanwhile
@@ -28,16 +29,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $done = false;
         }
-        flash($done ? 'Gözlem güncellendi.' : 'Gözlem güncellenemedi (zaten işlenmiş veya tür geçersiz).', $done ? 'success' : 'error');
+        flash($done ? 'Gözlem güncellendi.' : 'Gözlem güncellenemedi (zaten işlenmiş, tür geçersiz veya kendi gözleminiz).', $done ? 'success' : 'error');
     }
     redirect('admin/verify.php');
 }
 
-$pending = db()->query(
+$pendingSt = db()->prepare(
     'SELECT id, occurrence_id, recorded_by, scientific_name, decimal_latitude, decimal_longitude,
             locality_name, event_date, substrate_notes
-     FROM observations WHERE verification_status = \'unverified\' ORDER BY created_at, id'
-)->fetchAll();
+     FROM observations WHERE verification_status = \'unverified\' AND user_id <> ? ORDER BY created_at, id'
+);
+$pendingSt->execute([$user['id']]); // own observations are not reviewable by their author
+$pending = $pendingSt->fetchAll();
 
 $photos = [];
 if ($pending) {
