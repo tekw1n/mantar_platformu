@@ -2,5 +2,6 @@ config/env.local.php
 uploads/*
 !uploads/.gitkeep
 !uploads/.htaccess
+!uploads/index.html
 .DS_Store
 *.log
