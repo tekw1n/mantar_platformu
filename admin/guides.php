@@ -15,6 +15,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $editId = ($pid !== false && $pid > 0) ? $pid : null;
     [$row, $errors] = validate_guide($_POST);
     $form = array_map(static fn($v) => (string)($v ?? ''), $row);
+    if (!$errors && $editId !== null) {
+        // UPDATE affects 0 rows for a deleted guide yet looks successful, so check first.
+        $ex = db()->prepare('SELECT 1 FROM guides WHERE id = ?');
+        $ex->execute([$editId]);
+        if (!$ex->fetchColumn()) {
+            flash('Rehber bulunamadı (silinmiş olabilir); değişiklikler kaydedilmedi.', 'error');
+            redirect('admin/guides.php');
+        }
+    }
     if (!$errors) {
         $base = guide_slug($row['title']);
         // Retry with a numeric suffix when the slug is taken by another guide.
