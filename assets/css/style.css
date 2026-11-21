@@ -222,3 +222,24 @@ input[aria-invalid="true"] { border-color: var(--safety-danger-border); }
 .popup__name { font-family: var(--font-heading); font-style: italic; }
 .popup__warn { font-size: var(--text-sm); color: var(--safety-danger-fg); font-weight: 500; }
 .popup__id { font-size: 0.75rem; color: var(--color-muted-foreground); word-break: break-all; }
+
+/* Guides */
+.guide { max-width: 48rem; margin-inline: auto; }
+.guide__meta { color: var(--color-muted-foreground); font-size: var(--text-sm); }
+.guide__body p { max-width: 65ch; }
+
+/* Home */
+.hero-warning {
+  background: var(--safety-danger-bg); color: var(--safety-danger-fg);
+  border: 2px solid var(--safety-danger-border); border-left-width: 8px;
+  border-radius: var(--radius); padding: var(--space-4) var(--space-6); margin-bottom: var(--space-6);
+}
+.hero-warning h2 { color: var(--safety-danger-fg); font-size: var(--text-lg); margin-bottom: var(--space-2); }
+.hero-warning p { margin: 0; }
+.stats { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin: 0 0 var(--space-6); }
+.stat { text-align: center; }
+.stat__value { display: block; font: 700 var(--text-2xl)/1.2 var(--font-heading); color: var(--color-primary); }
+.stat__label { color: var(--color-muted-foreground); font-size: var(--text-sm); }
+.quick-links { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.quick-links .card h2 { font-size: var(--text-lg); margin-bottom: var(--space-2); }
+.quick-links .card p { color: var(--color-muted-foreground); font-size: var(--text-sm); }

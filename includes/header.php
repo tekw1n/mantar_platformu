@@ -28,9 +28,10 @@ $nav = static fn(string $file, string $label): string =>
             <?= $nav('index.php', 'Ana sayfa') ?>
             <?= $nav('taxa.php', 'Türler') ?>
             <?= $nav('map.php', 'Gözlem Haritası') ?>
+            <?= $nav('guides.php', 'Bilgi Arşivi') ?>
             <?php if ($u): ?>
                 <?= $nav('observe.php', 'Gözlem ekle') ?>
-                <?php if (in_array($u['role'], ['mycologist', 'admin'], true)): ?><?= $nav('admin/verify.php', 'Doğrulama') ?><?= $nav('admin/taxa.php', 'Tür yönetimi') ?><?php endif; ?>
+                <?php if (in_array($u['role'], ['mycologist', 'admin'], true)): ?><?= $nav('admin/verify.php', 'Doğrulama') ?><?= $nav('admin/taxa.php', 'Tür yönetimi') ?><?= $nav('admin/guides.php', 'Rehber yönetimi') ?><?php endif; ?>
                 <?php if ($u['role'] === 'admin'): ?><?= $nav('admin/users.php', 'Kullanıcılar') ?><?php endif; ?>
                 <span class="nav__user"><?= e($u['username']) ?> <span class="badge badge--role"><?= e($u['role']) ?></span></span>
                 <form class="nav__form" method="post" action="<?= e(BASE_URL) ?>/logout.php">
