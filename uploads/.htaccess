@@ -1,7 +1,5 @@
 # Uploads are data only: never execute anything here.
-# Apache 2.4 / CGI-safe (php_flag only exists under mod_php and causes HTTP 500 elsewhere).
+# Apache 2.4 / CGI-safe: no RemoveHandler/Options (they cause HTTP 500 under restrictive AllowOverride).
 <FilesMatch "\.(php|phtml|php[3-8])$">
     Require all denied
 </FilesMatch>
-RemoveHandler .php .phtml .php5
-Options -ExecCGI -Indexes
