@@ -127,3 +127,13 @@ CREATE TABLE IF NOT EXISTS guides (
     KEY idx_guides_category (category),
     CONSTRAINT fk_guides_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Failed-login / registration attempt log for rate limiting (rows older than a day are purged on write).
+CREATE TABLE IF NOT EXISTS throttle (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    kind          ENUM('login', 'register') NOT NULL,
+    throttle_key  VARCHAR(190) NOT NULL COMMENT 'ip:<addr> or email:<lowercase>',
+    attempted_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_throttle_lookup (kind, throttle_key, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

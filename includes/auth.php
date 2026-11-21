@@ -35,6 +35,28 @@ function current_user(): ?array
     return $user;
 }
 
+/**
+ * Attempts of $kind recorded for $key in the last $window seconds.
+ * shortcut: keyed by REMOTE_ADDR, so users behind one shared proxy/NAT share a budget; upgrade if that bites.
+ */
+function throttle_count(string $kind, string $key, int $window): int
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM throttle WHERE kind = ? AND throttle_key = ? AND attempted_at > NOW() - INTERVAL ' . $window . ' SECOND');
+    $st->execute([$kind, substr($key, 0, 190)]);
+    return (int)$st->fetchColumn();
+}
+
+function throttle_hit(string $kind, string $key): void
+{
+    db()->prepare('INSERT INTO throttle (kind, throttle_key) VALUES (?, ?)')->execute([$kind, substr($key, 0, 190)]);
+    db()->exec('DELETE FROM throttle WHERE attempted_at < NOW() - INTERVAL 1 DAY');
+}
+
+function client_key(): string
+{
+    return 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+}
+
 function login_user(int $id): void
 {
     session_regenerate_id(true);

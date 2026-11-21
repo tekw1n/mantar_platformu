@@ -16,16 +16,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
 
-    $st = db()->prepare('SELECT id, password_hash FROM users WHERE email = ?');
-    $st->execute([$email]);
-    $row = $st->fetch();
+    $keys = [client_key(), 'email:' . strtolower($email)];
+    // Failed attempts only: 15 min window, 20 per IP and 5 per target account.
+    if (throttle_count('login', $keys[0], 900) >= 20 || throttle_count('login', $keys[1], 900) >= 5) {
+        http_response_code(429);
+        $error = 'Çok fazla başarısız deneme. 15 dakika sonra tekrar dene.';
+    } else {
+        $st = db()->prepare('SELECT id, password_hash FROM users WHERE email = ?');
+        $st->execute([$email]);
+        $row = $st->fetch();
 
-    $ok = password_verify($password, $row['password_hash'] ?? DUMMY_HASH);
-    if ($row && $ok) {
-        login_user((int)$row['id']);
-        redirect('index.php');
+        $ok = password_verify($password, $row['password_hash'] ?? DUMMY_HASH);
+        if ($row && $ok) {
+            login_user((int)$row['id']);
+            redirect('index.php');
+        }
+        array_map(static fn(string $k) => throttle_hit('login', $k), $keys);
+        $error = 'E-posta veya parola hatalı.';
     }
-    $error = 'E-posta veya parola hatalı.';
 }
 
 $pageTitle = 'Giriş';

@@ -7,6 +7,7 @@ if (current_user()) {
 }
 
 $errors = [];
+$blocked = false;
 $v = ['username' => '', 'email' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
@@ -15,11 +16,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password      = (string)($_POST['password'] ?? '');
     $errors = validate_registration($v['username'], $v['email'], $password, (string)($_POST['confirm'] ?? ''));
 
-    if (!$errors) {
+    // 5 new accounts per IP per hour.
+    if (!$errors && throttle_count('register', client_key(), 3600) >= 5) {
+        http_response_code(429);
+        $blocked = true;
+    } elseif (!$errors) {
         try {
             // Role is never taken from input: new accounts are always 'user'.
             $st = db()->prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, \'user\')');
             $st->execute([$v['username'], $v['email'], password_hash($password, PASSWORD_BCRYPT)]);
+            throttle_hit('register', client_key());
             login_user((int)db()->lastInsertId());
             flash('Hesap oluşturuldu. Hoş geldin!', 'success');
             redirect('index.php');
@@ -41,6 +47,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="card card--narrow">
     <h1>Kayıt ol</h1>
+    <?php if ($blocked): ?><div class="alert alert--error" role="alert">Bu adresten çok fazla kayıt yapıldı. Daha sonra tekrar dene.</div><?php endif; ?>
     <form method="post" novalidate>
         <?= csrf_field() ?>
         <div class="field">
