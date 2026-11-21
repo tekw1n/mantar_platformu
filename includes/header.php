@@ -25,7 +25,9 @@ $nav = static fn(string $file, string $label): string =>
         <a class="brand" href="<?= e(BASE_URL) ?>/index.php">Mantar Platformu</a>
         <nav class="nav" aria-label="Ana menü">
             <?= $nav('index.php', 'Ana sayfa') ?>
+            <?= $nav('taxa.php', 'Türler') ?>
             <?php if ($u): ?>
+                <?php if (in_array($u['role'], ['mycologist', 'admin'], true)): ?><?= $nav('admin/taxa.php', 'Tür yönetimi') ?><?php endif; ?>
                 <?php if ($u['role'] === 'admin'): ?><?= $nav('admin/users.php', 'Kullanıcılar') ?><?php endif; ?>
                 <span class="nav__user"><?= e($u['username']) ?> <span class="badge badge--role"><?= e($u['role']) ?></span></span>
                 <form class="nav__form" method="post" action="<?= e(BASE_URL) ?>/logout.php">
