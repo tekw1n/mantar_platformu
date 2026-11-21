@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS species_habitats (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Directional: taxon_id (usually edible) -> lookalike_taxon_id (the dangerous imposter).
+-- RESTRICT on the lookalike side: deleting a dangerous taxon must not silently drop warnings.
 CREATE TABLE IF NOT EXISTS lookalikes (
     id                     INT UNSIGNED NOT NULL AUTO_INCREMENT,
     taxon_id               INT UNSIGNED NOT NULL,
@@ -64,7 +65,7 @@ CREATE TABLE IF NOT EXISTS lookalikes (
     PRIMARY KEY (id),
     UNIQUE KEY uq_lookalike_pair (taxon_id, lookalike_taxon_id),
     CONSTRAINT fk_la_taxon     FOREIGN KEY (taxon_id)           REFERENCES taxa (id) ON DELETE CASCADE,
-    CONSTRAINT fk_la_lookalike FOREIGN KEY (lookalike_taxon_id) REFERENCES taxa (id) ON DELETE CASCADE,
+    CONSTRAINT fk_la_lookalike FOREIGN KEY (lookalike_taxon_id) REFERENCES taxa (id) ON DELETE RESTRICT,
     CONSTRAINT chk_la_distinct CHECK (taxon_id <> lookalike_taxon_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

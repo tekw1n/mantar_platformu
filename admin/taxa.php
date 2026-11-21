@@ -23,8 +23,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($editId === null || ($_POST['confirm'] ?? '') !== '1') {
             flash('Silmek için onay kutusunu işaretle.', 'error');
         } else {
-            db()->prepare('DELETE FROM taxa WHERE id = ?')->execute([$editId]);
-            flash('Tür silindi.', 'success');
+            try {
+                db()->prepare('DELETE FROM taxa WHERE id = ?')->execute([$editId]);
+                flash('Tür silindi.', 'success');
+            } catch (PDOException $ex) {
+                if ($ex->getCode() !== '23000') {
+                    throw $ex;
+                }
+                flash('Bu tür başka türlerin "tehlikeli benzeri" olarak kayıtlı; önce o benzer kayıtlarını kaldırın.', 'error');
+            }
         }
         redirect('admin/taxa.php');
     }
