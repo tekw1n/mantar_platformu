@@ -67,6 +67,134 @@ check('role: user cannot review', !role_allows('user', ['mycologist', 'admin']))
 check('role: mycologist can', role_allows('mycologist', ['mycologist', 'admin']));
 check('role: anonymous cannot', !role_allows(null, ['mycologist', 'admin']));
 
+// --- sanitize_image: metadata stripping, orientation, alpha, refusals ---
+function skip(string $name): void
+{
+    echo "SKIP  $name\n";
+}
+
+/** JPEG (left half red, right half blue) carrying EXIF Orientation + GPS refs, an XMP block and a COM block. */
+function jpeg_with_metadata(string $path, int $w, int $h, int $orientation): void
+{
+    $im = imagecreatetruecolor($w, $h);
+    imagefilledrectangle($im, 0, 0, intdiv($w, 2) - 1, $h - 1, imagecolorallocate($im, 255, 0, 0));
+    imagefilledrectangle($im, intdiv($w, 2), 0, $w - 1, $h - 1, imagecolorallocate($im, 0, 0, 255));
+    ob_start();
+    imagejpeg($im, null, 95);
+    $jpeg = (string)ob_get_clean();
+
+    $tiff = 'II' . pack('vV', 42, 8)
+        . pack('v', 2) . pack('vvVvv', 0x0112, 3, 1, $orientation, 0) . pack('vvVV', 0x8825, 4, 1, 38) . pack('V', 0)
+        . pack('v', 2) . pack('vvV', 1, 2, 2) . "N\0\0\0" . pack('vvV', 3, 2, 2) . "E\0\0\0" . pack('V', 0);
+    $exif = "Exif\0\0" . $tiff;
+    $xmp  = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>GPSMARK-XMP</x:xmpmeta>";
+    $com  = 'GPSMARK-COM';
+    $seg  = static fn(string $marker, string $data): string => "\xFF" . $marker . pack('n', strlen($data) + 2) . $data;
+    file_put_contents($path, substr($jpeg, 0, 2) . $seg("\xE1", $exif) . $seg("\xE1", $xmp) . $seg("\xFE", $com) . substr($jpeg, 2));
+}
+
+/** PNG with one 50%-transparent pixel plus a tEXt chunk carrying a marker. */
+function png_with_metadata(string $path): void
+{
+    $im = imagecreatetruecolor(4, 4);
+    imagealphablending($im, false);
+    imagesavealpha($im, true);
+    imagefill($im, 0, 0, imagecolorallocatealpha($im, 10, 20, 30, 64));
+    ob_start();
+    imagepng($im);
+    $png  = (string)ob_get_clean();
+    $data = "Comment\0GPSMARK-PNG";
+    $chunk = pack('N', strlen($data)) . 'tEXt' . $data . pack('N', crc32('tEXt' . $data));
+    file_put_contents($path, substr($png, 0, 33) . $chunk . substr($png, 33)); // after signature + IHDR
+}
+
+$sdir = sys_get_temp_dir() . '/obs_san_' . bin2hex(random_bytes(4));
+mkdir($sdir);
+$leftovers = static fn(string $d): array => array_values(array_diff(scandir($d), ['.', '..']));
+$hasExif = function_exists('exif_read_data');
+
+// JPEG: metadata gone, pixels kept, format kept
+jpeg_with_metadata($sdir . '/in.jpg', 32, 16, 1);
+check('sanitize: fixture really carries GPS markers', str_contains((string)file_get_contents($sdir . '/in.jpg'), 'GPSMARK-XMP'));
+if ($hasExif) {
+    check('sanitize: fixture EXIF has GPS ref', (@exif_read_data($sdir . '/in.jpg')['GPSLatitudeRef'] ?? null) === 'N');
+}
+check('sanitize: jpeg ok', sanitize_image($sdir . '/in.jpg', 'image/jpeg', $sdir . '/out.jpg') === null);
+$out = (string)file_get_contents($sdir . '/out.jpg');
+check('sanitize: jpeg has no Exif/XMP/COM bytes',
+    !str_contains($out, 'Exif') && !str_contains($out, 'GPSMARK') && !str_contains($out, 'ns.adobe.com'));
+if ($hasExif) {
+    check('sanitize: jpeg has no GPS in exif_read_data', !isset((@exif_read_data($sdir . '/out.jpg') ?: [])['GPSLatitudeRef']));
+}
+check('sanitize: jpeg stays jpeg', (new finfo(FILEINFO_MIME_TYPE))->file($sdir . '/out.jpg') === 'image/jpeg');
+check('sanitize: jpeg size kept', array_slice(getimagesize($sdir . '/out.jpg'), 0, 2) === [32, 16]);
+check('sanitize: output mode 0644', (fileperms($sdir . '/out.jpg') & 0777) === 0644);
+check('sanitize: no temp leftovers', $leftovers($sdir) === ['in.jpg', 'out.jpg']);
+
+// JPEG orientation 6 (rotate 90 CW): 32x16 -> 16x32, red half ends up on top
+if ($hasExif) {
+    jpeg_with_metadata($sdir . '/rot.jpg', 32, 16, 6);
+    check('sanitize: orientation 6 ok', sanitize_image($sdir . '/rot.jpg', 'image/jpeg', $sdir . '/rot_out.jpg') === null);
+    check('sanitize: orientation 6 rotates to 16x32', array_slice(getimagesize($sdir . '/rot_out.jpg'), 0, 2) === [16, 32]);
+    $im  = imagecreatefromjpeg($sdir . '/rot_out.jpg');
+    $top = imagecolorat($im, 8, 4);
+    $bot = imagecolorat($im, 8, 28);
+    check('sanitize: orientation 6 puts red on top', (($top >> 16) & 255) > 200 && (($bot & 255) > 200));
+} else {
+    skip('sanitize: orientation (exif extension missing)');
+}
+
+// PNG: chunk gone, alpha kept
+png_with_metadata($sdir . '/in.png');
+check('sanitize: png fixture has marker', str_contains((string)file_get_contents($sdir . '/in.png'), 'GPSMARK-PNG'));
+check('sanitize: png ok', sanitize_image($sdir . '/in.png', 'image/png', $sdir . '/out.png') === null);
+check('sanitize: png marker gone', !str_contains((string)file_get_contents($sdir . '/out.png'), 'GPSMARK'));
+check('sanitize: png stays png', (new finfo(FILEINFO_MIME_TYPE))->file($sdir . '/out.png') === 'image/png');
+$px = imagecolorat(imagecreatefrompng($sdir . '/out.png'), 1, 1);
+check('sanitize: png alpha kept', (($px >> 24) & 127) === 64 && (($px >> 16) & 255) === 10);
+
+// WebP: only where this GD build can do it; otherwise it must be refused
+$wp = imagecreatetruecolor(4, 4);
+if (function_exists('imagewebp') && function_exists('imagecreatefromwebp')) {
+    imagealphablending($wp, false);
+    imagesavealpha($wp, true);
+    imagefill($wp, 0, 0, imagecolorallocatealpha($wp, 10, 20, 30, 64));
+    imagewebp($wp, $sdir . '/in.webp', 90);
+    check('sanitize: webp ok', sanitize_image($sdir . '/in.webp', 'image/webp', $sdir . '/out.webp') === null);
+    check('sanitize: webp stays webp', (new finfo(FILEINFO_MIME_TYPE))->file($sdir . '/out.webp') === 'image/webp');
+    $a = (imagecolorat(imagecreatefromwebp($sdir . '/out.webp'), 1, 1) >> 24) & 127;
+    check('sanitize: webp alpha kept', abs($a - 64) <= 4);
+} else {
+    skip('sanitize: webp encode (GD without WebP)');
+    file_put_contents($sdir . '/in.webp', 'RIFF....WEBPVP8 '); // content irrelevant: refusal happens before decoding
+    check('sanitize: webp refused when GD lacks it', sanitize_image($sdir . '/in.webp', 'image/webp', $sdir . '/out.webp') !== null && !file_exists($sdir . '/out.webp'));
+}
+
+// Refusals leave nothing behind and never store the original
+file_put_contents($sdir . '/junk.jpg', random_bytes(256));
+check('sanitize: corrupt file refused', sanitize_image($sdir . '/junk.jpg', 'image/jpeg', $sdir . '/junk_out.jpg') !== null && !file_exists($sdir . '/junk_out.jpg'));
+check('sanitize: mime mismatch refused', sanitize_image($sdir . '/in.png', 'image/jpeg', $sdir . '/mm.jpg') !== null && !file_exists($sdir . '/mm.jpg'));
+check('sanitize: unknown mime refused', sanitize_image($sdir . '/in.png', 'image/gif', $sdir . '/gif.gif') !== null && !file_exists($sdir . '/gif.gif'));
+foreach (['imagecreatefromjpeg', 'imagejpeg', 'imagecreatetruecolor'] as $missing) {
+    $without = static fn(string $fn): bool => $fn !== $missing && function_exists($fn);
+    $name = "$missing missing";
+    check("sanitize: $name -> refused, original not stored",
+        sanitize_image($sdir . '/in.jpg', 'image/jpeg', $sdir . '/gd_' . $missing . '.jpg', $without) !== null && !file_exists($sdir . '/gd_' . $missing . '.jpg'));
+}
+check('sanitize: missing target dir refused', sanitize_image($sdir . '/in.jpg', 'image/jpeg', $sdir . '/nope/x.jpg') !== null);
+mkdir($sdir . '/blocked');
+file_put_contents($sdir . '/blocked/keep', 'x');
+$before = $leftovers($sdir);
+check('sanitize: failed final rename refused', sanitize_image($sdir . '/in.jpg', 'image/jpeg', $sdir . '/blocked') !== null);
+check('sanitize: failed rename leaves no temp file', $leftovers($sdir) === $before && is_dir($sdir . '/blocked'));
+
+foreach (glob($sdir . '/blocked/*') as $p) {
+    unlink($p);
+}
+rmdir($sdir . '/blocked');
+array_map('unlink', glob($sdir . '/*'));
+rmdir($sdir);
+
 array_map('unlink', glob($dir . '/*'));
 rmdir($dir);
 exit($fails ? 1 : 0);

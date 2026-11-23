@@ -75,7 +75,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($f === null && $angle === 'habitat') { continue; } ?>
                 <figure class="photo-row__item">
                     <?php if ($f !== null): ?>
-                        <a href="<?= e(BASE_URL) ?>/uploads/<?= e($f) ?>"><img src="<?= e(BASE_URL) ?>/uploads/<?= e($f) ?>" alt="<?= e($label) ?>" loading="lazy"></a>
+                        <a href="<?= e(BASE_URL) ?>/uploads/<?= e($f) ?>" data-lightbox data-caption="<?= e($label . ' — Gözlem #' . $oid) ?>"><img src="<?= e(BASE_URL) ?>/uploads/<?= e($f) ?>" alt="<?= e($label) ?>" loading="lazy"></a>
                     <?php else: ?>
                         <p class="field__error">Eksik fotoğraf</p>
                     <?php endif; ?>
