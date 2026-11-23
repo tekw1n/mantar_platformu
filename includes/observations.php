@@ -113,6 +113,76 @@ function photo_filename(string $ext): string
     return bin2hex(random_bytes(16)) . '.' . $ext;
 }
 
+const PHOTO_MAX_PIXELS = 16_000_000; // keeps GD (4 bytes/pixel, doubled while rotating) inside 256M
+const PHOTO_GD_FUNCS = [
+    'image/jpeg' => ['imagecreatefromjpeg', 'imagejpeg', 85],
+    'image/png'  => ['imagecreatefrompng', 'imagepng', 6],
+    'image/webp' => ['imagecreatefromwebp', 'imagewebp', 85],
+];
+
+/**
+ * Re-encode a validated upload with GD so EXIF, GPS, XMP and every other embedded block is dropped.
+ * Writes $dest atomically (temp file in the same directory, then rename). Returns an error message, or null on success.
+ * $fnExists is a test hook to simulate a GD build that lacks a function. Never falls back to storing the original.
+ */
+function sanitize_image(string $src, string $mime, string $dest, ?callable $fnExists = null): ?string
+{
+    $fnExists ??= 'function_exists';
+    [$read, $write, $quality] = PHOTO_GD_FUNCS[$mime] ?? [null, null, 0];
+    if ($read === null || !$fnExists('imagecreatetruecolor') || !$fnExists($read) || !$fnExists($write)) {
+        return 'Sunucu bu görsel biçimini güvenli biçimde işleyemiyor; fotoğraf kabul edilmedi.';
+    }
+    $dir = dirname($dest);
+    if (!is_dir($dir) || !is_writable($dir)) {
+        return 'Fotoğraf kaydedilemedi.';
+    }
+    $info = @getimagesize($src);
+    if ($info === false || $info['mime'] !== $mime) {
+        return 'Görsel dosyası bozuk veya desteklenmiyor.';
+    }
+    if ($info[0] * $info[1] > PHOTO_MAX_PIXELS) {
+        return 'Görsel çözünürlüğü çok yüksek (en çok 16 megapiksel).';
+    }
+    $limit = ini_parse_quantity((string)ini_get('memory_limit'));
+    if ($limit !== -1 && $limit < 256 * 1048576) {
+        @ini_set('memory_limit', '256M');
+    }
+
+    $img = @$read($src);
+    if ($img === false) {
+        return 'Görsel dosyası bozuk veya desteklenmiyor.';
+    }
+    if ($mime === 'image/jpeg') {
+        // Re-encoding drops the Orientation tag, so bake it into the pixels first.
+        $o = $fnExists('exif_read_data') && $fnExists('imagerotate') ? (int)(@exif_read_data($src)['Orientation'] ?? 1) : 1;
+        if (in_array($o, [2, 5, 7], true)) {
+            imageflip($img, IMG_FLIP_HORIZONTAL);
+        } elseif ($o === 4) {
+            imageflip($img, IMG_FLIP_VERTICAL);
+        }
+        $turn = [3 => 180, 5 => 90, 6 => -90, 7 => -90, 8 => 90][$o] ?? 0; // imagerotate is counter-clockwise
+        if ($turn !== 0) {
+            $img = imagerotate($img, $turn, 0) ?: $img;
+        }
+    } else {
+        if (!imageistruecolor($img)) {
+            imagepalettetotruecolor($img);
+        }
+        imagealphablending($img, false);
+        imagesavealpha($img, true);
+    }
+
+    $tmp = tempnam($dir, '.up_');
+    if ($tmp === false) {
+        return 'Fotoğraf kaydedilemedi.';
+    }
+    if (!@$write($img, $tmp, $quality) || filesize($tmp) === 0 || !@chmod($tmp, 0644) || !@rename($tmp, $dest)) {
+        @unlink($tmp); // no half-written file, no temp leftover
+        return 'Fotoğraf kaydedilemedi.';
+    }
+    return null;
+}
+
 /**
  * Decide a review. Returns [status, taxon_id|null, error|null].
  * 'verified' needs an expert-chosen taxon; 'disputed' may carry one.

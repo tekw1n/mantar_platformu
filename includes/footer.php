@@ -6,5 +6,6 @@
     </div>
 </footer>
 <?= $footExtra ?? '' ?>
+<script src="<?= e(BASE_URL) ?>/assets/js/lightbox.js" defer></script>
 </body>
 </html>

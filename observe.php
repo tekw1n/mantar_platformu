@@ -15,8 +15,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errors += $photoErrors;
     $form = array_map(static fn($v) => (string)($v ?? ''), $row);
 
+    $saved = []; // absolute paths, removed again if anything fails
+    $names = [];
+    $mimes = array_flip(PHOTO_MIME_EXT);
     if (!$errors) {
-        $saved = []; // absolute paths, removed again if anything fails
+        // Re-encode first: EXIF/GPS never reaches disk, and a refused photo needs no DB rollback.
+        foreach ($exts as $angle => $ext) {
+            $tmp  = $_FILES[$angle]['tmp_name'];
+            $name = photo_filename($ext);
+            $path = __DIR__ . '/uploads/' . $name;
+            $msg  = is_uploaded_file($tmp) ? sanitize_image($tmp, $mimes[$ext], $path) : 'Yükleme başarısız oldu.';
+            if ($msg !== null) {
+                $errors[$angle] = $msg;
+                continue;
+            }
+            $saved[] = $path;
+            $names[$angle] = $name;
+        }
+        if ($errors) {
+            array_map('unlink', $saved);
+        }
+    }
+
+    if (!$errors) {
         $pdo   = db();
         try {
             $pdo->beginTransaction();
@@ -30,16 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $obsId = (int)$pdo->lastInsertId();
 
             $ins = $pdo->prepare('INSERT INTO observation_photos (observation_id, angle, file_name, mime_type) VALUES (?, ?, ?, ?)');
-            $mimes = array_flip(PHOTO_MIME_EXT);
-            foreach ($exts as $angle => $ext) {
-                $name = photo_filename($ext);
-                $path = __DIR__ . '/uploads/' . $name;
-                if (!move_uploaded_file($_FILES[$angle]['tmp_name'], $path)) {
-                    throw new RuntimeException('move_uploaded_file failed');
-                }
-                chmod($path, 0644);
-                $saved[] = $path;
-                $ins->execute([$obsId, $angle, $name, $mimes[$ext]]);
+            foreach ($names as $angle => $name) {
+                $ins->execute([$obsId, $angle, $name, $mimes[$exts[$angle]]]);
             }
             $pdo->commit();
             flash('Gözlem kaydedildi. Mikolog onayına kadar "doğrulanmamış" olarak görünür.', 'success');
