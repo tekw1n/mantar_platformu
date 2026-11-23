@@ -197,3 +197,127 @@ function validate_review(string $action, mixed $taxonId): array
         default   => [null, null, 'Geçersiz işlem.'],
     };
 }
+
+/** Status => [label, badge modifier]. Colour is never the only signal: the label is always printed. */
+const OBSERVATION_BADGES = [
+    'unverified' => ['Doğrulanmamış', 'unverified'],
+    'verified'   => ['Doğrulandı', 'verified'],
+    'disputed'   => ['İtiraz edildi', 'danger'],
+];
+
+/** Observations of one user, newest first, each with ['photos' => angle => file_name]. */
+function user_observations(PDO $pdo, int $userId): array
+{
+    $st = $pdo->prepare(
+        'SELECT o.id, o.occurrence_id, o.locality_name, o.event_date, o.verification_status, o.taxon_id,
+                t.scientific_name AS taxon_name, t.common_name_tr
+         FROM observations o LEFT JOIN taxa t ON t.id = o.taxon_id
+         WHERE o.user_id = ? ORDER BY o.created_at DESC, o.id DESC'
+    );
+    $st->execute([$userId]);
+    $rows = $st->fetchAll();
+    foreach ($rows as &$r) {
+        $r['photos'] = [];
+    }
+    unset($r);
+    if ($rows) {
+        $byId = array_flip(array_column($rows, 'id'));
+        $ph = $pdo->prepare('SELECT observation_id, angle, file_name FROM observation_photos WHERE observation_id IN ('
+            . implode(',', array_fill(0, count($rows), '?')) . ')');
+        $ph->execute(array_column($rows, 'id'));
+        foreach ($ph as $p) {
+            $rows[$byId[$p['observation_id']]]['photos'][$p['angle']] = $p['file_name'];
+        }
+    }
+    return $rows;
+}
+
+/**
+ * Delete an observation its owner created, only while it is still 'unverified'. Returns an error message, or null on success.
+ * Order: validate -> DB transaction -> move photo files to a quarantine dir -> DELETE -> commit -> purge quarantine.
+ * Any failure rolls the DB back and moves the files home again, so rows and files stay consistent.
+ * Runs as a savepoint when the caller already holds a transaction (tests wrap everything in one and roll it back).
+ */
+function delete_own_observation(PDO $pdo, int $userId, int $obsId, string $uploadsDir): ?string
+{
+    $refused = 'Gözlem silinemedi: bulunamadı, size ait değil veya artık doğrulanmamış durumda değil.';
+    $root = realpath($uploadsDir);
+    if ($root === false) {
+        return 'Gözlem silinemedi.';
+    }
+    $own = $pdo->prepare('SELECT id FROM observations WHERE id = ? AND user_id = ? AND verification_status = \'unverified\'');
+    $own->execute([$obsId, $userId]);
+    if ($own->fetchColumn() === false) {
+        return $refused;
+    }
+
+    // Every file must resolve inside uploads/. A file that is already gone is simply nothing to move.
+    $ph = $pdo->prepare('SELECT file_name FROM observation_photos WHERE observation_id = ? ORDER BY id');
+    $ph->execute([$obsId]);
+    $shared = $pdo->prepare('SELECT COUNT(*) FROM observation_photos WHERE file_name = ? AND observation_id <> ?');
+    $files = [];
+    foreach ($ph->fetchAll(PDO::FETCH_COLUMN) as $name) {
+        $path = realpath($root . '/' . $name);
+        if ($path === false) {
+            continue;
+        }
+        if (!str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
+            return 'Gözlem silinemedi.';
+        }
+        $shared->execute([$name, $obsId]);
+        if ((int)$shared->fetchColumn() === 0) { // never remove a file another observation still uses
+            $files[] = $path;
+        }
+    }
+
+    $nested = $pdo->inTransaction();
+    $nested ? $pdo->exec('SAVEPOINT obs_delete') : $pdo->beginTransaction();
+    $moved = []; // quarantine path => original path
+    $quarantine = null;
+    $undo = static function () use ($pdo, $nested, &$moved, &$quarantine): void {
+        if ($pdo->inTransaction()) {
+            $nested ? $pdo->exec('ROLLBACK TO SAVEPOINT obs_delete') : $pdo->rollBack();
+        }
+        foreach ($moved as $from => $to) {
+            if (!@rename($from, $to)) {
+                error_log("delete_own_observation: could not restore $to");
+            }
+        }
+        if ($quarantine !== null) {
+            @rmdir($quarantine);
+        }
+    };
+    try {
+        if ($files) {
+            $quarantine = $root . '/.trash_' . bin2hex(random_bytes(6));
+            if (!@mkdir($quarantine, 0700)) {
+                $quarantine = null;
+                throw new RuntimeException('quarantine dir');
+            }
+            foreach ($files as $i => $path) {
+                if (!@rename($path, $quarantine . '/' . $i)) {
+                    throw new RuntimeException("quarantine move $path");
+                }
+                $moved[$quarantine . '/' . $i] = $path;
+            }
+        }
+        $del = $pdo->prepare('DELETE FROM observations WHERE id = ? AND user_id = ? AND verification_status = \'unverified\'');
+        $del->execute([$obsId, $userId]);
+        if ($del->rowCount() !== 1) { // reviewed or removed since the check above
+            $undo();
+            return $refused;
+        }
+        $nested ? $pdo->exec('RELEASE SAVEPOINT obs_delete') : $pdo->commit();
+    } catch (Throwable $ex) {
+        $undo();
+        error_log('delete_own_observation: ' . $ex->getMessage());
+        return 'Gözlem silinemedi. Tekrar deneyin.';
+    }
+    foreach (array_keys($moved) as $q) {
+        @unlink($q);
+    }
+    if ($quarantine !== null) {
+        @rmdir($quarantine);
+    }
+    return null;
+}
