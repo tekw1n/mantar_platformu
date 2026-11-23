@@ -38,3 +38,8 @@ Mushroom (fungi) observation and identification platform. Leaflet map, taxon pag
 - `config/` env + config. `uploads/` user files (git-ignored, keep `.gitkeep`).
 - `assets/css/style.css`, `assets/js/` vanilla scripts.
 - `.claudeignore` hides `uploads/`, `vendor/`, `node_modules/`, `*.sql.bak`, `.git/` from context.
+
+## Feature Branch Workflow
+All changes must follow this workflow:
+Create a `feat/...` branch from the latest `main` -> implement and test -> commit on the feature branch -> merge into `main` -> push `origin main` -> delete the feature branch.
+Never commit directly to `main`.
