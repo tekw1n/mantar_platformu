@@ -3,36 +3,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 
-$q    = trim((string)($_GET['q'] ?? ''));
-$edib = (string)($_GET['edibility'] ?? '');
-$fam  = trim((string)($_GET['family'] ?? ''));
-
-$where  = [];
-$params = [];
-if ($q !== '') {
-    // Escape LIKE wildcards so user input matches literally.
-    $like     = '%' . addcslashes($q, '\\%_') . '%';
-    $where[]  = '(t.scientific_name LIKE ? OR t.common_name_tr LIKE ?)';
-    array_push($params, $like, $like);
-}
-if (array_key_exists($edib, EDIBILITY)) {
-    $where[]  = 't.edibility = ?';
-    $params[] = $edib;
-}
-if ($fam !== '') {
-    $where[]  = 't.family = ?';
-    $params[] = $fam;
-}
-
-$st = db()->prepare(
-    'SELECT t.id, t.scientific_name, t.common_name_tr, t.family, t.edibility,
-            EXISTS (SELECT 1 FROM lookalikes l WHERE l.taxon_id = t.id AND l.risk_level = \'deadly\') AS has_deadly
-     FROM taxa t' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY t.scientific_name'
-);
+[$where, $params, $active] = taxa_filters($_GET);
+$st = db()->prepare(taxa_sql($where));
 $st->execute($params);
 $taxa = $st->fetchAll();
 
 $families = db()->query('SELECT DISTINCT family FROM taxa WHERE family IS NOT NULL ORDER BY family')->fetchAll(PDO::FETCH_COLUMN);
+$habitats = db()->query('SELECT id, ecosystem, substrate FROM habitats ORDER BY ecosystem, substrate')->fetchAll();
 
 $pageTitle = 'Türler';
 require __DIR__ . '/includes/header.php';
@@ -41,14 +18,14 @@ require __DIR__ . '/includes/header.php';
 <form class="filters" method="get" role="search">
     <div class="field">
         <label for="q">Ara</label>
-        <input id="q" name="q" type="search" value="<?= e($q) ?>" placeholder="Bilimsel veya Türkçe ad">
+        <input id="q" name="q" type="search" value="<?= e($active['q']) ?>" placeholder="Bilimsel veya Türkçe ad">
     </div>
     <div class="field">
         <label for="edibility">Yenilebilirlik</label>
         <select id="edibility" name="edibility">
             <option value="">Tümü</option>
             <?php foreach (EDIBILITY as $k => $label): ?>
-                <option value="<?= e($k) ?>"<?= $k === $edib ? ' selected' : '' ?>><?= e($label) ?></option>
+                <option value="<?= e($k) ?>"<?= $k === $active['edibility'] ? ' selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
         </select>
     </div>
@@ -57,7 +34,25 @@ require __DIR__ . '/includes/header.php';
         <select id="family" name="family">
             <option value="">Tümü</option>
             <?php foreach ($families as $f): ?>
-                <option value="<?= e($f) ?>"<?= $f === $fam ? ' selected' : '' ?>><?= e($f) ?></option>
+                <option value="<?= e($f) ?>"<?= $f === $active['family'] ? ' selected' : '' ?>><?= e($f) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="field">
+        <label for="habitat_id">Habitat</label>
+        <select id="habitat_id" name="habitat_id">
+            <option value="">Tümü</option>
+            <?php foreach ($habitats as $h): ?>
+                <option value="<?= (int)$h['id'] ?>"<?= (int)$h['id'] === $active['habitat_id'] ? ' selected' : '' ?>><?= e($h['ecosystem'] . ' — ' . $h['substrate']) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="field">
+        <label for="season">Mevsim</label>
+        <select id="season" name="season">
+            <option value="">Tümü</option>
+            <?php foreach (SEASONS as $k => $label): ?>
+                <option value="<?= e($k) ?>"<?= $k === $active['season'] ? ' selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
         </select>
     </div>

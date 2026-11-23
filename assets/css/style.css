@@ -276,3 +276,13 @@ a[data-lightbox] { cursor: zoom-in; display: block; }
 .confirm summary::-webkit-details-marker { display: none; }
 .confirm form { margin-top: var(--space-2); padding: var(--space-4); background: var(--safety-danger-bg); border: 1px solid var(--safety-danger-border); border-radius: var(--radius); }
 .confirm form p { color: var(--safety-danger-fg); font-weight: 500; }
+
+/* Side-by-side look-alike comparison: text labels carry the risk, colour only reinforces it */
+.compare { min-width: 40rem; }
+.compare th, .compare td { vertical-align: top; }
+.compare tbody th { background: var(--color-muted); white-space: nowrap; position: sticky; left: 0; }
+.compare__tag { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted-foreground); }
+.compare thead .compare__col--deadly { background: var(--safety-danger-border); color: #fff; }
+.compare thead .compare__col--deadly a, .compare thead .compare__col--deadly .compare__tag { color: #fff; font-weight: 700; }
+.compare tbody td.compare__col--deadly { background: var(--safety-danger-bg); color: var(--safety-danger-fg); border-inline: 2px solid var(--safety-danger-border); }
+.table-wrap:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }

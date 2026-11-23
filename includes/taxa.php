@@ -29,6 +29,77 @@ function seasons_label(string $set): string
 }
 
 /**
+ * Validate catalogue GET filters (trust boundary). Returns [where SQL ('' = none), params, active values for the form].
+ * Malformed habitat_id / season / edibility are ignored. Only constant SQL fragments are emitted; every value is bound.
+ */
+function taxa_filters(array $get): array
+{
+    $s = static fn(string $k): string => is_string($get[$k] ?? null) ? trim($get[$k]) : '';
+    $q    = $s('q');
+    $edib = array_key_exists($s('edibility'), EDIBILITY) ? $s('edibility') : '';
+    $fam  = $s('family');
+    $hid  = filter_var($s('habitat_id'), FILTER_VALIDATE_INT);
+    $hid  = ($hid !== false && $hid > 0) ? $hid : 0;
+    $season = array_key_exists($s('season'), SEASONS) ? $s('season') : '';
+
+    $where  = [];
+    $params = [];
+    if ($q !== '') {
+        // Escape LIKE wildcards so user input matches literally.
+        $like     = '%' . addcslashes($q, '\\%_') . '%';
+        $where[]  = '(t.scientific_name LIKE ? OR t.common_name_tr LIKE ?)';
+        array_push($params, $like, $like);
+    }
+    if ($edib !== '') {
+        $where[]  = 't.edibility = ?';
+        $params[] = $edib;
+    }
+    if ($fam !== '') {
+        $where[]  = 't.family = ?';
+        $params[] = $fam;
+    }
+    if ($hid !== 0 || $season !== '') {
+        // One EXISTS on one species_habitats row: "habitat X in autumn" means autumn *in X*, and a taxon never repeats.
+        $cond = ['sh.taxon_id = t.id'];
+        if ($hid !== 0) {
+            $cond[]   = 'sh.habitat_id = ?';
+            $params[] = $hid;
+        }
+        if ($season !== '') {
+            $cond[]   = 'FIND_IN_SET(?, sh.seasons) > 0';
+            $params[] = $season;
+        }
+        $where[] = 'EXISTS (SELECT 1 FROM species_habitats sh WHERE ' . implode(' AND ', $cond) . ')';
+    }
+    return [implode(' AND ', $where), $params, ['q' => $q, 'edibility' => $edib, 'family' => $fam, 'habitat_id' => $hid, 'season' => $season]];
+}
+
+/** Catalogue SELECT for a WHERE from taxa_filters(). */
+function taxa_sql(string $where): string
+{
+    return 'SELECT t.id, t.scientific_name, t.common_name_tr, t.family, t.edibility,
+                   EXISTS (SELECT 1 FROM lookalikes l WHERE l.taxon_id = t.id AND l.risk_level = \'deadly\') AS has_deadly
+            FROM taxa t' . ($where !== '' ? ' WHERE ' . $where : '') . ' ORDER BY t.scientific_name';
+}
+
+/**
+ * Look-alikes of a taxon (directional: taxon -> imposters), most dangerous first, with the morphology
+ * columns needed to compare them side by side. Morphology fields may be NULL.
+ */
+function lookalikes_of(PDO $pdo, int $taxonId): array
+{
+    $st = $pdo->prepare(
+        'SELECT x.id, x.scientific_name, x.common_name_tr, x.edibility, x.cap_features, x.gill_pore_features,
+                x.stipe_volva_features, x.spore_print_color, l.distinguishing_features, l.risk_level
+         FROM lookalikes l JOIN taxa x ON x.id = l.lookalike_taxon_id
+         WHERE l.taxon_id = ?
+         ORDER BY FIELD(l.risk_level, \'deadly\', \'high\', \'moderate\', \'low\'), x.scientific_name'
+    );
+    $st->execute([$taxonId]);
+    return $st->fetchAll();
+}
+
+/**
  * Validate taxon form input (trust boundary). Returns [clean row, field => message errors].
  * Empty optional fields become null. Edibility is never derived from GBIF or any other source.
  */
