@@ -19,14 +19,7 @@ if ($t === null) {
     exit;
 }
 
-$st = db()->prepare(
-    'SELECT x.id, x.scientific_name, x.common_name_tr, x.edibility, l.distinguishing_features, l.risk_level
-     FROM lookalikes l JOIN taxa x ON x.id = l.lookalike_taxon_id
-     WHERE l.taxon_id = ?
-     ORDER BY FIELD(l.risk_level, \'deadly\', \'high\', \'moderate\', \'low\'), x.scientific_name'
-);
-$st->execute([$t['id']]);
-$lookalikes = $st->fetchAll();
+$lookalikes = lookalikes_of(db(), (int)$t['id']);
 
 $st = db()->prepare(
     'SELECT h.ecosystem, h.substrate, h.description, sh.seasons
@@ -74,6 +67,57 @@ require __DIR__ . '/includes/header.php';
             <p><strong>Ayırt edici özellikler:</strong> <?= e($l['distinguishing_features']) ?></p>
         </article>
     <?php endforeach; ?>
+</section>
+<?php endif; ?>
+
+<?php if ($lookalikes): ?>
+<?php
+$cell  = static fn(?string $v): string => ($v === null || trim($v) === '') ? '—' : e($v);
+$rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sap / Volva' => 'stipe_volva_features', 'Spor İzi' => 'spore_print_color'];
+?>
+<section class="card section" aria-labelledby="compare-h">
+    <h2 id="compare-h">Benzer türlerle karşılaştırma</h2>
+    <p class="field__help">Karıştırılan türleri yan yana kıyaslayın. Tek bir özellik kesin tanı için yeterli değildir.</p>
+    <div class="table-wrap" role="region" aria-labelledby="compare-h" tabindex="0">
+    <table class="table compare">
+        <caption class="sr-only"><?= e($t['scientific_name']) ?> ile benzer türlerin morfolojik karşılaştırması</caption>
+        <thead>
+            <tr>
+                <th scope="col">Özellik</th>
+                <th scope="col"><em><?= e($t['scientific_name']) ?></em><br><span class="compare__tag">İncelenen tür</span></th>
+                <?php foreach ($lookalikes as $l): $deadly = $l['risk_level'] === 'deadly'; ?>
+                    <th scope="col" class="compare__col<?= $deadly ? ' compare__col--deadly' : '' ?>">
+                        <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><em><?= e($l['scientific_name']) ?></em></a><br>
+                        <span class="compare__tag"><?= $deadly ? '⚠ Ölümcül benzer' : 'Benzer tür' ?></span>
+                    </th>
+                <?php endforeach; ?>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($rows as $label => $col): ?>
+                <tr>
+                    <th scope="row"><?= e($label) ?></th>
+                    <td><?= $cell($t[$col]) ?></td>
+                    <?php foreach ($lookalikes as $l): ?><td class="<?= $l['risk_level'] === 'deadly' ? 'compare__col--deadly' : '' ?>"><?= $cell($l[$col]) ?></td><?php endforeach; ?>
+                </tr>
+            <?php endforeach; ?>
+            <tr>
+                <th scope="row">Ayırt Edici Özellikler</th>
+                <td>—</td>
+                <?php foreach ($lookalikes as $l): ?><td class="<?= $l['risk_level'] === 'deadly' ? 'compare__col--deadly' : '' ?>"><?= $cell($l['distinguishing_features']) ?></td><?php endforeach; ?>
+            </tr>
+            <tr>
+                <th scope="row">Risk Seviyesi</th>
+                <td>—</td>
+                <?php foreach ($lookalikes as $l): ?>
+                    <td class="<?= $l['risk_level'] === 'deadly' ? 'compare__col--deadly' : '' ?>">
+                        <span class="badge <?= in_array($l['risk_level'], ['deadly', 'high'], true) ? 'badge--danger' : 'badge--unverified' ?>">Risk: <?= e(RISK_LEVELS[$l['risk_level']]) ?></span>
+                    </td>
+                <?php endforeach; ?>
+            </tr>
+        </tbody>
+    </table>
+    </div>
 </section>
 <?php endif; ?>
 
