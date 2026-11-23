@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Run: /opt/lampp/bin/php tests/observations_test.php  (no DB needed)
+// Run: /opt/lampp/bin/php tests/observations_test.php  (the last block needs the local DB; it rolls its writes back)
 
 $_SERVER['HTTP_HOST'] = 'localhost';
 require_once __DIR__ . '/../includes/auth.php';
@@ -194,6 +194,119 @@ foreach (glob($sdir . '/blocked/*') as $p) {
 rmdir($sdir . '/blocked');
 array_map('unlink', glob($sdir . '/*'));
 rmdir($sdir);
+
+// --- my observations: listing + delete (needs the local DB; everything runs in one transaction that is rolled back) ---
+$csrfSeed = $_SESSION['csrf'] ?? null;
+$_SESSION = [];
+$tok = csrf_token();
+check('delete: POST without token refused', !csrf_valid(null) && !csrf_valid(''));
+check('delete: wrong token refused', !csrf_valid($tok . 'x'));
+check('delete: right token accepted', csrf_valid($tok));
+check('badges: every status has label and style', array_keys(OBSERVATION_BADGES) === ['unverified', 'verified', 'disputed']
+    && OBSERVATION_BADGES['disputed'][1] === 'danger');
+
+try {
+    $pdo = db();
+    $pdo->query('SELECT 1');
+} catch (PDOException $ex) {
+    $pdo = null;
+}
+check('db: reachable for observation tests', $pdo !== null);
+if ($pdo !== null) {
+    $pdo->beginTransaction();
+    $up = sys_get_temp_dir() . '/obs_up_' . bin2hex(random_bytes(4));
+    mkdir($up);
+    $mkUser = static function (string $tag) use ($pdo): int {
+        $pdo->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)')
+            ->execute(['zz' . $tag . bin2hex(random_bytes(3)), $tag . bin2hex(random_bytes(3)) . '@test.invalid', 'x']);
+        return (int)$pdo->lastInsertId();
+    };
+    $mkObs = static function (int $uid, string $status, array $files) use ($pdo, $up): int {
+        $pdo->prepare('INSERT INTO observations (occurrence_id, user_id, decimal_latitude, decimal_longitude, event_date, recorded_by, verification_status)
+                       VALUES (?, ?, 39.7, 30.5, \'2026-01-01\', \'zz\', ?)')->execute([uuid_v4(), $uid, $status]);
+        $id = (int)$pdo->lastInsertId();
+        $ins = $pdo->prepare('INSERT INTO observation_photos (observation_id, angle, file_name, mime_type) VALUES (?, ?, ?, \'image/jpeg\')');
+        foreach (array_values($files) as $i => $name) {
+            if (!is_dir(dirname($up . '/' . $name))) {
+                mkdir(dirname($up . '/' . $name), 0755, true);
+            }
+            file_put_contents($up . '/' . $name, 'img');
+            $ins->execute([$id, array_keys(ANGLES)[$i], $name]);
+        }
+        return $id;
+    };
+    $count = static function (string $sql, array $p) use ($pdo): int {
+        $st = $pdo->prepare($sql);
+        $st->execute($p);
+        return (int)$st->fetchColumn();
+    };
+
+    $alice = $mkUser('a');
+    $bob   = $mkUser('b');
+    $aU = $mkObs($alice, 'unverified', ['a1.jpg', 'a2.jpg']);
+    $aV = $mkObs($alice, 'verified', ['av.jpg']);
+    $aD = $mkObs($alice, 'disputed', ['ad.jpg']);
+    $bU = $mkObs($bob, 'unverified', ['b1.jpg']);
+
+    // listing
+    $mine = user_observations($pdo, $alice);
+    check('mine: lists only own observations', count($mine) === 3 && !in_array($bU, array_column($mine, 'id'), false));
+    check('mine: attaches photos by angle', ($mine[array_search($aU, array_column($mine, 'id'))]['photos'] ?? []) === ['cap_top' => 'a1.jpg', 'gills_pores' => 'a2.jpg']);
+    check('mine: other user sees only theirs', array_column(user_observations($pdo, $bob), 'id') === [$bU]);
+    check('mine: user without observations gets empty list', user_observations($pdo, $mkUser('c')) === []);
+
+    // delete refusals leave rows and files alone
+    foreach ([['other user unverified', $bob, $aU, 'a1.jpg'], ['own verified', $alice, $aV, 'av.jpg'], ['own disputed', $alice, $aD, 'ad.jpg'],
+              ['unknown id', $alice, 999999999, 'a1.jpg']] as [$what, $uid, $oid, $file]) {
+        $err = delete_own_observation($pdo, $uid, $oid, $up);
+        check("delete: refused ($what)", $err !== null && is_file($up . '/' . $file)
+            && $count('SELECT COUNT(*) FROM observations WHERE id IN (?, ?, ?)', [$aU, $aV, $aD]) === 3);
+    }
+
+    // failure mid-way: 2nd photo lives in a read-only dir, so its move fails after the 1st was quarantined
+    if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+        skip('delete: rollback on move failure (running as root ignores permissions)');
+    } else {
+        $fail = $mkObs($alice, 'unverified', ['f1.jpg', 'ro/f2.jpg']);
+        chmod($up . '/ro', 0555);
+        $err = delete_own_observation($pdo, $alice, $fail, $up);
+        chmod($up . '/ro', 0755);
+        check('delete: failing move reports error', $err !== null);
+        check('delete: failing move keeps DB rows', $count('SELECT COUNT(*) FROM observations WHERE id = ?', [$fail]) === 1
+            && $count('SELECT COUNT(*) FROM observation_photos WHERE observation_id = ?', [$fail]) === 2);
+        check('delete: failing move restores moved file', is_file($up . '/f1.jpg') && is_file($up . '/ro/f2.jpg'));
+        check('delete: failing move leaves no quarantine dir', glob($up . '/.trash_*') === []);
+    }
+
+    // path escaping uploads/ is refused before anything changes
+    $outside = sys_get_temp_dir() . '/obs_outside_' . bin2hex(random_bytes(4)) . '.jpg';
+    file_put_contents($outside, 'secret');
+    $esc = $mkObs($alice, 'unverified', ['e1.jpg']);
+    $pdo->prepare('UPDATE observation_photos SET file_name = ? WHERE observation_id = ?')->execute(['../' . basename($outside), $esc]);
+    check('delete: path traversal refused', delete_own_observation($pdo, $alice, $esc, $up) !== null
+        && is_file($outside) && $count('SELECT COUNT(*) FROM observations WHERE id = ?', [$esc]) === 1);
+    unlink($outside);
+
+    // success: own unverified goes, photos go, others stay
+    check('delete: own unverified succeeds', delete_own_observation($pdo, $alice, $aU, $up) === null);
+    check('delete: row and photo rows gone', $count('SELECT COUNT(*) FROM observations WHERE id = ?', [$aU]) === 0
+        && $count('SELECT COUNT(*) FROM observation_photos WHERE observation_id = ?', [$aU]) === 0);
+    check('delete: files gone, quarantine cleaned', !is_file($up . '/a1.jpg') && !is_file($up . '/a2.jpg') && glob($up . '/.trash_*') === []);
+    check('delete: other records untouched', is_file($up . '/b1.jpg') && is_file($up . '/av.jpg')
+        && $count('SELECT COUNT(*) FROM observations WHERE id IN (?, ?, ?)', [$aV, $aD, $bU]) === 3);
+    check('delete: second attempt refused', delete_own_observation($pdo, $alice, $aU, $up) !== null);
+
+    $pdo->rollBack();
+    check('db: fixtures rolled back', $count('SELECT COUNT(*) FROM users WHERE id IN (?, ?)', [$alice, $bob]) === 0);
+
+    exec('chmod -R u+rwX ' . escapeshellarg($up));
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($up, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $f) {
+        $f->isDir() ? rmdir($f->getPathname()) : unlink($f->getPathname());
+    }
+    rmdir($up);
+}
+$_SESSION = $csrfSeed === null ? [] : ['csrf' => $csrfSeed];
 
 array_map('unlink', glob($dir . '/*'));
 rmdir($dir);

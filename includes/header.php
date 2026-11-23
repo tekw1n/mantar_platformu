@@ -31,6 +31,7 @@ $nav = static fn(string $file, string $label): string =>
             <?= $nav('guides.php', 'Bilgi Arşivi') ?>
             <?php if ($u): ?>
                 <?= $nav('observe.php', 'Gözlem ekle') ?>
+                <?= $nav('my_observations.php', 'Gözlemlerim') ?>
                 <?php if (in_array($u['role'], ['mycologist', 'admin'], true)): ?><?= $nav('admin/verify.php', 'Doğrulama') ?><?= $nav('admin/taxa.php', 'Tür yönetimi') ?><?= $nav('admin/guides.php', 'Rehber yönetimi') ?><?php endif; ?>
                 <?php if ($u['role'] === 'admin'): ?><?= $nav('admin/users.php', 'Kullanıcılar') ?><?php endif; ?>
                 <span class="nav__user"><?= e($u['username']) ?> <span class="badge badge--role"><?= e($u['role']) ?></span></span>

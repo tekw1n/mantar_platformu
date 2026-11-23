@@ -269,3 +269,10 @@ body.lightbox-open { overflow: hidden; }
 .lightbox__close:hover { background: var(--color-muted); }
 .lightbox__close:focus-visible { outline-color: #fff; }
 a[data-lightbox] { cursor: zoom-in; display: block; }
+
+/* My observations: delete confirmation without JS */
+.confirm { margin-top: var(--space-4); }
+.confirm summary { display: inline-flex; list-style: none; cursor: pointer; }
+.confirm summary::-webkit-details-marker { display: none; }
+.confirm form { margin-top: var(--space-2); padding: var(--space-4); background: var(--safety-danger-bg); border: 1px solid var(--safety-danger-border); border-radius: var(--radius); }
+.confirm form p { color: var(--safety-danger-fg); font-weight: 500; }
