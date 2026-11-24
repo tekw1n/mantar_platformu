@@ -5,6 +5,7 @@ declare(strict_types=1);
 $_SERVER['HTTP_HOST'] = 'localhost';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/taxa.php';
+require_once __DIR__ . '/../includes/commons.php';
 
 $fails = 0;
 function check(string $name, bool $ok): void
@@ -35,6 +36,52 @@ $g = gbif_parse(['usageKey' => 5240, 'canonicalName' => 'Boletus edulis', 'famil
 check('gbif: parsed fields', $g['gbif_usage_key'] === 5240 && $g['family'] === 'Boletaceae');
 check('gbif: never carries edibility', !array_key_exists('edibility', $g));
 check('seasons label', seasons_label('summer,autumn') === 'Yaz, Sonbahar');
+
+// --- taxon images (pure) ---
+check('image: valid own path kept', taxon_image_path('assets/img/taxa/boletus-edulis.jpg') === 'assets/img/taxa/boletus-edulis.jpg');
+foreach ([null, '', '../../etc/passwd', 'https://evil.example/x.jpg', 'assets/img/taxa/../x.jpg', 'assets/img/taxa/X.jpg', 'assets/img/taxa/a.php', "assets/img/taxa/a.jpg\n"] as $bad) {
+    check('image: untrusted path -> placeholder: ' . json_encode($bad), taxon_image_path($bad) === TAXON_PLACEHOLDER);
+}
+check('image: placeholder file exists', is_file(__DIR__ . '/../' . TAXON_PLACEHOLDER));
+check('credit: html in author is stripped', commons_clean_artist('<a href="x">Ali &amp; Veli</a><script>1</script>') === 'Ali & Veli1');
+check('credit: empty author -> fallback', commons_clean_artist(' <b></b> ') === 'Bilinmeyen yazar');
+check('credit: format', commons_credit('Ali', 'CC BY-SA 4.0') === 'Ali — CC BY-SA 4.0 — Wikimedia Commons');
+check('credit: fits VARCHAR(255)', mb_strlen(commons_credit(str_repeat('ş', 400), 'CC BY 4.0')) <= 255);
+foreach (['CC0', 'Public domain', 'CC BY 4.0', 'CC BY-SA 3.0', 'CC BY-SA 2.5'] as $okL) {
+    check('license ok: ' . $okL, commons_license_ok($okL));
+}
+foreach (['CC BY-NC 4.0', 'CC BY-ND 2.0', 'CC BY-NC-SA 3.0', 'All rights reserved', 'GFDL', ''] as $badL) {
+    check('license rejected: ' . $badL, !commons_license_ok($badL));
+}
+check('url: upload.wikimedia.org https ok', commons_url_ok('https://upload.wikimedia.org/wikipedia/commons/a/ab/X.jpg'));
+foreach (['http://upload.wikimedia.org/x.jpg', 'https://evil.example/x.jpg', 'https://upload.wikimedia.org.evil.example/x.jpg', 'https://u@upload.wikimedia.org/x.jpg'] as $badU) {
+    check('url rejected: ' . $badU, !commons_url_ok($badU));
+}
+$page = static fn(string $title, array $ii) => ['title' => $title, 'imageinfo' => [$ii]];
+$ii = static fn(array $o = []) => $o + ['mime' => 'image/jpeg', 'width' => 1200, 'height' => 900, 'size' => 500000,
+    'url' => 'https://upload.wikimedia.org/wikipedia/commons/a/ab/X.jpg', 'descriptionurl' => 'https://commons.wikimedia.org/wiki/File:X.jpg',
+    'extmetadata' => ['LicenseShortName' => ['value' => 'CC BY-SA 4.0'], 'Artist' => ['value' => '<b>Ali</b>'], 'Categories' => ['value' => 'Boletus edulis|Fungi']]];
+$resp = static fn(array $pages) => ['query' => ['pages' => $pages]];
+$pk = commons_pick($resp([$page('File:Boletus edulis.jpg', $ii())]), 'Boletus edulis');
+check('pick: good photo accepted with credit', $pk !== null && $pk['credit'] === 'Ali — CC BY-SA 4.0 — Wikimedia Commons');
+check('pick: map/drawing title rejected', commons_pick($resp([$page('File:Boletus edulis distribution map.jpg', $ii())]), 'Boletus edulis') === null);
+check('pick: png rejected', commons_pick($resp([$page('File:Boletus edulis.png', $ii(['mime' => 'image/png']))]), 'Boletus edulis') === null);
+check('pick: NC licence rejected', commons_pick($resp([$page('File:Boletus edulis.jpg', $ii(['extmetadata' => ['LicenseShortName' => ['value' => 'CC BY-NC 4.0']]]))]), 'Boletus edulis') === null);
+check('pick: foreign host rejected', commons_pick($resp([$page('File:Boletus edulis.jpg', $ii(['url' => 'https://evil.example/x.jpg']))]), 'Boletus edulis') === null);
+check('pick: oversize bytes rejected', commons_pick($resp([$page('File:Boletus edulis.jpg', $ii(['size' => COMMONS_MAX_BYTES + 1]))]), 'Boletus edulis') === null);
+check('pick: too many pixels rejected', commons_pick($resp([$page('File:Boletus edulis.jpg', $ii(['width' => 9000, 'height' => 9000]))]), 'Boletus edulis') === null);
+check('pick: unrelated species rejected', commons_pick($resp([$page('File:Amanita muscaria.jpg', $ii(['extmetadata' => ['LicenseShortName' => ['value' => 'CC0']]]))]), 'Boletus edulis') === null);
+check('pick: garbage response -> null', commons_pick('x', 'Boletus edulis') === null && commons_pick([], 'Boletus edulis') === null);
+
+// --- Günün Mantarı ---
+$list = [['id' => 1], ['id' => 2], ['id' => 3]];
+$tz   = new DateTimeZone('Europe/Istanbul');
+check('daily: empty list -> null', daily_taxon([], new DateTimeImmutable('2026-01-01', $tz)) === null);
+check('daily: Jan 1 (day 0) -> first', daily_taxon($list, new DateTimeImmutable('2026-01-01 00:00', $tz))['id'] === 1);
+check('daily: same day, other hour -> same pick', daily_taxon($list, new DateTimeImmutable('2026-03-10 00:01', $tz))['id'] === daily_taxon($list, new DateTimeImmutable('2026-03-10 23:59', $tz))['id']);
+check('daily: next day -> next taxon', daily_taxon($list, new DateTimeImmutable('2026-01-02', $tz))['id'] === 2 && daily_taxon($list, new DateTimeImmutable('2026-01-04', $tz))['id'] === 1);
+check('daily: leap year day 366 (Dec 31 2028) wraps', daily_taxon($list, new DateTimeImmutable('2028-12-31', $tz))['id'] === $list[365 % 3]['id']);
+check('daily: UTC instant is read in Istanbul time', daily_taxon($list, new DateTimeImmutable('2026-01-01 22:30', new DateTimeZone('UTC')))['id'] === 2);
 
 // --- catalogue filters (pure) ---
 [$w, $p, $a] = taxa_filters([]);
@@ -115,6 +162,12 @@ if ($pdo !== null) {
     check('compare: filled morphology is kept', $la[1]['cap_features'] === 'Gri şapka' && $la[1]['gill_pore_features'] === 'Beyaz lamel');
     check('compare: carries distinguishing features and edibility', $la[0]['distinguishing_features'] === 'Halka var' && $la[0]['edibility'] === 'deadly');
     check('compare: taxon without look-alikes -> empty', lookalikes_of($pdo, $B) === [] && lookalikes_of($pdo, $D) === []);
+
+    $col = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'taxa' AND COLUMN_NAME IN ('image_path', 'image_credit')")->fetchAll(PDO::FETCH_COLUMN);
+    sort($col);
+    check('db: taxa has image_path and image_credit', $col === ['image_credit', 'image_path']);
+    $files = $pdo->query("SELECT image_path FROM taxa WHERE image_path IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
+    check('db: every stored image_path is trusted and the file exists', $files !== [] && array_reduce($files, static fn($c, $f) => $c && taxon_image_path($f) === $f && is_file(__DIR__ . '/../' . $f), true));
 
     $pdo->rollBack();
     $left = $pdo->prepare('SELECT COUNT(*) FROM taxa WHERE scientific_name LIKE ?');

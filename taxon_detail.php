@@ -41,12 +41,21 @@ require __DIR__ . '/includes/header.php';
 ?>
 <p><a class="back-link" href="<?= e(BASE_URL) ?>/taxa.php">&larr; Tür kataloğu</a></p>
 <header class="monograph__head">
-    <span class="kicker">Tür monografisi · <?= e($t['family'] ?? '—') ?></span>
-    <h1 class="taxon-scientific-name"><?= e($t['scientific_name']) ?></h1>
-    <p class="monograph__sub lead">
-        <?= e($t['common_name_tr'] ?? '—') ?>
-        <span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span>
-    </p>
+    <div>
+        <span class="kicker">Tür monografisi · <?= e($t['family'] ?? '—') ?></span>
+        <h1 class="taxon-scientific-name"><?= e($t['scientific_name']) ?></h1>
+        <p class="monograph__sub lead">
+            <?= e($t['common_name_tr'] ?? '—') ?>
+            <span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span>
+        </p>
+    </div>
+    <?php $img = taxon_image_path($t['image_path'] ?? null); ?>
+    <figure class="herbarium-frame">
+        <img src="<?= e(BASE_URL . '/' . $img) ?>" alt="<?= $img === TAXON_PLACEHOLDER ? '' : e($t['scientific_name'] . ' referans fotoğrafı') ?>" width="800" height="600">
+        <?php if ($img !== TAXON_PLACEHOLDER && !empty($t['image_credit'])): ?>
+            <figcaption>Görsel kaynağı: <?= e($t['image_credit']) ?></figcaption>
+        <?php endif; ?>
+    </figure>
 </header>
 
 <?php if ($lookalikes || $t['edibility'] === 'edible'): ?>

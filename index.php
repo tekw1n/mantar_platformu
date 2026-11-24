@@ -16,6 +16,9 @@ $recent = db()->query(
      ORDER BY o.verified_at DESC, o.id DESC LIMIT 6"
 )->fetchAll();
 
+$dailyTaxa = db()->query('SELECT id, scientific_name, common_name_tr, edibility, image_path FROM taxa ORDER BY id')->fetchAll();
+$daily = daily_taxon($dailyTaxa, new DateTimeImmutable('now', new DateTimeZone('Europe/Istanbul')));
+
 $pageTitle = 'Ana sayfa';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -29,6 +32,16 @@ require __DIR__ . '/includes/header.php';
             <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/taxa.php">Türleri Keşfet</a>
             <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/map.php">Gözlem Haritası</a>
         </div>
+        <?php if ($daily !== null): $dImg = taxon_image_path($daily['image_path']); ?>
+        <a class="daily" href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$daily['id'] ?>">
+            <img class="daily__img" src="<?= e(BASE_URL . '/' . $dImg) ?>" alt="" width="96" height="72" loading="lazy">
+            <span class="daily__text">
+                <span class="kicker">Günün Mantarı</span>
+                <span class="taxon-scientific-name"><?= e($daily['scientific_name']) ?></span>
+                <span class="badge <?= e(EDIBILITY_BADGE[$daily['edibility']]) ?>"><?= e(EDIBILITY[$daily['edibility']]) ?></span>
+            </span>
+        </a>
+        <?php endif; ?>
     </div>
     <div class="table-wrap">
         <table class="table inventory">

@@ -391,3 +391,17 @@ a[data-lightbox] { cursor: zoom-in; display: block; }
   .btn-row .btn { width: 100%; }
   .filters__actions .btn { flex: 1; }
 }
+
+/* Taxon photos: catalogue cards, monograph frame, daily pick */
+.taxon-card__img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: var(--space-3); background: var(--color-parchment); border: 1px solid var(--color-divider); border-radius: var(--radius); }
+.herbarium-frame { margin: 0; padding: var(--space-2); background: #FFFEFA; border: 1px solid var(--color-ink); border-radius: var(--radius); }
+.herbarium-frame img { display: block; width: 100%; max-height: 16rem; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-parchment); }
+.herbarium-frame figcaption { margin-top: var(--space-2); font: 400 var(--text-xs)/1.5 var(--font-mono); color: var(--color-ink-soft); overflow-wrap: anywhere; }
+@media (min-width: 48rem) {
+  .monograph__head { display: grid; grid-template-columns: 1fr 18rem; gap: var(--space-6); align-items: start; }
+}
+.daily { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); max-width: 26rem; padding: var(--space-2); text-decoration: none; color: var(--color-ink); border: 1px solid var(--color-forest); border-radius: var(--radius); background: var(--color-parchment); }
+.daily:hover { background: #FFFEFA; color: var(--color-ink); }
+.daily__img { flex: none; width: 6rem; height: 4.5rem; object-fit: cover; border: 1px solid var(--color-divider); border-radius: var(--radius); }
+.daily__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.daily__text .kicker { margin: 0; }
