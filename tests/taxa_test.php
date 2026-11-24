@@ -121,6 +121,31 @@ check('glb: empty name -> null', taxon_glb_path('', $mdir) === null);
 unlink("$mdir/amanita-caesarea.glb");
 rmdir($mdir);
 
+// --- culinary card gate (pure) ---
+$rt = static fn(array $o = []): array => $o + ['edibility' => 'edible', 'recipe_title' => 'Tava', 'recipe_notes' => 'Pişirin.'];
+check('recipe: edible with both fields -> shown', taxon_can_show_recipe($rt()));
+check('recipe: edible, title missing -> hidden', !taxon_can_show_recipe($rt(['recipe_title' => null])) && !taxon_can_show_recipe($rt(['recipe_title' => ''])));
+check('recipe: edible, notes missing/blank -> hidden', !taxon_can_show_recipe($rt(['recipe_notes' => null])) && !taxon_can_show_recipe($rt(['recipe_notes' => " \n\t "])));
+foreach (['inedible', 'poisonous', 'deadly', 'unknown', 'caution', null, ''] as $ed) {
+    check('recipe: filled but edibility ' . json_encode($ed) . ' -> hidden', !taxon_can_show_recipe($rt(['edibility' => $ed])));
+}
+foreach (['Edible', 'EDIBLE', ' edible', 'edible ', "edible\n", 'edible\0'] as $ed) {
+    check('recipe: edibility case/space manipulation ' . json_encode($ed) . ' -> hidden', !taxon_can_show_recipe($rt(['edibility' => $ed])));
+}
+check('recipe: missing edibility key -> hidden', !taxon_can_show_recipe(['recipe_title' => 'x', 'recipe_notes' => 'y']));
+$evil = '<script>alert(1)</script><img src=x onerror=1>' . "\nsatır2 & \"q\"";
+$html = nl2br(e($evil));
+check('recipe: HTML in notes is escaped, newline kept as <br>', !str_contains($html, '<script') && !str_contains($html, '<img') && str_contains($html, '&lt;script&gt;') && str_contains($html, '<br'));
+check('recipe: seed statements are guarded by edibility', (static function () {
+    $sql = file_get_contents(__DIR__ . '/../database/seed.sql');
+    preg_match_all("/^UPDATE taxa SET recipe_title.*?;\\n/ms", $sql, $m);
+    return count($m[0]) >= 1 && array_reduce($m[0], static fn($c, $st) => $c && str_ends_with(rtrim($st), "AND edibility = 'edible';"), true);
+})());
+check('recipe: migration is idempotent-by-design (INFORMATION_SCHEMA + PREPARE)', (static function () {
+    $sql = file_get_contents(__DIR__ . '/../database/migrations/20261125_add_taxa_recipe_fields.sql');
+    return substr_count($sql, 'INFORMATION_SCHEMA.COLUMNS') === 2 && substr_count($sql, 'PREPARE stmt FROM') === 2;
+})());
+
 // --- Günün Mantarı ---
 $list = [['id' => 1], ['id' => 2], ['id' => 3]];
 $tz   = new DateTimeZone('Europe/Istanbul');
@@ -216,6 +241,19 @@ if ($pdo !== null) {
     check('db: taxa has image_path and image_credit', $col === ['image_credit', 'image_path']);
     $files = $pdo->query("SELECT image_path FROM taxa WHERE image_path IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
     check('db: every stored image_path is trusted and the file exists', $files !== [] && array_reduce($files, static fn($c, $f) => $c && taxon_image_path($f) === $f && is_file(__DIR__ . '/../' . $f), true));
+
+    $rc = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'taxa' AND COLUMN_NAME IN ('recipe_title', 'recipe_notes')")->fetchAll(PDO::FETCH_COLUMN);
+    sort($rc);
+    check('db: taxa has recipe_title and recipe_notes', $rc === ['recipe_notes', 'recipe_title']);
+    $withRecipe = $pdo->query("SELECT edibility, recipe_title, recipe_notes FROM taxa WHERE recipe_title IS NOT NULL OR recipe_notes IS NOT NULL")->fetchAll();
+    check('db: recipes exist and only on edible taxa', $withRecipe !== [] && array_reduce($withRecipe, static fn($c, $r) => $c && $r['edibility'] === 'edible', true));
+    check('db: stored recipes are plain text (no HTML tags) and pass the gate', array_reduce($withRecipe, static fn($c, $r) => $c && $r['recipe_notes'] === strip_tags($r['recipe_notes'])
+        && $r['recipe_title'] === strip_tags($r['recipe_title']) && taxon_can_show_recipe($r), true));
+    check('db: no deadly/poisonous taxon carries recipe data', (int)$pdo->query("SELECT COUNT(*) FROM taxa WHERE edibility <> 'edible' AND (recipe_title IS NOT NULL OR recipe_notes IS NOT NULL)")->fetchColumn() === 0);
+    check('db: raw-eating warning present for Morchella and Armillaria', (static function () use ($pdo) {
+        $st = $pdo->query("SELECT recipe_notes FROM taxa WHERE scientific_name IN ('Morchella esculenta', 'Armillaria mellea')")->fetchAll(PDO::FETCH_COLUMN);
+        return count($st) === 2 && array_reduce($st, static fn($c, $n) => $c && mb_stripos($n, 'çiğ') !== false && mb_stripos($n, 'pişir') !== false, true);
+    })());
 
     $pdo->rollBack();
     $left = $pdo->prepare('SELECT COUNT(*) FROM taxa WHERE scientific_name LIKE ?');

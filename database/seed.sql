@@ -224,3 +224,50 @@ UPDATE taxa SET image_path = 'assets/img/taxa/macrolepiota-procera.jpg', image_c
 UPDATE taxa SET image_path = 'assets/img/taxa/lepiota-brunneoincarnata.jpg', image_credit = 'Murselin Guney (Beyrek) — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Lepiota brunneoincarnata';
 UPDATE taxa SET image_path = 'assets/img/taxa/armillaria-mellea.jpg', image_credit = 'Stu\'s Images — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Armillaria mellea';
 UPDATE taxa SET image_path = 'assets/img/taxa/galerina-marginata.jpg', image_credit = 'EmillimeS — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Galerina marginata';
+
+-- Culinary notes: only taxa recorded as edible (the edibility guard is part of every statement); idempotent.
+UPDATE taxa SET recipe_title = 'Tereyağında soteli sultan mantarı ve yumurta', recipe_notes = 'Malzemeler: 250 g temiz sultan mantarı, 1 yemek kaşığı tereyağı, 1 yemek kaşığı zeytinyağı, 1 diş sarımsak, 2 yumurta, tuz, karabiber, taze maydanoz.
+Hazırlık: Mantarları nemli bir bezle silin, bol suda bekletmeyin. Dip kısmındaki toprağı ve volvanın kalıntılarını temizleyin, şapkayı 4 parçaya bölün.
+Pişirme: Tereyağı ve zeytinyağını orta ateşte ısıtın, sarımsağı 30 saniye çevirin. Mantarları ekleyin; suyunu salıp çekene kadar yaklaşık 8-10 dakika, tamamen pişene dek karıştırarak sote edin. Tuz ve karabiberi sonda ekleyin. Üzerine yumurtaları kırıp kapağı kapalı 3-4 dakika pişirin.
+Uyarılar: Mantarı çiğ tüketmeyin, mutlaka tam pişirin. Bu tür ölümcül zehirli Amanita phalloides ve zehirli Amanita muscaria ile karıştırılabilir; ayırt etmek yalnızca uzman mikologun işidir. İlk kez yiyorsanız küçük bir miktarla başlayın.
+Servis: Közlenmiş ekmek ve taze maydanozla sıcak servis edin.' WHERE scientific_name = 'Amanita caesarea' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Porçini mantarlı kremalı makarna', recipe_notes = 'Malzemeler: 300 g taze porçini, 250 g makarna, 1 soğan, 2 diş sarımsak, 2 yemek kaşığı tereyağı, 150 ml krema, tuz, karabiber, kekik.
+Hazırlık: Mantarları fırçayla temizleyin, sapın alt ucunu ve böceklenmiş yerleri kesin. İri dilimler halinde doğrayın.
+Pişirme: Tereyağında soğanı yumuşayana kadar 5 dakika kavurun, sarımsağı ekleyin. Mantarları ekleyip orta-yüksek ateşte 10-12 dakika, suyunu çekip hafif kızarana dek pişirin. Kremayı ve kekiği ekleyip kısık ateşte 3-4 dakika kaynatın. Haşlanmış makarnayla karıştırın.
+Uyarılar: Mantar tamamen pişmeden yenmemelidir. Acı tadı olan, kesilince renk değiştiren veya gözenekleri kırmızımsı olan örnekleri kullanmayın; bunlar başka bir türe ait olabilir. Türün uzman tarafından doğrulanması şarttır.
+Servis: Rendelenmiş sert peynir ve taze karabiberle servis edin.' WHERE scientific_name = 'Boletus edulis' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Horoz mantarlı omlet', recipe_notes = 'Malzemeler: 200 g horoz mantarı, 4 yumurta, 1 yemek kaşığı tereyağı, 1 küçük arpacık soğan, tuz, karabiber, taze frenk soğanı.
+Hazırlık: Mantarları kuru bir fırçayla temizleyin, çok kirliyse hızla yıkayıp kurulayın. Büyük parçaları elle ikiye ayırın.
+Pişirme: Kuru tavada mantarları orta ateşte 5 dakika pişirerek suyunu buharlaştırın. Tereyağı ve doğranmış soğanı ekleyip 4-5 dakika daha pişirin. Çırpılmış yumurtaları ekleyin, kısık ateşte altı tutana ve üstü sertleşene kadar pişirin.
+Uyarılar: Mantarı çiğ yemeyin. Omphalotus olearius gibi zehirli turuncu mantarlarla karıştırılabilir; gerçek lamel yerine çatallı kıvrımlar, sapa inen yapı ve kayısı kokusu uzman tarafından doğrulanmalıdır.
+Servis: Frenk soğanı serpip taze ekmekle sıcak servis edin.' WHERE scientific_name = 'Cantharellus cibarius' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Çayır mantarı ızgara', recipe_notes = 'Malzemeler: 300 g çayır mantarı, 2 yemek kaşığı zeytinyağı, 1 diş ezilmiş sarımsak, tuz, karabiber, limon suyu, maydanoz.
+Hazırlık: Mantarların zarını ve sap dibini temizleyin. Yalnızca beyaz, pembe veya çikolata kahvesi lamelli, sıkılınca sararmayan örnekleri kullanın. Yıkamak yerine nemli bezle silin.
+Pişirme: Mantarları zeytinyağı, sarımsak ve tuzla harmanlayın. Önceden ısıtılmış tavada veya ızgarada her yüzünü 4-5 dakika, tamamen yumuşayana ve suyunu salıp çekene kadar pişirin.
+Uyarılar: Çiğ tüketmeyin. Sıkılınca sararan ve fenol kokan Agaricus xanthodermus ile, beyaz lamelli ölümcül Amanita türleriyle karıştırılabilir; lamel rengi ve volva kontrolü uzman tarafından yapılmalıdır.
+Servis: Limon ve doğranmış maydanozla ılık servis edin.' WHERE scientific_name = 'Agaricus campestris' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Kanlıca mantarı tava', recipe_notes = 'Malzemeler: 300 g kanlıca mantarı, 2 yemek kaşığı zeytinyağı, 1 soğan, 2 diş sarımsak, tuz, karabiber, biraz maydanoz.
+Hazırlık: Mantarları kuru fırçayla temizleyin, sapın içi boşsa veya böceklenmişse kesin. Dilimleyin.
+Pişirme: Zeytinyağında doğranmış soğanı 4 dakika kavurun, sarımsağı ekleyin. Mantar dilimlerini ekleyip orta ateşte 12-15 dakika, suyu çekilip kenarları kızarana dek pişirin. Tuzu en son ekleyin.
+Uyarılar: Çiğ yemeyin; iyi pişirin. Kesilince turuncu-havuç renkli süt akması ayırt edici özelliktir, ancak benzer türler vardır; yenilebilirlik için uzman doğrulaması gerekir. Yaşlı, yeşile dönmüş veya kurtlanmış örnekleri kullanmayın.
+Servis: Közlenmiş ekmek veya pilavın yanında sıcak servis edin.' WHERE scientific_name = 'Lactarius deliciosus' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Kıtır istiridye mantarı', recipe_notes = 'Malzemeler: 300 g istiridye mantarı, 2 yemek kaşığı zeytinyağı, 1 çay kaşığı pul biber, 2 diş sarımsak, tuz, limon.
+Hazırlık: Ağaçla temas eden alt ucu kesin, mantarları elle şeritler halinde ayırın. Çok kirliyse kısaca silin; suya batırmayın.
+Pişirme: Geniş bir tavayı iyice ısıtın, mantarları yağsız 5 dakika pişirip suyunu buharlaştırın. Zeytinyağını ve sarımsağı ekleyin, 6-8 dakika daha, kenarları kızarana kadar çevirin. Tuz ve pul biberle tatlandırın.
+Uyarılar: Çiğ tüketmeyin, iyice pişirin. Sert ve yaşlı örneklerin sapı lifli olur, kullanmayın. Yabani örnekte türü uzman mikologa doğrulatmadan toplamayın.
+Servis: Limon sıkarak ve ekmekle sıcak servis edin.' WHERE scientific_name = 'Pleurotus ostreatus' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Soteli kuzugöbeği', recipe_notes = 'Malzemeler: 200 g taze kuzugöbeği, 2 yemek kaşığı tereyağı, 1 arpacık soğan, 100 ml krema, tuz, karabiber, taze kekik.
+Hazırlık: Mantarları boyuna ikiye kesip içinin boş olduğunu kontrol edin; içi dolu veya pamuksu olanları atın. Petek oyuklarındaki toprak ve böcekler için ılık tuzlu suda kısaca çalkalayıp iyice süzün.
+Pişirme: Kuzugöbeği çiğ yenmez. Önce 5 dakika kaynar suda haşlayıp suyunu dökün. Tereyağında soğanı kavurun, mantarları ekleyip 10-15 dakika, tamamen pişene kadar sote edin. Kremayı ve kekiği ekleyip 3 dakika daha pişirin.
+Uyarılar: Çiğ veya az pişmiş kuzugöbeği sindirim sorunlarına yol açabilir; asla çiğ tüketmeyin. Gyromitra esculenta gibi ölümcül zehirli sahte kuzugöbekleriyle karıştırılabilir; beyin gibi kıvrımlı, içi pamuksu olanları kesinlikle yemeyin ve türü uzmana doğrulatın. Alkolle birlikte tüketmeyin.
+Servis: Kızarmış ekmek üzerinde veya tavuk yemeğine eşlik edecek şekilde sıcak servis edin.' WHERE scientific_name = 'Morchella esculenta' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Haşlanıp sote edilen ballı mantar', recipe_notes = 'Malzemeler: 300 g ballı mantar (yalnızca şapkalar ve genç sap kısımları), 1 soğan, 2 yemek kaşığı zeytinyağı, tuz, karabiber, dereotu.
+Hazırlık: Lifli, sert sapları ayırıp atın, şapkaları temizleyin. Yalnızca genç ve sağlam örnekleri kullanın.
+Pişirme: Ballı mantar çiğ yenmez ve mutlaka uzun pişirilmelidir. Önce kaynar suda en az 15 dakika haşlayın ve suyunu dökün. Ardından zeytinyağında soğanla birlikte 10 dakika daha sote edin; tamamen yumuşamış olmalıdır.
+Uyarılar: Az pişmiş ballı mantar mide-bağırsak şikâyetlerine neden olabilir; bazı kişiler duyarlıdır, ilk seferde küçük porsiyon tüketin. Kütük üzerinde yetişen zehirli Galerina marginata ile karıştırılabilir; spor izi ve halka yapısı uzman tarafından doğrulanmalıdır. Alkolle birlikte tüketmeyin.
+Servis: Dereotu ve yoğurtla ılık servis edin.' WHERE scientific_name = 'Armillaria mellea' AND edibility = 'edible';
+UPDATE taxa SET recipe_title = 'Domalan güveç', recipe_notes = 'Malzemeler: 250 g domalan, 1 soğan, 1 yemek kaşığı tereyağı, 1 yemek kaşığı zeytinyağı, 1 su bardağı et suyu veya su, tuz, karabiber.
+Hazırlık: Domalanları bol suda fırçayla yıkayarak kumdan arındırın, kabuğunu hafifçe soyun, dilimleyin veya bütün bırakın.
+Pişirme: Tereyağı ve zeytinyağında soğanı 5 dakika kavurun. Domalanları ekleyip 5 dakika çevirin, suyu ilave edin. Kapağı kapalı kısık ateşte 20-25 dakika, tamamen yumuşayana kadar pişirin. Tuz ve karabiberi sonda ekleyin.
+Uyarılar: Toprak altında yetiştiği için kum ve toprak içerir, çok iyi yıkayın. Çiğ tüketmeyin. Toprak altı mantarlarının tanısı yalnızca uzman tarafından yapılabilir; benzer görünümlü zehirli türler bulunabilir.
+Servis: Pilav veya köy ekmeğiyle sıcak servis edin.' WHERE scientific_name = 'Terfezia boudieri' AND edibility = 'edible';

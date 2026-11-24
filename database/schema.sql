@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS taxa (
     description          TEXT NULL,
     image_path           VARCHAR(255) NULL,
     image_credit         VARCHAR(255) NULL,
+    recipe_title         VARCHAR(200) NULL,
+    recipe_notes         TEXT NULL,
     created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_taxa_scientific_name (scientific_name),
