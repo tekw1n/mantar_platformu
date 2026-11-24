@@ -147,17 +147,33 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
     </dl>
 </section>
 
-<?php if (taxon_morph_params($t)['hasData']): ?>
+<?php $morph = taxon_morph_params($t); ?>
+<?php if ($morph['hasData']): ?>
 <section class="card section morph3d" aria-labelledby="morph3d-h">
-    <h2 id="morph3d-h">3D Morfoloji İnceleme</h2>
-    <p class="field__help">Şematik 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı temsili modeldir, tek başına teşhis aracı değildir.</p>
-    <div id="morph3d" class="morph3d__stage" role="img" aria-label="<?= e($t['scientific_name']) ?> için şematik 3D mantar modeli; fare veya dokunmatik ile döndürülebilir"
-         data-base="<?= e(BASE_URL) ?>" data-morph="<?= e(taxon_morph_json($t)) ?>"></div>
+    <h2 id="morph3d-h">İnteraktif Mantar Anatomisi</h2>
+    <p class="field__help">Şematik 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı temsili modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.</p>
     <p id="morph3d-fallback" class="alert alert--info" role="status" hidden>3D morfoloji görüntüleyici şu anda kullanılamıyor.</p>
-    <noscript><p class="alert alert--info">3D morfoloji görüntüleyici için JavaScript gereklidir.</p></noscript>
-    <div class="morph3d__controls">
-        <button type="button" id="morph3d-reset" class="btn btn--ghost btn--sm">Görünümü Sıfırla</button>
-        <button type="button" id="morph3d-wire" class="btn btn--ghost btn--sm" aria-pressed="false">Tel Kafes</button>
+    <div class="morph3d__layout">
+        <div class="morph3d__main">
+            <div id="morph3d" class="morph3d__stage" role="img" aria-label="<?= e($t['scientific_name']) ?> için şematik 3D mantar modeli; fare veya dokunmatik ile döndürülebilir, anatomik parçalar seçilebilir"
+                 data-base="<?= e(BASE_URL) ?>" data-morph="<?= e(taxon_morph_json($t)) ?>"></div>
+            <noscript><p class="alert alert--info">3D morfoloji görüntüleyici için JavaScript gereklidir.</p></noscript>
+            <div class="morph3d__controls">
+                <button type="button" id="morph3d-reset" class="btn btn--ghost btn--sm">Görünümü Sıfırla</button>
+                <button type="button" id="morph3d-wire" class="btn btn--ghost btn--sm" aria-pressed="false">Tel Kafes</button>
+                <button type="button" id="morph3d-isolate" class="btn btn--ghost btn--sm" aria-pressed="false" disabled>Seçili Parçayı Ayır</button>
+                <button type="button" id="morph3d-clear" class="btn btn--ghost btn--sm" disabled>Seçimi Temizle</button>
+            </div>
+        </div>
+        <aside class="anatomy" aria-label="Anatomik inceleme paneli">
+            <h3 class="anatomy__title">Anatomik parçalar</h3>
+            <ul class="anatomy__list">
+                <?php foreach ($morph['parts'] as $i => $part): ?>
+                    <li><button type="button" class="anatomy__btn" data-part="<?= e($part['id']) ?>" aria-pressed="false"><?= sprintf('%02d', $i + 1) ?> — <?= e($part['label']) ?></button></li>
+                <?php endforeach; ?>
+            </ul>
+            <div id="morph3d-info" class="anatomy__info" aria-live="polite"></div>
+        </aside>
     </div>
 </section>
 <?php
@@ -165,7 +181,7 @@ $footExtra = '<script type="importmap">' . json_encode(['imports' => [
     'three'          => 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
     'three/addons/'  => 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/',
 ]], JSON_UNESCAPED_SLASHES) . '</script><script type="module" src="' . e(BASE_URL) . '/assets/js/mushroom3d.js?v='
-    . (int)@filemtime(__DIR__ . '/assets/js/mushroom3d.js') . '"></script>';
+    . max(array_map(static fn(string $f): int => (int)@filemtime($f), array_merge([__DIR__ . '/assets/js/mushroom3d.js'], glob(__DIR__ . '/assets/js/mushroom3d/{,geometry/}*.js', GLOB_BRACE) ?: []))) . '"></script>';
 ?>
 <?php endif; ?>
 

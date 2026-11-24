@@ -76,8 +76,8 @@ check('pick: garbage response -> null', commons_pick('x', 'Boletus edulis') === 
 // --- 3D morphology parameters (pure) ---
 $mp = static fn(?string $cap = null, ?string $gill = null, ?string $stipe = null): array => taxon_morph_params(
     ['cap_features' => $cap, 'gill_pore_features' => $gill, 'stipe_volva_features' => $stipe]);
-check('morph: missing data -> neutral defaults', $mp() === ['capColor' => '#A89880', 'capShape' => 'convex', 'hymenophoreType' => 'unknown',
-    'stipeThickness' => 1.0, 'annulus' => false, 'volva' => false, 'hasData' => false]);
+check('morph: missing data -> neutral flat defaults (flat keys kept)', array_intersect_key($mp(), array_flip(['capColor', 'capShape', 'hymenophoreType', 'stipeThickness', 'annulus', 'volva', 'hasData']))
+    === ['capColor' => '#A89880', 'capShape' => 'convex', 'hymenophoreType' => 'unknown', 'stipeThickness' => 1.0, 'annulus' => false, 'volva' => false, 'hasData' => false]);
 check('morph: whitespace-only counts as no data', $mp('  ', "\n", '')['hasData'] === false);
 check('morph: any field -> hasData', $mp('Kırmızı şapka')['hasData'] === true);
 check('morph: funnel', $mp('Turuncu, huni biçimli şapka')['capShape'] === 'funnel');
@@ -145,6 +145,77 @@ check('recipe: migration is idempotent-by-design (INFORMATION_SCHEMA + PREPARE)'
     $sql = file_get_contents(__DIR__ . '/../database/migrations/20261125_add_taxa_recipe_fields.sql');
     return substr_count($sql, 'INFORMATION_SCHEMA.COLUMNS') === 2 && substr_count($sql, 'PREPARE stmt FROM') === 2;
 })());
+
+// --- structured anatomy (pure) ---
+$an = static fn(?string $cap = null, ?string $gill = null, ?string $stipe = null, string $name = 'Test species'): array => taxon_morph_params(
+    ['scientific_name' => $name, 'cap_features' => $cap, 'gill_pore_features' => $gill, 'stipe_volva_features' => $stipe]);
+$ids = static fn(array $p): array => array_column($p['parts'], 'id');
+
+$d = $an();
+check('anatomy: flat keys keep their types', is_string($d['capColor']) && is_string($d['capShape']) && is_float($d['stipeThickness']) && is_bool($d['annulus']) && is_bool($d['volva']) && is_bool($d['hasData']));
+check('anatomy: no data -> unknown veils and hymenophore, no fake parts', $d['annulusInfo']['presence'] === 'unknown' && $d['volvaInfo']['presence'] === 'unknown'
+    && $d['hymenophore']['type'] === 'unknown' && $ids($d) === ['pileus', 'stipe']);
+
+$ag = $an('Kırmızı şapka, kenarı çizgili', 'Lameller beyaz, serbest.', 'Beyaz sap, sarkık halka; dipte torba biçimli beyaz volva.');
+check('anatomy: agaricoid with gills, free attachment', $ag['fruitingBodyType'] === 'agaricoid' && $ag['hymenophore']['type'] === 'gills' && $ag['hymenophore']['attachment'] === 'free');
+check('anatomy: annulus + volva present, saccate form, parts listed in order', $ag['annulusInfo']['presence'] === 'present' && $ag['volvaInfo']['presence'] === 'present'
+    && $ag['volvaInfo']['form'] === 'saccate' && $ids($ag) === ['pileus', 'lamellae', 'stipe', 'annulus', 'volva']);
+check('anatomy: cap margin / colour', $ag['cap']['margin'] === 'striate' && $ag['cap']['color'] === '#B03A2E');
+check('anatomy: veil clauses keep their own text and colour', $ag['parts'][3]['text'] === 'Beyaz sap, sarkık halka' && $ag['volvaInfo']['color'] === '#EDE9DF');
+
+$bo = $an('Kahverengi, yastık biçimli, nemli şapka', 'Altta lamel yok, gözenek var.', 'Dolgun, fıçı biçimli sap; üstte beyaz ağsı desen.');
+check('anatomy: boletoid with pores (no lamellae part)', $bo['fruitingBodyType'] === 'boletoid' && $bo['hymenophore']['type'] === 'pores' && $ids($bo) === ['pileus', 'pores', 'stipe']);
+check('anatomy: cushion cap, moist skin, clavate stalk; veils unknown, not absent', $bo['cap']['shape'] === 'cushion' && $bo['cap']['surface'] === 'moist'
+    && $bo['stipe']['form'] === 'clavate' && $bo['annulusInfo']['presence'] === 'unknown' && $bo['volvaInfo']['presence'] === 'unknown');
+
+$ch = $an('Yumurta sarısı-turuncu, huni biçimli, dalgalı kenarlı şapka', 'Gerçek lamel yok; sapa inen, çatallı, künt kıvrımlar.', 'Şapkayla aynı renkte, dolgun sap');
+check('anatomy: chanterelloid with false gills decurrent', $ch['fruitingBodyType'] === 'chanterelloid' && $ch['hymenophore']['type'] === 'false_gills'
+    && $ch['hymenophore']['attachment'] === 'decurrent' && $ch['cap']['shape'] === 'funnel' && $ch['cap']['margin'] === 'wavy' && $ids($ch) === ['pileus', 'false_gills', 'stipe']);
+check('anatomy: false gills / stalk follow the cap colour when no colour word is given', $ch['hymenophore']['color'] === $ch['cap']['color'] && $ch['stipe']['color'] === $ch['cap']['color']);
+
+$mo = $an('Petek biçimli, çukurlu-tümsekli; sarımsı-kahve, içi tamamen boş.', 'Lamel ve gözenek yok; yüzey petek gibi.', 'Beyaz-krem, içi boş sap; şapka sapa kenardan tamamen yapışık.');
+check('anatomy: morchelloid = alveoli + hollow stipe, no pileus/lamellae', $mo['fruitingBodyType'] === 'morchelloid' && $mo['hymenophore']['type'] === 'alveoli'
+    && $mo['stipe']['form'] === 'hollow' && $ids($mo) === ['alveoli', 'stipe']);
+
+$hy = $an('Toprak altı (hipojen) mantar; yuvarlak, yumru biçimli.', 'Lamel yok; içi etli, ince damarlı (gleba).', 'Sap yok.');
+check('anatomy: hypogeous = peridium + gleba only, no standard cap / stalk', $hy['fruitingBodyType'] === 'hypogeous' && $hy['cap']['present'] === false
+    && $hy['stipe']['present'] === false && $hy['hymenophore']['type'] === 'gleba' && $ids($hy) === ['peridium', 'gleba']);
+
+$neg = $an('Beyaz şapka', 'Lameller beyaz', 'Kısa sap, halkasız; volva yok.');
+check('anatomy: explicit absence -> absent, and absent never makes a part', $neg['annulusInfo']['presence'] === 'absent' && $neg['volvaInfo']['presence'] === 'absent'
+    && !in_array('annulus', $ids($neg), true) && !in_array('volva', $ids($neg), true));
+check('anatomy: stalk-less taxon never gets annulus / volva parts', !array_intersect(['stipe', 'annulus', 'volva'], $ids($an('Toprak altı mantar', null, 'Sap yok; halkalı volva'))));
+check('anatomy: warts / scales -> scaly skin; "no veil remnants" is not scaly', $an('Kırmızı şapka, beyaz siğil benzeri örtü kalıntıları')['cap']['surface'] === 'scaly'
+    && $an('Pürüzsüz, beyaz örtü kalıntısı yok ya da az')['cap']['surface'] === 'smooth');
+check('anatomy: irregular brain-like cap', $an('Beyin gibi kıvrımlı şapka')['cap']['shape'] === 'irregular');
+check('anatomy: every part id is a standard id with a Turkish label', (static function () use ($ag, $bo, $ch, $mo, $hy) {
+    foreach ([$ag, $bo, $ch, $mo, $hy] as $p) {
+        foreach ($p['parts'] as $part) {
+            if (!isset(MORPH_PARTS[$part['id']]) || $part['label'] !== MORPH_PARTS[$part['id']] || !preg_match('/^[a-z_]+$/', $part['id'])) {
+                return false;
+            }
+        }
+    }
+    return true;
+})());
+check('anatomy: GLB naming contract is part:<id> for every standard id', array_reduce(array_keys(MORPH_PARTS), static fn($c, $id) => $c && preg_match('/^part:[a-z_]+$/', 'part:' . $id), true));
+check('anatomy: seed is deterministic per scientific name', $an(null, null, null, 'Amanita caesarea')['seed'] === $an('x', 'y', 'z', 'Amanita caesarea')['seed']
+    && $an(null, null, null, 'Amanita caesarea')['seed'] !== $an(null, null, null, 'Boletus edulis')['seed'] && $d['seed'] >= 0);
+check('anatomy: closed vocabulary for structured enums', (static function () use ($an) {
+    $p = $an('<script>x</script> huni tümsek', '"><b>', "'; DROP--");
+    return in_array($p['cap']['shape'], ['convex', 'flat', 'conical', 'funnel', 'umbonate', 'cushion', 'irregular'], true)
+        && in_array($p['cap']['surface'], ['smooth', 'scaly', 'fibrous', 'pruinose', 'moist'], true)
+        && in_array($p['cap']['margin'], ['regular', 'smooth', 'striate', 'wavy', 'incurved', 'irregular'], true)
+        && in_array($p['hymenophore']['type'], ['gills', 'pores', 'false_gills', 'alveoli', 'gleba', 'unknown'], true)
+        && in_array($p['hymenophore']['attachment'], ['free', 'adnexed', 'adnate', 'decurrent', 'unknown'], true)
+        && in_array($p['stipe']['form'], ['cylindrical', 'clavate', 'fusiform', 'bulbous', 'tapering', 'stout', 'hollow'], true)
+        && in_array($p['volvaInfo']['form'], ['saccate', 'cup-shaped', 'lobed', 'irregular'], true)
+        && preg_match('/^#[0-9A-F]{6}$/', $p['stipe']['color'] . '') && in_array($p['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'hypogeous'], true);
+})());
+$aj = taxon_morph_json(['scientific_name' => 'X y', 'cap_features' => 'Şapka <script>alert(1)</script> & "q" \'a\'', 'gill_pore_features' => 'Lameller serbest', 'stipe_volva_features' => 'Sap'], sys_get_temp_dir());
+$ad = json_decode($aj, true);
+check('anatomy json: valid, nested, text kept verbatim', is_array($ad) && $ad['parts'][0]['text'] === 'Şapka <script>alert(1)</script> & "q" \'a\'' && $ad['hymenophore']['type'] === 'gills');
+check('anatomy json: no raw < > & or apostrophe anywhere (safe in a data attribute)', !preg_match("/[<>&']/", $aj));
 
 // --- Günün Mantarı ---
 $list = [['id' => 1], ['id' => 2], ['id' => 3]];
@@ -253,6 +324,35 @@ if ($pdo !== null) {
     check('db: raw-eating warning present for Morchella and Armillaria', (static function () use ($pdo) {
         $st = $pdo->query("SELECT recipe_notes FROM taxa WHERE scientific_name IN ('Morchella esculenta', 'Armillaria mellea')")->fetchAll(PDO::FETCH_COLUMN);
         return count($st) === 2 && array_reduce($st, static fn($c, $n) => $c && mb_stripos($n, 'çiğ') !== false && mb_stripos($n, 'pişir') !== false, true);
+    })());
+
+    $rowOf = static function (string $name) use ($pdo): array {
+        $st = $pdo->prepare('SELECT * FROM taxa WHERE scientific_name = ?');
+        $st->execute([$name]);
+        return taxon_morph_params($st->fetch() ?: []);
+    };
+    $cc = $rowOf('Amanita caesarea');
+    check('db anatomy: Amanita caesarea = agaricoid, free gills, annulus + saccate volva, orange cap', $cc['fruitingBodyType'] === 'agaricoid' && $cc['hymenophore']['attachment'] === 'free'
+        && $cc['annulusInfo']['presence'] === 'present' && $cc['volvaInfo']['form'] === 'saccate' && $cc['cap']['color'] === '#D9822B'
+        && array_column($cc['parts'], 'id') === ['pileus', 'lamellae', 'stipe', 'annulus', 'volva']);
+    $be = $rowOf('Boletus edulis');
+    check('db anatomy: Boletus edulis = boletoid with pores', $be['fruitingBodyType'] === 'boletoid' && $be['hymenophore']['type'] === 'pores' && !in_array('lamellae', array_column($be['parts'], 'id'), true));
+    $ca = $rowOf('Cantharellus cibarius');
+    check('db anatomy: Cantharellus cibarius = chanterelloid, false gills, funnel cap', $ca['fruitingBodyType'] === 'chanterelloid' && $ca['hymenophore']['type'] === 'false_gills' && $ca['cap']['shape'] === 'funnel');
+    $mc = $rowOf('Morchella esculenta');
+    check('db anatomy: Morchella esculenta = morchelloid, alveoli + hollow stipe', $mc['fruitingBodyType'] === 'morchelloid' && $mc['hymenophore']['type'] === 'alveoli'
+        && $mc['stipe']['form'] === 'hollow' && array_column($mc['parts'], 'id') === ['alveoli', 'stipe']);
+    $tb = $rowOf('Terfezia boudieri');
+    check('db anatomy: Terfezia boudieri = hypogeous: no standard cap, stalk or lamellae', $tb['fruitingBodyType'] === 'hypogeous' && !$tb['cap']['present'] && !$tb['stipe']['present']
+        && array_column($tb['parts'], 'id') === ['peridium', 'gleba']);
+    check('db anatomy: every real taxon yields only standard part ids and a valid type', (static function () use ($pdo) {
+        foreach ($pdo->query('SELECT * FROM taxa')->fetchAll() as $t) {
+            $p = taxon_morph_params($t);
+            if (!$p['parts'] || array_diff(array_column($p['parts'], 'id'), array_keys(MORPH_PARTS))) {
+                return false;
+            }
+        }
+        return true;
     })());
 
     $pdo->rollBack();
