@@ -19,19 +19,34 @@ $recent = db()->query(
 $pageTitle = 'Ana sayfa';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Mantar Platformu</h1>
-<p class="lead">Mantar gözlemleri, tür bilgileri ve uzman doğrulaması için topluluk platformu.</p>
+<section class="home-intro" aria-labelledby="home-h">
+    <div>
+        <span class="kicker">Saha atlası · Türkiye mikobiyotası</span>
+        <h1 id="home-h">Mantar Platformu</h1>
+        <p class="manifesto">Mantar gözlemleri, tür bilgileri ve uzman doğrulaması için topluluk platformu. Her kayıt doğrulanmamış başlar; yalnızca uzman mikologların onayladığı tayinler arşive onaylı olarak girer.</p>
+        <div class="btn-row">
+            <a class="btn btn--primary" href="<?= e(BASE_URL) ?>/observe.php">Gözlem Ekle</a>
+            <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/taxa.php">Türleri Keşfet</a>
+            <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/map.php">Gözlem Haritası</a>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table inventory">
+            <caption>Arşiv envanteri</caption>
+            <tbody>
+                <tr><th scope="row">Tür</th><td class="num"><?= (int)$stats['taxa'] ?></td></tr>
+                <tr><th scope="row">Onaylı gözlem</th><td class="num"><?= (int)$stats['verified'] ?></td></tr>
+                <tr><th scope="row">Bekleyen gözlem</th><td class="num"><?= (int)$stats['pending'] ?></td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
-<aside class="hero-warning" role="note">
-    <h2>Hayati uyarı</h2>
-    <p>Bazı ölümcül zehirli mantarlar yenilebilir türlere çok benzer. Fotoğraf veya çevrimiçi bilgiyle yenilebilirlik kararı vermeyin; yalnızca uzman mikolog onayı olan türleri dikkate alın ve her türün "tehlikeli benzerleri" bölümünü okuyun.</p>
+<aside class="protocol" role="note" aria-labelledby="protocol-h">
+    <span class="kicker">Protokol · Madde 1</span>
+    <h2 id="protocol-h">Saha Güvenlik Protokolü</h2>
+    <p><strong>Hayati uyarı:</strong> Bazı ölümcül zehirli mantarlar yenilebilir türlere çok benzer. Fotoğraf veya çevrimiçi bilgiyle yenilebilirlik kararı vermeyin; yalnızca uzman mikolog onayı olan türleri dikkate alın ve her türün "tehlikeli benzerleri" bölümünü okuyun.</p>
 </aside>
-
-<div class="stats">
-    <div class="card stat"><span class="stat__value"><?= (int)$stats['taxa'] ?></span><span class="stat__label">Tür</span></div>
-    <div class="card stat"><span class="stat__value"><?= (int)$stats['verified'] ?></span><span class="stat__label">Onaylı gözlem</span></div>
-    <div class="card stat"><span class="stat__value"><?= (int)$stats['pending'] ?></span><span class="stat__label">Bekleyen gözlem</span></div>
-</div>
 
 <ul class="quick-links">
     <li class="card"><h2><a href="<?= e(BASE_URL) ?>/taxa.php">Tür Kataloğu</a></h2><p>Türleri ada, familyaya ve yenilebilirliğe göre ara.</p></li>
@@ -41,7 +56,7 @@ require __DIR__ . '/includes/header.php';
 </ul>
 
 <section>
-    <h2>Son uzman onaylı gözlemler</h2>
+    <h2 class="section-title">Son uzman onaylı gözlemler</h2>
     <?php if (!$recent): ?>
         <div class="alert alert--info" role="status">Henüz onaylı gözlem yok.</div>
     <?php else: ?>
@@ -50,9 +65,9 @@ require __DIR__ . '/includes/header.php';
             <li class="card taxon-card">
                 <h3 class="taxon-card__title">
                     <?php if ($o['taxon_id'] !== null): ?>
-                        <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$o['taxon_id'] ?>"><em><?= e($o['scientific_name']) ?></em></a>
+                        <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$o['taxon_id'] ?>"><span class="taxon-scientific-name"><?= e($o['scientific_name']) ?></span></a>
                     <?php else: ?>
-                        <em><?= e($o['proposed'] ?? 'Bilinmiyor') ?></em>
+                        <span class="taxon-scientific-name"><?= e($o['proposed'] ?? 'Bilinmiyor') ?></span>
                     <?php endif; ?>
                 </h3>
                 <p class="taxon-card__sub"><?= e($o['locality_name'] ?? '—') ?> · <?= e((string)$o['event_date']) ?></p>

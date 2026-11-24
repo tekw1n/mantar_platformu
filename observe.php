@@ -85,10 +85,13 @@ $footExtra .= '<script src="' . e(BASE_URL) . '/assets/js/picker.js"></script>';
 $pageTitle = 'Gözlem ekle';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Saha gözlemi ekle</h1>
-<p class="lead">Gözlemin mikolog tarafından doğrulanana kadar "doğrulanmamış" kalır. Bu kayıt yenilebilirlik kararı için kullanılamaz.</p>
+<div class="page-head">
+    <span class="kicker">Saha kayıt formu</span>
+    <h1>Saha gözlemi ekle</h1>
+    <p class="lead">Gözlemin mikolog tarafından doğrulanana kadar "doğrulanmamış" kalır. Bu kayıt yenilebilirlik kararı için kullanılamaz.</p>
+</div>
 <?php if (isset($errors['_form'])): ?><div class="alert alert--error" role="alert"><?= e($errors['_form']) ?></div><?php endif; ?>
-<form class="card" method="post" enctype="multipart/form-data">
+<form class="card record-form" method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <input type="hidden" name="MAX_FILE_SIZE" value="<?= PHOTO_MAX_BYTES ?>">
     <h2>Konum ve tarih</h2>
@@ -110,13 +113,16 @@ require __DIR__ . '/includes/header.php';
 
     <h2>Fotoğraflar</h2>
     <p class="field__help">JPEG, PNG veya WebP; her biri en çok 5 MB. İlk dört açı zorunludur.</p>
+    <div class="specimen-grid">
     <?php foreach (ANGLES as $angle => $label): $req = in_array($angle, REQUIRED_ANGLES, true); ?>
-        <div class="field">
+        <div class="field specimen-slot">
+            <span class="specimen-slot__corner" aria-hidden="true"></span>
             <label for="<?= e($angle) ?>"><?= e($label) ?><?= $req ? ' *' : '' ?></label>
             <input id="<?= e($angle) ?>" name="<?= e($angle) ?>" type="file" accept="image/jpeg,image/png,image/webp"<?= isset($errors[$angle]) ? ' aria-invalid="true"' : '' ?>>
             <?php if (isset($errors[$angle])): ?><p class="field__error"><?= e($errors[$angle]) ?></p><?php endif; ?>
         </div>
     <?php endforeach; ?>
-    <button class="btn btn--primary" type="submit">Gözlemi kaydet</button>
+    </div>
+    <div class="btn-row"><button class="btn btn--primary" type="submit">Gözlemi kaydet</button></div>
 </form>
 <?php require __DIR__ . '/includes/footer.php'; ?>

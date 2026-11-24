@@ -14,8 +14,8 @@ $habitats = db()->query('SELECT id, ecosystem, substrate FROM habitats ORDER BY 
 $pageTitle = 'Türler';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Tür kataloğu</h1>
-<form class="filters" method="get" role="search">
+<div class="page-head"><span class="kicker">Katalog</span><h1>Tür kataloğu</h1></div>
+<form class="filters filters--taxa" method="get" role="search">
     <div class="field">
         <label for="q">Ara</label>
         <input id="q" name="q" type="search" value="<?= e($active['q']) ?>" placeholder="Bilimsel veya Türkçe ad">
@@ -62,15 +62,15 @@ require __DIR__ . '/includes/header.php';
     </div>
 </form>
 
-<p class="field__help"><?= count($taxa) ?> tür listeleniyor.</p>
+<p class="field__help"><span class="mono"><?= count($taxa) ?></span> tür listeleniyor.</p>
 <?php if (!$taxa): ?>
     <div class="alert alert--info" role="status">Aramayla eşleşen tür yok.</div>
 <?php else: ?>
 <ul class="taxon-grid">
     <?php foreach ($taxa as $t): ?>
-        <li class="card taxon-card">
+        <li class="card taxon-card taxon-card--<?= e($t['has_deadly'] ? 'deadly' : $t['edibility']) ?>">
             <h2 class="taxon-card__title">
-                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><em><?= e($t['scientific_name']) ?></em></a>
+                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></a>
             </h2>
             <p class="taxon-card__sub"><?= e($t['common_name_tr'] ?? '—') ?> · <?= e($t['family'] ?? '—') ?></p>
             <p>
