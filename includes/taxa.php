@@ -77,7 +77,7 @@ function taxa_filters(array $get): array
 /** Catalogue SELECT for a WHERE from taxa_filters(). */
 function taxa_sql(string $where): string
 {
-    return 'SELECT t.id, t.scientific_name, t.common_name_tr, t.family, t.edibility,
+    return 'SELECT t.id, t.scientific_name, t.common_name_tr, t.family, t.edibility, t.image_path,
                    EXISTS (SELECT 1 FROM lookalikes l WHERE l.taxon_id = t.id AND l.risk_level = \'deadly\') AS has_deadly
             FROM taxa t' . ($where !== '' ? ' WHERE ' . $where : '') . ' ORDER BY t.scientific_name';
 }
@@ -182,4 +182,25 @@ function gbif_match(string $name): array
     return $data === null
         ? ['ok' => false, 'data' => null, 'error' => 'GBIF bu ad için eşleşme bulamadı. Alanları elle doldurabilirsin.']
         : ['ok' => true, 'data' => $data, 'error' => null];
+}
+
+const TAXON_PLACEHOLDER = 'assets/img/taxa/placeholder.svg';
+
+/** Site-relative image path for a taxon: only our own assets/img/taxa/<slug>.jpg is trusted, anything else -> placeholder. */
+function taxon_image_path(?string $path): string
+{
+    return ($path !== null && preg_match('#^assets/img/taxa/[a-z0-9-]+\.jpg\z#', $path)) ? $path : TAXON_PLACEHOLDER;
+}
+
+/**
+ * "Günün Mantarı": deterministic pick by day of year in Europe/Istanbul. $taxa must come in a stable order
+ * (ORDER BY id). Empty list -> null. Leap-year day 366 wraps via modulo.
+ */
+function daily_taxon(array $taxa, DateTimeInterface $now): ?array
+{
+    if ($taxa === []) {
+        return null;
+    }
+    $day = (int)DateTimeImmutable::createFromInterface($now)->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('z');
+    return array_values($taxa)[$day % count($taxa)];
 }

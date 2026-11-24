@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Görsel yok">
+  <rect width="400" height="300" fill="#EDE9DF"/>
+  <rect x="14" y="14" width="372" height="272" fill="none" stroke="#6B4E3D" stroke-width="1"/>
+  <rect x="20" y="20" width="360" height="260" fill="none" stroke="#D5CFC2" stroke-width="1"/>
+  <g fill="none" stroke="#1E3F2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M130 160 C130 110 165 85 200 85 C235 85 270 110 270 160 Z"/>
+    <path d="M150 160 C160 172 240 172 250 160"/>
+    <path d="M178 168 L172 218 C172 226 228 226 228 218 L222 168"/>
+    <path d="M170 140 L176 158 M200 130 L200 160 M230 140 L224 158"/>
+  </g>
+  <rect x="28" y="246" width="150" height="22" fill="#F6F4EE" stroke="#6B4E3D" stroke-width="1"/>
+  <text x="36" y="261" font-family="monospace" font-size="11" fill="#4A4E45" letter-spacing="1">GÖRSEL KAYDI YOK</text>
+</svg>

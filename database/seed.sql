@@ -206,3 +206,21 @@ INSERT INTO observations (occurrence_id, user_id, taxon_id, scientific_name, dec
 (UUID(), 3, NULL, 'Armillaria mellea',       40.070000, 29.220000, 'Uludağ, Bursa',              '2026-10-25', 'DEMO', 'Kütük üzerinde kümeler',     'unverified', NULL, NULL),
 (UUID(), 3, NULL, 'Agaricus sp.',            36.980000, 30.460000, 'Termessos, Antalya',         '2026-11-12', 'DEMO', 'Açık otlak',                 'unverified', NULL, NULL),
 (UUID(), 3, NULL, 'Amanita sp.',             41.070000, 33.780000, 'Ilgaz, Kastamonu',           '2026-10-05', 'DEMO', 'Karaçam altı; tür tartışmalı', 'disputed',  2, '2026-10-07 16:00:00');
+
+-- Taxon photos from Wikimedia Commons (scripts/download_taxa_images.php); idempotent.
+UPDATE taxa SET image_path = 'assets/img/taxa/amanita-caesarea.jpg', image_credit = 'Lazaregagnidze — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita caesarea';
+UPDATE taxa SET image_path = 'assets/img/taxa/amanita-phalloides.jpg', image_credit = 'George Chernilevsky — CC BY 4.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita phalloides';
+UPDATE taxa SET image_path = 'assets/img/taxa/amanita-muscaria.jpg', image_credit = 'Reinhold Möller Ermell — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita muscaria';
+UPDATE taxa SET image_path = 'assets/img/taxa/boletus-edulis.jpg', image_credit = 'George Chernilevsky — CC BY 4.0 — Wikimedia Commons' WHERE scientific_name = 'Boletus edulis';
+UPDATE taxa SET image_path = 'assets/img/taxa/cantharellus-cibarius.jpg', image_credit = 'George Chernilevsky — Public domain — Wikimedia Commons' WHERE scientific_name = 'Cantharellus cibarius';
+UPDATE taxa SET image_path = 'assets/img/taxa/omphalotus-olearius.jpg', image_credit = 'Björn S... — CC BY-SA 2.0 — Wikimedia Commons' WHERE scientific_name = 'Omphalotus olearius';
+UPDATE taxa SET image_path = 'assets/img/taxa/agaricus-campestris.jpg', image_credit = 'Nissimnanach — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Agaricus campestris';
+UPDATE taxa SET image_path = 'assets/img/taxa/agaricus-xanthodermus.jpg', image_credit = 'Tomasz Sobczak — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Agaricus xanthodermus';
+UPDATE taxa SET image_path = 'assets/img/taxa/lactarius-deliciosus.jpg', image_credit = 'Jack Bain — CC BY 4.0 — Wikimedia Commons' WHERE scientific_name = 'Lactarius deliciosus';
+UPDATE taxa SET image_path = 'assets/img/taxa/pleurotus-ostreatus.jpg', image_credit = 'Dominicus Johannes Bergsma — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Pleurotus ostreatus';
+UPDATE taxa SET image_path = 'assets/img/taxa/morchella-esculenta.jpg', image_credit = 'Krzysztof Ziarnek, Kenraiz — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Morchella esculenta';
+UPDATE taxa SET image_path = 'assets/img/taxa/gyromitra-esculenta.jpg', image_credit = 'Marko Vainu — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Gyromitra esculenta';
+UPDATE taxa SET image_path = 'assets/img/taxa/macrolepiota-procera.jpg', image_credit = 'Steinsplitter — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Macrolepiota procera';
+UPDATE taxa SET image_path = 'assets/img/taxa/lepiota-brunneoincarnata.jpg', image_credit = 'Murselin Guney (Beyrek) — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Lepiota brunneoincarnata';
+UPDATE taxa SET image_path = 'assets/img/taxa/armillaria-mellea.jpg', image_credit = 'Stu\'s Images — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Armillaria mellea';
+UPDATE taxa SET image_path = 'assets/img/taxa/galerina-marginata.jpg', image_credit = 'EmillimeS — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Galerina marginata';

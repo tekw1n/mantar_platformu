@@ -69,6 +69,8 @@ require __DIR__ . '/includes/header.php';
 <ul class="taxon-grid">
     <?php foreach ($taxa as $t): ?>
         <li class="card taxon-card taxon-card--<?= e($t['edibility']) ?>">
+            <?php $img = taxon_image_path($t['image_path']); ?>
+            <img class="taxon-card__img" src="<?= e(BASE_URL . '/' . $img) ?>" alt="<?= $img === TAXON_PLACEHOLDER ? '' : e($t['scientific_name'] . ' referans fotoğrafı') ?>" width="400" height="300" loading="lazy">
             <h2 class="taxon-card__title">
                 <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></a>
             </h2>

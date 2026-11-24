@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS taxa (
     stipe_volva_features TEXT NULL,
     spore_print_color    VARCHAR(100) NULL,
     description          TEXT NULL,
+    image_path           VARCHAR(255) NULL,
+    image_credit         VARCHAR(255) NULL,
     created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_taxa_scientific_name (scientific_name),
