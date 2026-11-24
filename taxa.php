@@ -68,7 +68,7 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
 <ul class="taxon-grid">
     <?php foreach ($taxa as $t): ?>
-        <li class="card taxon-card taxon-card--<?= e($t['has_deadly'] ? 'deadly' : $t['edibility']) ?>">
+        <li class="card taxon-card taxon-card--<?= e($t['edibility']) ?>">
             <h2 class="taxon-card__title">
                 <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></a>
             </h2>
