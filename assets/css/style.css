@@ -412,3 +412,10 @@ a[data-lightbox] { cursor: zoom-in; display: block; }
 .morph3d__controls { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .morph3d__controls .btn[aria-pressed="true"] { background: var(--color-forest); color: var(--color-on-forest); }
 @media (max-width: 30rem) { .morph3d__stage { height: 16rem; } }
+
+/* Culinary card (edible taxa only) */
+.recipe { border-top: var(--border-heavy) solid var(--color-forest); }
+.recipe__warn { background: var(--color-danger-bg); color: var(--color-danger); border: 1px solid var(--color-danger); border-left: var(--border-heavy) solid var(--color-danger); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+.recipe__warn strong { display: block; font: 600 var(--text-xs)/1.4 var(--font-mono); letter-spacing: 0.08em; margin-bottom: var(--space-1); }
+.recipe__warn p { margin: 0; }
+.recipe__body { max-width: 65ch; }

@@ -286,3 +286,11 @@ function taxon_morph_json(array $taxon, ?string $modelDir = null): string
     ini_set('serialize_precision', (string)$old);
     return $json;
 }
+
+/** Culinary card gate: strictly edible, with both recipe fields filled. Anything else renders no recipe data at all. */
+function taxon_can_show_recipe(array $taxon): bool
+{
+    return ($taxon['edibility'] ?? null) === 'edible'
+        && trim((string)($taxon['recipe_title'] ?? '')) !== ''
+        && trim((string)($taxon['recipe_notes'] ?? '')) !== '';
+}

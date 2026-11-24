@@ -190,4 +190,15 @@ $footExtra = '<script type="importmap">' . json_encode(['imports' => [
     </div>
     <?php endif; ?>
 </section>
+<?php if (taxon_can_show_recipe($t)): ?>
+<section class="card section recipe" aria-labelledby="recipe-h">
+    <h2 id="recipe-h">Mutfak ve Hazırlama</h2>
+    <div class="recipe__warn" role="note">
+        <strong>UZMAN TEŞHİSİ GEREKLİDİR</strong>
+        <p>Yabani mantarları yalnızca görseline veya bu sayfadaki bilgilere dayanarak tüketmeyin. Tüketmeden önce türü bir uzman mikologa doğrulatın; yenilebilir türlerin ölümcül zehirli benzerleri vardır. Bu tarif, türün doğru tanımlandığını varsayar.</p>
+    </div>
+    <h3><?= e($t['recipe_title']) ?></h3>
+    <p class="recipe__body"><?= nl2br(e($t['recipe_notes'])) ?></p>
+</section>
+<?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>
