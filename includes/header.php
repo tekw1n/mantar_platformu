@@ -15,12 +15,15 @@ $nav = static fn(string $file, string $label): string =>
     <title><?= e($pageTitle) ?> · Mantar Platformu</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/css/style.css">
     <?= $headExtra ?? '' ?>
 </head>
 <body>
 <a class="skip-link" href="#main">İçeriğe geç</a>
+<div class="site-ref" role="note">
+    <div class="container site-ref__inner">DWC-MYCO // TÜRKİYE MİKOBİYOTA VE SAHA GÖZLEM ARŞİVİ</div>
+</div>
 <header class="site-header">
     <div class="container site-header__inner">
         <a class="brand" href="<?= e(BASE_URL) ?>/index.php">Mantar Platformu</a>

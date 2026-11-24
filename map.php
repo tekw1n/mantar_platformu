@@ -11,8 +11,12 @@ $footExtra .= '<script src="' . e(BASE_URL) . '/assets/js/map.js"></script>';
 $pageTitle = 'Gözlem Haritası';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Gözlem Haritası</h1>
-<p class="lead">Yeşil işaretçiler uzman onaylı, kehribar işaretçiler doğrulanmamış gözlemlerdir. Doğrulanmamış kayıtlara güvenmeyin.</p>
+<div class="page-head">
+    <span class="kicker">Saha araştırma paneli</span>
+    <h1>Gözlem Haritası</h1>
+    <p class="lead">Yeşil işaretçiler uzman onaylı, kehribar işaretçiler doğrulanmamış gözlemlerdir. Doğrulanmamış kayıtlara güvenmeyin.</p>
+</div>
+<section class="map-panel" aria-label="Harita paneli">
 <form class="filters" id="map-filters" aria-label="Harita filtreleri">
     <div class="field">
         <label for="f-status">Durum</label>
@@ -41,4 +45,5 @@ require __DIR__ . '/includes/header.php';
 <div id="map" class="map" role="application" aria-label="Gözlem haritası"
      data-api="<?= e(BASE_URL) ?>/api/observations_geojson.php"
      data-edibility="<?= e(json_encode(EDIBILITY, JSON_UNESCAPED_UNICODE)) ?>"></div>
+</section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

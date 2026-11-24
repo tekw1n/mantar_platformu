@@ -18,23 +18,31 @@ $observations = user_observations(db(), $user['id']);
 $pageTitle = 'Gözlemlerim';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Gözlemlerim</h1>
-<p class="lead">Yalnızca doğrulanmamış gözlemlerini silebilirsin. Uzman incelemesi başlayan kayıtlar değiştirilemez.</p>
+<div class="page-head">
+    <span class="kicker">Kişisel saha kayıtları arşivi</span>
+    <h1>Gözlemlerim</h1>
+    <p class="lead">Yalnızca doğrulanmamış gözlemlerini silebilirsin. Uzman incelemesi başlayan kayıtlar değiştirilemez.</p>
+</div>
 <?php foreach ($observations as $o): $oid = (int)$o['id']; [$label, $badge] = OBSERVATION_BADGES[$o['verification_status']]; ?>
-    <article class="card section">
-        <h2>Gözlem #<?= $oid ?> <span class="badge badge--<?= e($badge) ?>"><?= e($label) ?></span></h2>
+    <article class="card section record">
+        <div class="record__head">
+            <h2>Gözlem #<?= $oid ?></h2>
+            <span class="record__no">Kayıt no <?= str_pad((string)$oid, 5, '0', STR_PAD_LEFT) ?></span>
+            <span class="badge badge--<?= e($badge) ?>"><?= e($label) ?></span>
+        </div>
+        <div class="record__body">
         <dl class="meta">
             <dt>Uzman tarafından atanan tür</dt>
             <dd>
                 <?php if ($o['taxon_id'] !== null): ?>
-                    <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$o['taxon_id'] ?>"><?= e($o['taxon_name']) ?></a><?= $o['common_name_tr'] ? ' (' . e($o['common_name_tr']) . ')' : '' ?>
+                    <a class="taxon-scientific-name" href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$o['taxon_id'] ?>"><?= e($o['taxon_name']) ?></a><?= $o['common_name_tr'] ? ' (' . e($o['common_name_tr']) . ')' : '' ?>
                 <?php else: ?>
                     Henüz bir uzman tarafından tür atanmadı.
                 <?php endif; ?>
             </dd>
             <dt>Lokalite</dt><dd><?= e($o['locality_name'] ?? '—') ?></dd>
-            <dt>Gözlem tarihi</dt><dd><?= e($o['event_date']) ?></dd>
-            <dt>occurrenceID</dt><dd><?= e($o['occurrence_id']) ?></dd>
+            <dt>Gözlem tarihi</dt><dd class="mono"><?= e($o['event_date']) ?></dd>
+            <dt>occurrenceID</dt><dd class="mono"><?= e($o['occurrence_id']) ?></dd>
         </dl>
         <?php if ($o['photos']): ?>
             <div class="photo-row">
@@ -57,9 +65,10 @@ require __DIR__ . '/includes/header.php';
                 </form>
             </details>
         <?php endif; ?>
+        </div>
     </article>
 <?php endforeach; ?>
 <?php if (!$observations): ?>
-    <p>Henüz gözlem eklemedin. <a href="<?= e(BASE_URL) ?>/observe.php">İlk gözlemini ekle</a>.</p>
+    <p class="alert alert--info" role="status">Henüz gözlem eklemedin. <a href="<?= e(BASE_URL) ?>/observe.php">İlk gözlemini ekle</a>.</p>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -22,7 +22,7 @@ if ($slug !== '') {
     ?>
 <p><a href="<?= e(BASE_URL) ?>/guides.php">&larr; Bilgi arşivine dön</a></p>
 <article class="card guide">
-    <p><span class="badge badge--role"><?= e(GUIDE_CATEGORIES[$g['category']]) ?></span></p>
+    <p><span class="kicker">Saha el kitabı</span><span class="badge badge--role"><?= e(GUIDE_CATEGORIES[$g['category']]) ?></span></p>
     <h1><?= e($g['title']) ?></h1>
     <p class="guide__meta"><?= e($g['username'] ?? 'Bilinmiyor') ?> · <?= e(substr((string)$g['updated_at'], 0, 10)) ?></p>
     <?php if ($g['category'] === 'foraging_safety'): ?>
@@ -58,7 +58,7 @@ $guides = $st->fetchAll();
 $pageTitle = 'Bilgi Arşivi';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Bilgi Arşivi</h1>
+<div class="page-head"><span class="kicker">Yayınlar ve saha el kitabı</span><h1>Bilgi Arşivi</h1></div>
 <form class="filters" method="get" role="search">
     <div class="field">
         <label for="q">Anahtar kelime</label>
@@ -81,7 +81,7 @@ require __DIR__ . '/includes/header.php';
 <?php if (!$guides): ?>
     <div class="alert alert--info" role="status">Eşleşen rehber yok.</div>
 <?php else: ?>
-<ul class="taxon-grid">
+<ul class="taxon-grid guide-list">
     <?php foreach ($guides as $g): ?>
         <li class="card taxon-card">
             <p><span class="badge badge--role"><?= e(GUIDE_CATEGORIES[$g['category']]) ?></span></p>

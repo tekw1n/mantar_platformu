@@ -39,25 +39,29 @@ $features = [
 $pageTitle = $t['scientific_name'];
 require __DIR__ . '/includes/header.php';
 ?>
-<p><a href="<?= e(BASE_URL) ?>/taxa.php">&larr; Tür kataloğu</a></p>
-<h1><em><?= e($t['scientific_name']) ?></em></h1>
-<p class="lead">
-    <?= e($t['common_name_tr'] ?? '—') ?> · <?= e($t['family'] ?? '—') ?>
-    <span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span>
-</p>
+<p><a class="back-link" href="<?= e(BASE_URL) ?>/taxa.php">&larr; Tür kataloğu</a></p>
+<header class="monograph__head">
+    <span class="kicker">Tür monografisi · <?= e($t['family'] ?? '—') ?></span>
+    <h1 class="taxon-scientific-name"><?= e($t['scientific_name']) ?></h1>
+    <p class="monograph__sub lead">
+        <?= e($t['common_name_tr'] ?? '—') ?>
+        <span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span>
+    </p>
+</header>
 
 <?php if ($lookalikes || $t['edibility'] === 'edible'): ?>
 <section aria-labelledby="lookalike-h" class="lookalikes">
-    <h2 id="lookalike-h">⚠ Tehlikeli benzer türler</h2>
+    <h2 id="lookalike-h">Tehlikeli benzer türler</h2>
     <?php if (!$lookalikes): ?>
         <div class="lookalike" role="alert">
+            <h3>Kayıtlı benzer tür yok</h3>
             <p>Bu tür için kayıtlı benzer tür yok. Bu, karışabilecek zehirli tür olmadığı anlamına gelmez; kesin tanı için bir uzmana danışın.</p>
         </div>
     <?php endif; ?>
     <?php foreach ($lookalikes as $l): ?>
         <article class="lookalike" role="<?= $l['risk_level'] === 'deadly' ? 'alert' : 'note' ?>">
             <h3>
-                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><em><?= e($l['scientific_name']) ?></em></a>
+                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><span class="taxon-scientific-name"><?= e($l['scientific_name']) ?></span></a>
                 <?php if ($l['common_name_tr']): ?>(<?= e($l['common_name_tr']) ?>)<?php endif; ?>
             </h3>
             <p>
@@ -84,11 +88,11 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
         <thead>
             <tr>
                 <th scope="col">Özellik</th>
-                <th scope="col"><em><?= e($t['scientific_name']) ?></em><br><span class="compare__tag">İncelenen tür</span></th>
+                <th scope="col"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span><br><span class="compare__tag">İncelenen tür</span></th>
                 <?php foreach ($lookalikes as $l): $deadly = $l['risk_level'] === 'deadly'; ?>
                     <th scope="col" class="compare__col<?= $deadly ? ' compare__col--deadly' : '' ?>">
-                        <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><em><?= e($l['scientific_name']) ?></em></a><br>
-                        <span class="compare__tag"><?= $deadly ? '⚠ Ölümcül benzer' : 'Benzer tür' ?></span>
+                        <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><span class="taxon-scientific-name"><?= e($l['scientific_name']) ?></span></a><br>
+                        <span class="compare__tag"><?= $deadly ? 'ÖLÜMCÜL BENZER' : 'Benzer tür' ?></span>
                     </th>
                 <?php endforeach; ?>
             </tr>
