@@ -73,6 +73,54 @@ check('pick: too many pixels rejected', commons_pick($resp([$page('File:Boletus 
 check('pick: unrelated species rejected', commons_pick($resp([$page('File:Amanita muscaria.jpg', $ii(['extmetadata' => ['LicenseShortName' => ['value' => 'CC0']]]))]), 'Boletus edulis') === null);
 check('pick: garbage response -> null', commons_pick('x', 'Boletus edulis') === null && commons_pick([], 'Boletus edulis') === null);
 
+// --- 3D morphology parameters (pure) ---
+$mp = static fn(?string $cap = null, ?string $gill = null, ?string $stipe = null): array => taxon_morph_params(
+    ['cap_features' => $cap, 'gill_pore_features' => $gill, 'stipe_volva_features' => $stipe]);
+check('morph: missing data -> neutral defaults', $mp() === ['capColor' => '#A89880', 'capShape' => 'convex', 'hymenophoreType' => 'unknown',
+    'stipeThickness' => 1.0, 'annulus' => false, 'volva' => false, 'hasData' => false]);
+check('morph: whitespace-only counts as no data', $mp('  ', "\n", '')['hasData'] === false);
+check('morph: any field -> hasData', $mp('Kırmızı şapka')['hasData'] === true);
+check('morph: funnel', $mp('Turuncu, huni biçimli şapka')['capShape'] === 'funnel');
+check('morph: umbonate', $mp('Şemsiye biçimli, ortada tümsek')['capShape'] === 'umbonate');
+check('morph: honeycomb -> conical (beats "tümsekli")', $mp('Petek biçimli, çukurlu-tümsekli')['capShape'] === 'conical');
+check('morph: flat', $mp('Beyaz, düz ya da hafif pullu şapka')['capShape'] === 'flat');
+check('morph: unknown wording -> convex', $mp('Garip bir şapka')['capShape'] === 'convex');
+check('morph: earliest colour wins', $mp('Parlak turuncu-kırmızı şapka')['capColor'] === '#D9822B' && $mp('Kırmızı, beyaz siğilli')['capColor'] === '#B03A2E');
+check('morph: Turkish capital İ does not break matching', $mp(null, null, 'İnce sap')['stipeThickness'] === 0.6);
+check('morph: gills', $mp(null, 'Lameller beyaz, serbest.')['hymenophoreType'] === 'gills');
+check('morph: pores (negated gills ignored)', $mp(null, 'Altta lamel yok, gözenek var.')['hymenophoreType'] === 'pores');
+check('morph: "lamel ve gözenek yok" -> unknown', $mp(null, 'Lamel ve gözenek yok; yüzey petek gibi.')['hymenophoreType'] === 'unknown');
+check('morph: "gerçek lamel yok" -> unknown', $mp(null, 'Gerçek lamel yok; çatallı kıvrımlar.')['hymenophoreType'] === 'unknown');
+check('morph: thick stem', $mp(null, null, 'Dolgun, fıçı biçimli sap')['stipeThickness'] === 1.4);
+check('morph: thick volva does not thicken the stem', $mp(null, null, 'Sap sarı; dipte kalın volva.')['stipeThickness'] === 1.0);
+check('morph: "ince damarlı" is not a thin stem', $mp(null, null, 'Sap ince damarlı')['stipeThickness'] === 1.0);
+foreach (['Dolgun sap', 'İnce sap', 'kalın kalın dolgun ince', str_repeat('kalın ', 500), ''] as $txt) {
+    $t = $mp(null, null, $txt)['stipeThickness'];
+    check('morph: thickness within 0.4..1.6 for ' . mb_substr($txt, 0, 20), $t >= 0.4 && $t <= 1.6);
+}
+check('morph: annulus + volva', ($r = $mp(null, null, 'Sarkık beyaz halka; dipte torba biçimli volva.')) && $r['annulus'] && $r['volva']);
+check('morph: "volva yok" -> no volva, annulus kept', ($r = $mp(null, null, 'Kısa beyaz sap, basit halka; volva yok.')) && $r['annulus'] && !$r['volva']);
+check('morph: "halkasız" -> no annulus', !$mp(null, null, 'Halkasız sap')['annulus']);
+check('morph: output uses a closed vocabulary only', (static function () use ($mp) {
+    $r = $mp('<script>alert(1)</script> kırmızı', '"><img src=x>', "'; DROP TABLE taxa;--");
+    return preg_match('/^#[0-9A-F]{6}$/', $r['capColor']) && in_array($r['capShape'], ['convex', 'flat', 'conical', 'funnel', 'umbonate'], true)
+        && in_array($r['hymenophoreType'], ['gills', 'pores', 'unknown'], true);
+})());
+$json = taxon_morph_json(['scientific_name' => '</script><b>', 'cap_features' => 'Kırmızı <b>&"\'', 'gill_pore_features' => null, 'stipe_volva_features' => null], sys_get_temp_dir());
+check('morph json: valid JSON', is_array(json_decode($json, true)) && json_decode($json, true)['capColor'] === '#B03A2E');
+check('morph json: no raw < > & or apostrophe', !preg_match("/[<>&']/", $json));
+check('morph json: float printed cleanly', str_contains(taxon_morph_json(['stipe_volva_features' => 'Dolgun sap']), '"stipeThickness":1.4,'));
+$mdir = sys_get_temp_dir() . '/mantar_models_' . getmypid();
+mkdir($mdir);
+check('glb: slug', taxon_slug('Amanita caesarea') === 'amanita-caesarea' && taxon_slug('../Evil X') === 'evil-x');
+check('glb: missing file -> null (no speculative request)', taxon_glb_path('Amanita caesarea', $mdir) === null && json_decode(taxon_morph_json(['scientific_name' => 'Amanita caesarea'], $mdir), true)['glb'] === null);
+touch("$mdir/amanita-caesarea.glb");
+check('glb: existing file -> relative path', taxon_glb_path('Amanita caesarea', $mdir) === 'assets/models/amanita-caesarea.glb'
+    && json_decode(taxon_morph_json(['scientific_name' => 'Amanita caesarea'], $mdir), true)['glb'] === 'assets/models/amanita-caesarea.glb');
+check('glb: empty name -> null', taxon_glb_path('', $mdir) === null);
+unlink("$mdir/amanita-caesarea.glb");
+rmdir($mdir);
+
 // --- Günün Mantarı ---
 $list = [['id' => 1], ['id' => 2], ['id' => 3]];
 $tz   = new DateTimeZone('Europe/Istanbul');

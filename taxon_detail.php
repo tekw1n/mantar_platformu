@@ -147,6 +147,28 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
     </dl>
 </section>
 
+<?php if (taxon_morph_params($t)['hasData']): ?>
+<section class="card section morph3d" aria-labelledby="morph3d-h">
+    <h2 id="morph3d-h">3D Morfoloji İnceleme</h2>
+    <p class="field__help">Şematik 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı temsili modeldir, tek başına teşhis aracı değildir.</p>
+    <div id="morph3d" class="morph3d__stage" role="img" aria-label="<?= e($t['scientific_name']) ?> için şematik 3D mantar modeli; fare veya dokunmatik ile döndürülebilir"
+         data-base="<?= e(BASE_URL) ?>" data-morph="<?= e(taxon_morph_json($t)) ?>"></div>
+    <p id="morph3d-fallback" class="alert alert--info" role="status" hidden>3D morfoloji görüntüleyici şu anda kullanılamıyor.</p>
+    <noscript><p class="alert alert--info">3D morfoloji görüntüleyici için JavaScript gereklidir.</p></noscript>
+    <div class="morph3d__controls">
+        <button type="button" id="morph3d-reset" class="btn btn--ghost btn--sm">Görünümü Sıfırla</button>
+        <button type="button" id="morph3d-wire" class="btn btn--ghost btn--sm" aria-pressed="false">Tel Kafes</button>
+    </div>
+</section>
+<?php
+$footExtra = '<script type="importmap">' . json_encode(['imports' => [
+    'three'          => 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'three/addons/'  => 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/',
+]], JSON_UNESCAPED_SLASHES) . '</script><script type="module" src="' . e(BASE_URL) . '/assets/js/mushroom3d.js?v='
+    . (int)@filemtime(__DIR__ . '/assets/js/mushroom3d.js') . '"></script>';
+?>
+<?php endif; ?>
+
 <section class="card section">
     <h2>Habitat ve mevsim</h2>
     <?php if (!$habitats): ?>

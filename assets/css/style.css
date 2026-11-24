@@ -405,3 +405,10 @@ a[data-lightbox] { cursor: zoom-in; display: block; }
 .daily__img { flex: none; width: 6rem; height: 4.5rem; object-fit: cover; border: 1px solid var(--color-divider); border-radius: var(--radius); }
 .daily__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
 .daily__text .kicker { margin: 0; }
+
+/* 3D morphology viewer (assets/js/mushroom3d.js) */
+.morph3d__stage { height: 20rem; background: var(--color-parchment); border: 1px solid var(--color-ink); border-radius: var(--radius); overflow: hidden; }
+.morph3d__canvas { display: block; width: 100%; height: 100%; }
+.morph3d__controls { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.morph3d__controls .btn[aria-pressed="true"] { background: var(--color-forest); color: var(--color-on-forest); }
+@media (max-width: 30rem) { .morph3d__stage { height: 16rem; } }

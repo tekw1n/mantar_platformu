@@ -204,3 +204,85 @@ function daily_taxon(array $taxa, DateTimeInterface $now): ?array
     $day = (int)DateTimeImmutable::createFromInterface($now)->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('z');
     return array_values($taxa)[$day % count($taxa)];
 }
+
+/** "Amanita caesarea" -> "amanita-caesarea" (file names under assets/img/taxa and assets/models). */
+function taxon_slug(string $scientificName): string
+{
+    return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($scientificName)) ?? '', '-');
+}
+
+/** Site-relative path of an optional hand-made GLB model; null unless the file really exists (no speculative 404s). */
+function taxon_glb_path(string $scientificName, ?string $dir = null): ?string
+{
+    $slug = taxon_slug($scientificName);
+    return ($slug !== '' && is_file(($dir ?? __DIR__ . '/../assets/models') . "/$slug.glb")) ? "assets/models/$slug.glb" : null;
+}
+
+/**
+ * Schematic 3D parameters read from the free-text morphology columns. Output is a closed vocabulary
+ * (hex colour, enum shapes, bounded number, booleans), never raw text. Missing data -> neutral defaults, hasData=false.
+ */
+function taxon_morph_params(array $taxon): array
+{
+    // Turkish casing first: mb_strtolower('İ') would leave a combining dot inside the word.
+    $lc    = static fn(mixed $v): string => mb_strtolower(strtr(trim((string)($v ?? '')), ['İ' => 'i', 'I' => 'ı']));
+    $cap   = $lc($taxon['cap_features'] ?? null);
+    $gill  = $lc($taxon['gill_pore_features'] ?? null);
+    $stipe = $lc($taxon['stipe_volva_features'] ?? null);
+
+    // Earliest colour word wins ("turuncu-kırmızı" -> orange).
+    $colors = ['kırmızı' => '#B03A2E', 'turuncu' => '#D9822B', 'sarı' => '#E0B83A', 'zeytin' => '#7A8040', 'yeşil' => '#7A8040',
+               'bal' => '#C89B4A', 'kahve' => '#7A5236', 'gri' => '#8C8A82', 'pembe' => '#C99A8E', 'beyaz' => '#EDE9DF', 'krem' => '#E6DCC8'];
+    $capColor = '#A89880';
+    $bestPos  = PHP_INT_MAX;
+    foreach ($colors as $word => $hex) {
+        if (preg_match('/(?<!\p{L})' . $word . '/u', $cap, $m, PREG_OFFSET_CAPTURE) && $m[0][1] < $bestPos) {
+            $bestPos  = $m[0][1];
+            $capColor = $hex;
+        }
+    }
+
+    $capShape = 'convex';
+    foreach (['funnel' => 'huni', 'conical' => 'konik|petek|çan biçimli', 'umbonate' => 'tümsek', 'flat' => 'düz(?!gün)|yelpaze|istiridye|yassı'] as $shape => $re) {
+        if (preg_match("/($re)/u", $cap)) {
+            $capShape = $shape;
+            break;
+        }
+    }
+
+    // Drop negations ("lamel yok", "lamel ve gözenek yok") before looking for the hymenophore.
+    $pos = preg_replace('/(gerçek\s+)?(lamel(ler)?|gözenek(ler)?)(\s+ve\s+(lamel(ler)?|gözenek(ler)?))?\s+yok/u', '', $gill) ?? $gill;
+    $hymenophore = str_contains($pos, 'gözenek') ? 'pores' : (str_contains($pos, 'lamel') ? 'gills' : 'unknown');
+
+    // Thickness comes from the stem clause only ("...; dipte kalın volva" describes the volva).
+    $stem  = explode(';', $stipe)[0];
+    $thick = 1.0;
+    if (preg_match('/(?<!\p{L})ince(?!\s+damar)/u', $stem)) {
+        $thick = 0.6;
+    } elseif (preg_match('/kalın|dolgun|fıçı|şişkin/u', $stem)) {
+        $thick = 1.4;
+    }
+
+    return [
+        'capColor'        => $capColor,
+        'capShape'        => $capShape,
+        'hymenophoreType' => $hymenophore,
+        'stipeThickness'  => round(max(0.4, min(1.6, $thick)), 2),
+        'annulus'         => (bool)preg_match('/halka/u', $stipe) && !preg_match('/halka(sı)?\s+yok|halkasız/u', $stipe),
+        'volva'           => (bool)preg_match('/volva|torba biçimli/u', $stipe) && !preg_match('/volva\s+yok/u', $stipe),
+        'hasData'         => $cap !== '' || $gill !== '' || $stipe !== '',
+    ];
+}
+
+/**
+ * JSON for the viewer's data attribute (pass through e()). HEX_TAG/AMP/APOS keep it inert in HTML;
+ * HEX_QUOT is left out on purpose: it would also rewrite the structural quotes and make the JSON unparseable.
+ */
+function taxon_morph_json(array $taxon, ?string $modelDir = null): string
+{
+    $p = taxon_morph_params($taxon) + ['glb' => taxon_glb_path((string)($taxon['scientific_name'] ?? ''), $modelDir)];
+    $old = ini_set('serialize_precision', '-1'); // XAMPP's php.ini would print 1.4 as 1.3999999999999999
+    $json = (string)json_encode($p, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_SLASHES);
+    ini_set('serialize_precision', (string)$old);
+    return $json;
+}
