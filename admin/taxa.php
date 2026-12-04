@@ -109,7 +109,7 @@ $field = static function (string $name, string $label, bool $area = false) use (
 $pageTitle = 'Tür yönetimi';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1>Tür yönetimi</h1>
+<div class="page-head"><span class="kicker">Taksonomi kayıtları</span><h1>Tür yönetimi</h1></div>
 <?php if ($form === null): ?>
     <p><a class="btn btn--primary" href="<?= e(BASE_URL) ?>/admin/taxa.php?new=1">Yeni tür</a></p>
     <div class="table-wrap">
@@ -118,7 +118,7 @@ require __DIR__ . '/../includes/header.php';
         <tbody>
         <?php foreach ($list as $t): ?>
             <tr>
-                <td><em><?= e($t['scientific_name']) ?></em></td>
+                <td><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></td>
                 <td><?= e($t['common_name_tr'] ?? '—') ?></td>
                 <td><?= e($t['family'] ?? '—') ?></td>
                 <td><span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span></td>
@@ -164,7 +164,7 @@ require __DIR__ . '/../includes/header.php';
         <input type="hidden" name="id" value="<?= $editId ?>">
         <h2>Türü sil</h2>
         <p>Benzer tür ve habitat bağlantıları da silinir; gözlemlerdeki tür alanı boşalır.</p>
-        <div class="field"><label><input type="checkbox" name="confirm" value="1"> Silmeyi onaylıyorum</label></div>
+        <div class="field"><label class="check"><input type="checkbox" name="confirm" value="1"> Silmeyi onaylıyorum</label></div>
         <button class="btn btn--danger" type="submit" name="action" value="delete">Sil</button>
     </form>
     <?php endif; ?>

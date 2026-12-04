@@ -74,7 +74,7 @@ $inv = static fn(string $n): string => isset($errors[$n]) ? ' aria-invalid="true
 $pageTitle = 'Rehber yönetimi';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1>Rehber yönetimi</h1>
+<div class="page-head"><span class="kicker">Editör masası</span><h1>Rehber yönetimi</h1></div>
 <?php if ($form === null): ?>
     <p><a class="btn btn--primary" href="<?= e(BASE_URL) ?>/admin/guides.php?new=1">Yeni rehber</a></p>
     <div class="table-wrap">
