@@ -168,8 +168,8 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 textarea { resize: vertical; }
 input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0; flex: none; accent-color: var(--color-forest); }
 label.check { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); cursor: pointer; }
-.field__help { max-width: var(--measure); }
-.field__help { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
+::placeholder { color: var(--color-ink-soft); opacity: 1; }
+.field__help { max-width: var(--measure); margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
 .field__error { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-danger); font-weight: 600; }
 .form-foot { margin: var(--space-6) 0 0; text-align: center; font-size: var(--text-sm); }
 .inline-form { display: flex; gap: var(--space-2); align-items: center; margin: 0; }
@@ -269,7 +269,7 @@ label.check { display: flex; align-items: center; gap: var(--space-2); min-heigh
 .map--picker { height: 18rem; }
 .map-panel { border: 1px solid var(--color-ink); border-top: var(--border-heavy) solid var(--color-forest); border-radius: var(--radius); background: var(--color-parchment); }
 .map-panel .filters { margin: 0; border: 0; border-bottom: 1px solid var(--color-divider); border-radius: 0; background: transparent; }
-.map-panel .field__help { margin: 0; padding: var(--space-2) var(--space-4); font-family: var(--font-mono); font-size: var(--text-xs); border-bottom: 1px solid var(--color-divider); }
+.map-panel .field__help { max-width: none; margin: 0; padding: var(--space-2) var(--space-4); font-family: var(--font-mono); font-size: var(--text-xs); border-bottom: 1px solid var(--color-divider); }
 .map-panel .map { border: 0; border-radius: 0; }
 .pin {
   display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;
@@ -428,7 +428,7 @@ article.card > form .btn-row { margin-top: 0; }
 .recipe__warn { background: var(--color-danger-bg); color: var(--color-danger); border: 1px solid var(--color-danger); border-left: var(--border-heavy) solid var(--color-danger); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
 .recipe__warn strong { display: block; font: 600 var(--text-xs)/1.4 var(--font-mono); letter-spacing: 0.08em; margin-bottom: var(--space-1); }
 .recipe__warn p { margin: 0; }
-.recipe__body, .card.section > p, .lookalike > p, .recipe__warn p { max-width: var(--measure); }
+.recipe__body, .card.section > p:not(.alert), .lookalike > p, .recipe__warn p { max-width: var(--measure); }
 
 /* Anatomy explorer: stage + herbarium-style panel */
 .morph3d__layout { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
