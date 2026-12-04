@@ -52,6 +52,22 @@ async function start() {
   ground.receiveShadow = true;
   viewer.scene.add(ground);
 
+  // Soft contact shadow so the model sits on the ground; outside built.group, so framing and picking ignore it.
+  const blot = document.createElement('canvas');
+  blot.width = blot.height = 128;
+  const bg = blot.getContext('2d');
+  const fade = bg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0, 'rgba(40,30,15,0.6)');
+  fade.addColorStop(0.45, 'rgba(40,30,15,0.28)');
+  fade.addColorStop(1, 'rgba(40,30,15,0)');
+  bg.fillStyle = fade;
+  bg.fillRect(0, 0, 128, 128);
+  const contact = new THREE.Mesh(new THREE.CircleGeometry(framing.sphere.radius * 0.55, 48),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(blot), transparent: true, depthWrite: false }));
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = framing.box.min.y;
+  viewer.scene.add(contact);
+
   let panel = null;
   const interaction = inter.createInteraction({
     dom: viewer.renderer.domElement, camera: viewer.camera, parts: built.parts, requestRender: viewer.requestRender, signal,

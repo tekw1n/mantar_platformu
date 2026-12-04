@@ -55,6 +55,13 @@ export function buildCap(spec, ctx) {
     let r = R * s * (1 + asym(th) * s + dr * s * s * s);
     let y = heightProfile(spec.shape, s, irr(th)) * (1 + lift(th) * 0.5 * s) + dy * s * s * s;
     if (spec.margin === 'incurved') { r *= 1 - 0.07 * Math.pow(s, 6); y -= 0.06 * Math.pow(s, 6); }
+    else if (spec.margin !== 'wavy' && spec.shape !== 'funnel') { r *= 1 - 0.04 * Math.pow(s, 6); y -= 0.045 * Math.pow(s, 6); } // fleshy rolled edge
+    if (spec.pattern === 'brain' && !inner) { // folded lobes, fading out at the rim
+      // low frequencies: finer folds alias into spikes at this mesh resolution
+      const a = s * Math.cos(th), b = s * Math.sin(th);
+      const fold = Math.abs(Math.sin(5 * a + 1.8 * Math.sin(5 * b)) * Math.sin(5 * b + 1.8 * Math.sin(4 * a)));
+      y += 0.13 * Math.sqrt(fold) * (1 - Math.pow(s, 6));
+    }
     if (inner) { y -= 0.11 - 0.075 * s; r *= 1 - 0.025 * Math.pow(s, 4); }
     return out.set(r * Math.cos(th), y, r * Math.sin(th));
   }
@@ -97,7 +104,7 @@ export function buildCap(spec, ctx) {
   fixSeams(geo, nu, nv, 0, [0, 1, 0]);
   fixSeams(geo, nu, nv, per, [0, -1, 0]);
 
-  const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface));
+  const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion' }));
   mesh.name = 'part:pileus';
   return {
     mesh,
