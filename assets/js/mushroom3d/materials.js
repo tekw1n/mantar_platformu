@@ -130,7 +130,8 @@ export function createMaterials(rand, q) {
         });
       });
     };
-    const dark = css(new THREE.Color(hex).offsetHSL(0, 0, -0.07));
+    // darkening per pattern: coarse already sits on a pale ground, light must stay faint
+    const dark = css(new THREE.Color(hex).offsetHSL(0, 0, -({ central: 0.22, scales: 0.15, zonate: 0.12 }[pattern] ?? 0.07)));
     if (toast) { // baked-crust gradient: deep centre, pale rim
       const grad = g.createLinearGradient(0, size, 0, 0);
       [[0, 'rgba(70,32,8,0.7)'], [0.55, 'rgba(160,90,30,0.25)'], [0.86, 'rgba(215,160,85,0.35)'], [1, 'rgba(245,228,190,0.85)']].forEach((s) => grad.addColorStop(...s));
