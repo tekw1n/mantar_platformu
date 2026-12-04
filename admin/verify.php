@@ -57,18 +57,21 @@ $taxa = db()->query('SELECT id, scientific_name, common_name_tr FROM taxa ORDER 
 $pageTitle = 'Doğrulama kuyruğu';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1>Doğrulama kuyruğu</h1>
-<p class="lead"><?= count($pending) ?> bekleyen gözlem. Yalnızca dört açıyı da inceledikten sonra tür seçip doğrulayın.</p>
+<div class="page-head">
+    <span class="kicker">Uzman inceleme masası</span>
+    <h1>Doğrulama kuyruğu</h1>
+    <p class="lead"><?= count($pending) ?> bekleyen gözlem. Yalnızca dört açıyı da inceledikten sonra tür seçip doğrulayın.</p>
+</div>
 <?php foreach ($pending as $o): $oid = (int)$o['id']; ?>
     <article class="card section">
         <h2>Gözlem #<?= $oid ?> <span class="badge badge--unverified">Doğrulanmamış</span></h2>
         <dl class="meta">
             <dt>Gözlemci</dt><dd><?= e($o['recorded_by']) ?></dd>
-            <dt>Tarih</dt><dd><?= e($o['event_date']) ?></dd>
+            <dt>Tarih</dt><dd class="mono"><?= e($o['event_date']) ?></dd>
             <dt>Konum</dt><dd><?= e($o['decimal_latitude']) ?>, <?= e($o['decimal_longitude']) ?><?= $o['locality_name'] ? ' — ' . e($o['locality_name']) : '' ?></dd>
             <dt>Gözlemci önerisi</dt><dd><?= e($o['scientific_name'] ?? '—') ?></dd>
             <dt>Substrat notları</dt><dd><?= e($o['substrate_notes'] ?? '—') ?></dd>
-            <dt>occurrenceID</dt><dd><?= e($o['occurrence_id']) ?></dd>
+            <dt>occurrenceID</dt><dd class="mono"><?= e($o['occurrence_id']) ?></dd>
         </dl>
         <div class="photo-row">
             <?php foreach (ANGLES as $angle => $label): $f = $photos[$oid][$angle] ?? null; ?>
@@ -95,8 +98,10 @@ require __DIR__ . '/../includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <button class="btn btn--primary" type="submit" name="action" value="verify">Doğrula</button>
-            <button class="btn btn--danger" type="submit" name="action" value="dispute">İtiraz et (disputed)</button>
+            <div class="btn-row">
+                <button class="btn btn--primary" type="submit" name="action" value="verify">Doğrula</button>
+                <button class="btn btn--danger" type="submit" name="action" value="dispute">İtiraz et (disputed)</button>
+            </div>
         </form>
     </article>
 <?php endforeach; ?>

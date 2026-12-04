@@ -27,7 +27,7 @@ $users = db()->query('SELECT id, username, email, role, created_at FROM users OR
 $pageTitle = 'Kullanıcı rolleri';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1>Kullanıcı rolleri</h1>
+<div class="page-head"><span class="kicker">Yetki kayıtları</span><h1>Kullanıcı rolleri</h1></div>
 <div class="table-wrap">
 <table class="table">
     <thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Rol</th><th><span class="sr-only">İşlem</span></th></tr></thead>
