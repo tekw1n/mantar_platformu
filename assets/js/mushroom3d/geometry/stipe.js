@@ -24,7 +24,8 @@ export function buildStipe(spec, ctx, opts) {
   const h = harmonics(rand, 3, 4, 0.04);
   const ph = rand() * 6.2832;
 
-  const radiusAt = (t) => r0 * form(t) * (1 + opts.topFlare * Math.pow(smooth(0.8, 1, t), 2));
+  const swell = ['bulbous', 'tapering', 'hollow'].includes(spec.form) ? 0 : 0.18; // natural thickening at the foot
+  const radiusAt = (t) => r0 * form(t) * (1 + swell * Math.exp(-Math.pow(t / 0.16, 2))) * (1 + opts.topFlare * Math.pow(smooth(0.8, 1, t), 2));
   const centerAt = (t, out = new THREE.Vector3()) => {
     const d = bend * Math.sin(Math.PI * 0.8 * t);
     return out.set(Math.cos(ang) * d, t * L, Math.sin(ang) * d);
@@ -91,7 +92,7 @@ export function buildStipe(spec, ctx, opts) {
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, 0, null);
 
-  const mesh = new THREE.Mesh(geo, materials.stipe(spec.color));
+  const mesh = new THREE.Mesh(geo, materials.stipe(spec.color, spec.pattern));
   mesh.name = 'part:stipe';
   return {
     mesh,

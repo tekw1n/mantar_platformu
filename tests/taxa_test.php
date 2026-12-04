@@ -243,6 +243,23 @@ check('filters: all five combine, LIKE wildcards escaped', substr_count($w, '?')
 check('filters: q array does not warn or filter', taxa_filters(['q' => ['x']])[0] === '');
 
 // --- catalogue + comparison against the local DB (fixtures live in a transaction that is rolled back) ---
+// Visual fidelity: literal seed.sql strings, no DB.
+$vf = static fn(string $cap, string $stipe = ''): array => taxon_morph_params(['cap_features' => $cap, 'stipe_volva_features' => $stipe]);
+$gy = $vf('Beyin gibi kıvrımlı, kırmızımsı-kahve şapka.');
+check('fidelity: "-ish" compound blends, flat capColor unchanged', $gy['cap']['color'] === '#8D4A33' && $gy['capColor'] === '#B03A2E' && $gy['cap']['pattern'] === 'brain');
+check('fidelity: "X ile Y arası" blends', $vf('Zeytin yeşili ile sarımsı arası, ortası koyu.')['cap']['color'] === '#948E3F');
+check('fidelity: bal-kahve and sarısı-kahve differ', $vf('Küçük, bal-kahve şapka.')['cap']['color'] !== $vf('Bal sarısı-kahve şapka.')['cap']['color']);
+check('fidelity: no blend across clauses', morph_blend('gençken pembe, olgunken çikolata kahvesi', '#000000') === '#C99A8E');
+check('fidelity: negated veil -> null, warts -> white', $vf('Genelde pürüzsüz, beyaz örtü kalıntısı yok ya da az.')['cap']['veil'] === null
+    && $vf('Kırmızı şapka, üzerinde beyaz siğil benzeri örtü kalıntıları.')['cap']['veil'] === '#EDE9DF');
+$la = $vf('Turuncu, eş merkezli halkalı, huni biçimli şapka.', 'Kısa, içi boşalan, turuncu sap; üzerinde çukurcuklar.');
+check('fidelity: zonate cap rings are not an annulus', $la['cap']['pattern'] === 'zonate' && $la['annulus'] === false && $la['stipe']['pattern'] === 'pitted');
+check('fidelity: scale patterns', $vf('iri pullu')['cap']['pattern'] === 'coarse' && $vf('ortada koyu pullar')['cap']['pattern'] === 'central' && $vf('hafif pullu')['cap']['pattern'] === 'light' && $vf('pulsuz')['cap']['pattern'] === 'none');
+check('fidelity: stalk patterns', $vf('', 'üstte beyaz ağsı desen')['stipe']['pattern'] === 'reticulate' && $vf('', 'Uzun, yılan derisi desenli sap')['stipe']['pattern'] === 'snakeskin');
+check('fidelity: keyword traps', $vf('çanak biçimli')['cap']['shape'] !== 'conical' && $vf('çan şeklinde')['cap']['shape'] === 'conical'
+    && $vf('pulsuz')['cap']['surface'] === 'smooth' && $vf('yapışık')['cap']['surface'] !== 'moist' && !$vf('', 'sap kesilince sararır')['volva']);
+check('fidelity: yüzük / etek / kese', $vf('', 'Sapta yüzük var')['annulus'] && $vf('', 'Sarkık etek')['annulus'] && $vf('', 'Dipte kese')['volva'] && !$vf('', 'yüzük yok')['annulus']);
+
 try {
     $pdo = db();
     $pdo->query('SELECT 1');

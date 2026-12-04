@@ -177,10 +177,16 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
     </div>
 </section>
 <?php
-$footExtra = '<script type="importmap">' . json_encode(['imports' => [
+$imports = [
     'three'          => 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
     'three/addons/'  => 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/',
-]], JSON_UNESCAPED_SLASHES) . '</script><script type="module" src="' . e(BASE_URL) . '/assets/js/mushroom3d.js?v='
+];
+// Static imports between submodules carry no ?v=, so remap each file to its own versioned URL.
+foreach (glob(__DIR__ . '/assets/js/mushroom3d/{,geometry/}*.js', GLOB_BRACE) ?: [] as $f) {
+    $url = BASE_URL . substr($f, strlen(__DIR__));
+    $imports[$url] = $url . '?v=' . (int)@filemtime($f);
+}
+$footExtra = '<script type="importmap">' . json_encode(['imports' => $imports], JSON_UNESCAPED_SLASHES) . '</script><script type="module" src="' . e(BASE_URL) . '/assets/js/mushroom3d.js?v='
     . max(array_map(static fn(string $f): int => (int)@filemtime($f), array_merge([__DIR__ . '/assets/js/mushroom3d.js'], glob(__DIR__ . '/assets/js/mushroom3d/{,geometry/}*.js', GLOB_BRACE) ?: []))) . '"></script>';
 ?>
 <?php endif; ?>

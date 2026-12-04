@@ -219,7 +219,8 @@ function taxon_glb_path(string $scientificName, ?string $dir = null): ?string
 }
 
 const MORPH_COLORS = ['kırmızı' => '#B03A2E', 'turuncu' => '#D9822B', 'sarı' => '#E0B83A', 'zeytin' => '#7A8040', 'yeşil' => '#7A8040',
-    'bal' => '#C89B4A', 'kahve' => '#7A5236', 'gri' => '#8C8A82', 'pembe' => '#C99A8E', 'beyaz' => '#EDE9DF', 'krem' => '#E6DCC8'];
+    'bal' => '#C89B4A', 'kahve' => '#7A5236', 'gri' => '#8C8A82', 'pembe' => '#C99A8E', 'beyaz' => '#EDE9DF', 'krem' => '#E6DCC8',
+    'bej' => '#C9B08A', 'açık\s+kahve' => '#B08A62'];
 
 /** Turkish-aware lower-casing: mb_strtolower('İ') would leave a combining dot inside the word. */
 function morph_lc(mixed $v): string
@@ -241,6 +242,38 @@ function morph_color(string $lc, string $default): string
     return $hex;
 }
 
+/**
+ * Display colour: mixes the two words of ONE compound ("kırmızımsı-kahve", "gri-kahve", "zeytin yeşili ile sarımsı arası");
+ * otherwise the earliest colour word wins. Never mixes across clauses.
+ */
+function morph_blend(string $lc, string $default): string
+{
+    $clause = '';
+    foreach (preg_split('/[;.,]/u', $lc) ?: [] as $part) { // the first part that names a colour at all
+        if (morph_color($part, '') !== '') {
+            $clause = $part;
+            break;
+        }
+    }
+    if (preg_match('/^(.*?)\s+ile\s+(.*?)\s+arası/u', $clause, $m)) {
+        [$a, $b, $w] = [$m[1], $m[2], 0.25];
+    } elseif (preg_match('/(\p{L}+)\s*-\s*(kahve|bej)/u', $clause, $m)) {
+        [$a, $b, $w] = [$m[1], $m[2], preg_match('/(ms[ıi]|msu|msü)$/u', $m[1]) ? 0.65 : 0.5]; // "-ish" first word: the second dominates
+    } else {
+        return morph_color($lc, $default);
+    }
+    $x = morph_color($a, '');
+    $y = morph_color($b, '');
+    if ($x === '' || $y === '') {
+        return morph_color($lc, $default);
+    }
+    $hex = '#';
+    foreach ([1, 3, 5] as $i) {
+        $hex .= sprintf('%02X', (int)round(hexdec(substr($x, $i, 2)) * (1 - $w) + hexdec(substr($y, $i, 2)) * $w));
+    }
+    return $hex;
+}
+
 /** First ';' / '.' separated clause of $text matching $re ('' when none). */
 function morph_clause(string $text, string $re): string
 {
@@ -251,6 +284,10 @@ function morph_clause(string $text, string $re): string
     }
     return '';
 }
+
+const MORPH_ANNULUS_RE = '/halka|yüzük|(?<!\p{L})etek/u';
+const MORPH_NO_ANNULUS_RE = '/(halka(sı)?|yüzük|etek)\s+yok|halkasız/u';
+const MORPH_VOLVA_RE = '/volva|torba biçimli|(?<!\p{L})(kese(?!il)|çanak)/u';
 
 /** Standard anatomical part ids. GLB nodes are expected to be named "part:<id>" (suffixes like ".001" are ignored). */
 const MORPH_PARTS = [
@@ -275,7 +312,7 @@ function taxon_morph_flat(array $taxon): array
     $capColor = morph_color($cap, '#A89880');
 
     $capShape = 'convex';
-    foreach (['funnel' => 'huni', 'conical' => 'konik|petek|çan biçimli', 'umbonate' => 'tümsek', 'flat' => 'düz(?!gün)|yelpaze|istiridye|yassı'] as $shape => $re) {
+    foreach (['funnel' => 'huni', 'conical' => 'konik|petek|(?<!\p{L})çan(?!ak)', 'umbonate' => 'tümsek', 'flat' => 'düz(?!gün)|yayvan|yelpaze|istiridye|yassı'] as $shape => $re) {
         if (preg_match("/($re)/u", $cap)) {
             $capShape = $shape;
             break;
@@ -300,8 +337,8 @@ function taxon_morph_flat(array $taxon): array
         'capShape'        => $capShape,
         'hymenophoreType' => $hymenophore,
         'stipeThickness'  => round(max(0.4, min(1.6, $thick)), 2),
-        'annulus'         => (bool)preg_match('/halka/u', $stipe) && !preg_match('/halka(sı)?\s+yok|halkasız/u', $stipe),
-        'volva'           => (bool)preg_match('/volva|torba biçimli/u', $stipe) && !preg_match('/volva\s+yok/u', $stipe),
+        'annulus'         => (bool)preg_match(MORPH_ANNULUS_RE, $stipe) && !preg_match(MORPH_NO_ANNULUS_RE, $stipe),
+        'volva'           => (bool)preg_match(MORPH_VOLVA_RE, $stipe) && !preg_match('/(volva|kese|çanak)\s+yok/u', $stipe),
         'hasData'         => $cap !== '' || $gill !== '' || $stipe !== '',
     ];
 }
@@ -333,10 +370,30 @@ function taxon_morph_params(array $taxon): array
     } elseif (preg_match('/yastık/u', $cap)) {
         $shape = 'cushion';
     }
-    $surface = preg_match('/pul|siğil/u', $cap) ? 'scaly' : (preg_match('/lif/u', $cap) ? 'fibrous' : (preg_match('/tozlu|kadife|pruina/u', $cap) ? 'pruinose'
-        : (preg_match('/nemli|yapış|ıslak/u', $cap) ? 'moist' : 'smooth')));
+    $surface = preg_match('/pul(?!suz)|siğil|benek/u', $cap) ? 'scaly' : (preg_match('/lif/u', $cap) ? 'fibrous' : (preg_match('/tozlu|kadife|pruina/u', $cap) ? 'pruinose'
+        : (preg_match('/nemli|yapışkan|ıslak/u', $cap) ? 'moist' : 'smooth')));
     $margin  = preg_match('/içe\s+kıvrık/u', $cap) ? 'incurved' : (preg_match('/çizgili/u', $cap) ? 'striate' : (preg_match('/dalgalı/u', $cap) ? 'wavy'
         : (preg_match('/düzensiz/u', $cap) ? 'irregular' : 'regular')));
+
+    // display colour and surface decorations, all read from the stored text
+    $capHex = morph_blend($cap, $flat['capColor']);
+    $veil = null;
+    foreach (preg_split('/[;.,]/u', $cap) ?: [] as $c) {
+        if (preg_match('/siğil|benek|örtü\s+kalıntı/u', $c) && !str_contains($c, 'yok')) {
+            $veil = morph_color($c, '#EDE9DF');
+            break;
+        }
+    }
+    $capPattern = 'none';
+    foreach (['brain' => 'beyin', 'zonate' => 'eş\s+merkezli', 'central' => 'ortada[^;.]*pul(?!suz)', 'coarse' => 'iri\s+pul',
+        'light' => 'hafif\s+pul', 'scales' => 'pul(?!suz)'] as $name => $re) {
+        if (preg_match("/$re/u", $cap)) {
+            $capPattern = $name;
+            break;
+        }
+    }
+    $stipePattern = preg_match('/ağsı|ağ\s+desen|retik/u', $stipe) ? 'reticulate'
+        : (preg_match('/yılan\s+derisi/u', $stipe) ? 'snakeskin' : (preg_match('/çukurcuk/u', $stipe) ? 'pitted' : 'none'));
 
     // hymenophore
     $hType = $hypogeous ? ($gill !== '' ? 'gleba' : 'unknown') : ($morel ? 'alveoli' : ($falseGills ? 'false_gills' : $flat['hymenophoreType']));
@@ -350,17 +407,17 @@ function taxon_morph_params(array $taxon): array
     $stipePresent = !$hypogeous && !preg_match('/sap\s+yok/u', $stipe);
     $form = preg_match('/içi\s+bo[şs]/u', $stipe) ? 'hollow' : (preg_match('/soğan|şişkin/u', $stipe) ? 'bulbous' : (preg_match('/fıçı/u', $stipe) ? 'clavate'
         : (preg_match('/kalın|dolgun/u', explode(';', $stipe)[0]) ? 'stout' : 'cylindrical')));
-    $stipeColor = preg_match('/şapkayla\s+aynı\s+renk/u', $stipe) ? $flat['capColor'] : morph_color(explode(';', $stipe)[0], '#E6DCC8');
+    $stipeColor = preg_match('/şapkayla\s+aynı\s+renk/u', $stipe) ? $capHex : morph_color(explode(';', $stipe)[0], '#E6DCC8');
 
     // veils: absent only when the text says so explicitly, unknown when it says nothing
-    $annClause  = morph_lc(morph_clause($raw['stipe'], '/halka/u'));
-    $annAbsent  = (bool)preg_match('/halka(sı)?\s+yok|halkasız/u', $stipe);
+    $annClause  = morph_lc(morph_clause($raw['stipe'], MORPH_ANNULUS_RE));
+    $annAbsent  = (bool)preg_match(MORPH_NO_ANNULUS_RE, $stipe);
     $annPresence = $flat['annulus'] ? 'present' : ($annAbsent ? 'absent' : 'unknown');
-    $volClauseRaw = morph_clause($raw['stipe'], '/volva|torba/u');
+    $volClauseRaw = morph_clause($raw['stipe'], MORPH_VOLVA_RE);
     $volClause  = morph_lc($volClauseRaw);
-    $volAbsent  = (bool)preg_match('/volva\s+yok/u', $stipe);
+    $volAbsent  = (bool)preg_match('/(volva|kese|çanak)\s+yok/u', $stipe);
     $volPresence = $flat['volva'] ? 'present' : ($volAbsent ? 'absent' : 'unknown');
-    $volForm = preg_match('/torba/u', $stipe) ? 'saccate' : (preg_match('/çanak|kupa|kase/u', $stipe) ? 'cup-shaped' : (preg_match('/lob/u', $stipe) ? 'lobed' : 'irregular'));
+    $volForm = preg_match('/torba|(?<!\p{L})kese(?!il)/u', $stipe) ? 'saccate' : (preg_match('/çanak|kupa|kase/u', $stipe) ? 'cup-shaped' : (preg_match('/lob/u', $stipe) ? 'lobed' : 'irregular'));
 
     // parts shown in the panel (and expected as "part:<id>" nodes in a GLB)
     $txt = static fn(string $t): ?string => $t === '' ? null : $t;
@@ -379,7 +436,7 @@ function taxon_morph_params(array $taxon): array
             $ids['stipe'] = $raw['stipe'];
         }
         if ($stipePresent && $annPresence === 'present') {
-            $ids['annulus'] = morph_clause($raw['stipe'], '/halka/u') ?: $raw['stipe'];
+            $ids['annulus'] = morph_clause($raw['stipe'], MORPH_ANNULUS_RE) ?: $raw['stipe'];
         }
         if ($stipePresent && $volPresence === 'present') {
             $ids['volva'] = $volClauseRaw ?: $raw['stipe'];
@@ -392,10 +449,10 @@ function taxon_morph_params(array $taxon): array
 
     return $flat + [
         'fruitingBodyType' => $type,
-        'cap'         => ['present' => !$hypogeous, 'shape' => $shape, 'color' => $flat['capColor'], 'surface' => $surface, 'margin' => $margin],
-        'hymenophore' => ['type' => $hType, 'attachment' => $attach, 'color' => morph_color($gill, $hType === 'false_gills' ? $flat['capColor'] : '#E6DCC8')], // ridges are cap tissue: no colour word -> cap colour
+        'cap'         => ['present' => !$hypogeous, 'shape' => $shape, 'color' => $capHex, 'surface' => $surface, 'margin' => $margin, 'pattern' => $capPattern, 'veil' => $veil],
+        'hymenophore' => ['type' => $hType, 'attachment' => $attach, 'color' => morph_color($gill, $hType === 'false_gills' ? $capHex : '#E6DCC8')], // ridges are cap tissue: no colour word -> cap colour
         'stipe'       => ['present' => $stipePresent, 'form' => $form, 'thickness' => $flat['stipeThickness'],
-                          'curvature' => preg_match('/eğri|bükülü|kıvrık\s+sap/u', $stipe) ? 0.12 : 0.0, 'color' => $stipeColor],
+                          'curvature' => preg_match('/eğri|bükülü|kıvrık\s+sap/u', $stipe) ? 0.12 : 0.0, 'color' => $stipeColor, 'pattern' => $stipePattern],
         'annulusInfo' => ['presence' => $annPresence, 'form' => 'membranous', 'color' => morph_color($annClause, $stipeColor)],
         'volvaInfo'   => ['presence' => $volPresence, 'form' => $volForm, 'color' => morph_color($volClause, '#EFE8D8')],
         'parts'       => $parts,
