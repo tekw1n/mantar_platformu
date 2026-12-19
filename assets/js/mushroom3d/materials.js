@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { normalPixels } from './normal-map.js';
 
 /**
- * Cheap stand-in for light scattering in thin flesh: direct light wraps past the terminator with a warm tint.
+ * Cheap stand-in for light scattering in thin flesh: direct light wraps past the terminator. No colour tint:
+ * white gills and rings are identification traits and must keep their stored colour.
  * Not copied by material.clone(), so whoever clones has to carry onBeforeCompile over.
  */
 const DIFFUSE = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
@@ -12,7 +13,7 @@ function wrapLight(shader) {
   if (!chunk.includes(DIFFUSE)) return; // other three.js version: plain lighting
   shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', chunk.replace(DIFFUSE,
     `float wrapNL = saturate( ( dot( geometryNormal, directLight.direction ) + 0.5 ) / 1.5 );
-\treflectedLight.directDiffuse += ( irradiance + ( wrapNL - dotNL ) * 0.6 * directLight.color * vec3( 1.0, 0.75, 0.55 ) ) * BRDF_Lambert( material.diffuseColor );`));
+\treflectedLight.directDiffuse += ( irradiance + ( wrapNL - dotNL ) * 0.6 * directLight.color ) * BRDF_Lambert( material.diffuseColor );`));
 }
 const soften = (m) => { m.onBeforeCompile = wrapLight; return m; };
 
@@ -315,7 +316,7 @@ export function createMaterials(rand, q, noise) {
       capDetail(maps, hex, pattern, veil, toast);
       const { map, bump } = maps;
       const silky = surface === 'fibrous'; // satin sheen on radially fibrous skins
-      const normal = normalMap(bump.image, veil ? 3 : decorated || surface === 'scaly' ? 1.8 : 0.9, { grain: surface === 'moist' || surface === 'smooth' ? 4 : 11, flatBottom: true });
+      const normal = normalMap(bump.image, veil ? 3 : decorated || surface === 'scaly' ? 1.8 : 0.9, { flatBottom: true });
       const skin = { map, normalMap: normal, roughnessMap: silky ? null : bump, roughness: silky ? 0.52 : ROUGH[surface] ?? 1, metalness: silky ? 0.08 : 0, side: THREE.DoubleSide, vertexColors: true };
       // wet skins (from the stored text only) get a thin glossy coat over the bumpy surface
       const outer = track(surface === 'moist' ? new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.35, clearcoatRoughness: 0.28 }) : new THREE.MeshStandardMaterial(skin));
