@@ -60,6 +60,16 @@
   --map-unverified: #7C4A03;
   --map-height: 32rem;
   --lightbox-bg: rgb(25 28 24 / 0.92);
+
+  /* Home: mycelium plate */
+  --myc-sky: var(--color-parchment);
+  --myc-soil: #3B2C20;
+  --myc-soil-deep: #2A1F17;
+  --myc-pebble: #5A4735;
+  --myc-hypha: #EFE7D3;
+  --myc-cap: #9A5A32;
+  --myc-gill: #D9C49C;
+  --myc-stipe: #E9DDC2;
 }
 
 /* Reset */
@@ -449,21 +459,76 @@ article.card > form .btn-row { margin-top: 0; }
 @media (max-width: 30rem) { .morph3d__stage { height: 18rem; } }
 
 /* Home: mycelium */
-.mycelium { margin-bottom: var(--space-12); }
-.mycelium__pin { display: flex; flex-direction: column; }
-.mycelium__art { width: 100%; max-height: 32rem; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mycelium__ghost { stroke: var(--color-divider); stroke-dasharray: 3 6; }
-.mycelium__leg--spore { stroke: var(--color-spore); }
-.mycelium__leg--forest { stroke: var(--color-forest); stroke-width: 3; }
-.mycelium__rider { display: none; fill: var(--color-forest); }
-.mycelium__steps { list-style: none; margin: 0; padding: 0; }
+.mycelium {
+  margin-bottom: var(--space-12);
+}
+.mycelium__pin { display: grid; gap: var(--space-4); }
+.mycelium__head h2 { margin: 0; }
+.mycelium__plate { margin: 0; border: var(--border-width) solid var(--color-ink); border-radius: var(--radius); overflow: hidden; aspect-ratio: 1; }
+.mycelium__steps { list-style: none; margin: 0; padding: 0; counter-reset: myc; }
+.mycelium__step { counter-increment: myc; position: relative; padding: var(--space-2) 0 var(--space-2) var(--space-6); }
+.mycelium__step::before { content: ""; position: absolute; inset: var(--space-2) auto var(--space-2) 0; width: var(--border-accent); background: var(--color-divider); }
 .mycelium__step h3 { font-size: var(--text-lg); margin-bottom: var(--space-1); }
-.mycelium__step p { max-width: var(--measure); color: var(--color-ink-soft); }
-.mycelium--live { height: 300vh; height: 300svh; }
-.mycelium--live .mycelium__pin { position: sticky; top: 0; height: 100vh; height: 100svh; padding-block: var(--space-4); }
-.mycelium--live .mycelium__art { flex: 1; min-height: 0; }
-.mycelium--live .mycelium__rider { display: inline; }
-/* All steps share one cell so the drawing never jumps when the caption changes. */
-.mycelium--live .mycelium__steps { display: grid; }
-.mycelium--live .mycelium__step { grid-area: 1 / 1; opacity: 0; }
+.mycelium__step h3::before { content: "0" counter(myc) " "; font: 600 var(--text-xs)/1 var(--font-mono); color: var(--color-spore); vertical-align: middle; margin-right: var(--space-2); }
+.mycelium__step p { max-width: var(--measure); color: var(--color-ink-soft); margin-bottom: var(--space-1); }
+.mycelium__scale { font: 500 var(--text-xs)/1.4 var(--font-mono); letter-spacing: 0.06em; color: var(--color-spore); }
+
+.myc { display: block; width: 100%; height: 100%; --k: 1; }
+.myc__sky { fill: var(--myc-sky); }
+.myc__soil { fill: var(--myc-soil); }
+.myc__soil-deep { fill: var(--myc-soil-deep); }
+.myc__horizon { fill: none; stroke: var(--color-forest); stroke-width: 4; }
+.myc__pebbles { fill: var(--myc-pebble); }
+.myc__hypha { fill: none; stroke: var(--myc-hypha); stroke-linecap: round; stroke-width: 0.8; opacity: 0.6; }
+.myc__hypha--0 { stroke-width: 2.4; opacity: 0.95; }
+.myc__hypha--1 { stroke-width: 1.7; opacity: 0.85; }
+.myc__hypha--2 { stroke-width: 1.2; opacity: 0.7; }
+.myc__hypha--main { stroke-width: 3.5; opacity: 1; }
+.myc__spore { fill: var(--myc-gill); stroke: var(--myc-hypha); stroke-width: 1.5; }
+.myc__halo { fill: var(--myc-hypha); opacity: 0.18; }
+.myc__stipe, .myc__ring, .myc__cap, .myc__gillbed { stroke: var(--color-ink); stroke-width: 2; stroke-linejoin: round; }
+.myc__stipe, .myc__ring { fill: var(--myc-stipe); }
+.myc__cap { fill: var(--myc-cap); }
+.myc__gillbed { fill: var(--myc-gill); }
+.myc__gills { fill: none; stroke: var(--color-spore); stroke-width: 1.3; }
+.myc__shade { fill: var(--color-ink); opacity: 0.14; }
+.myc__gloss { fill: none; stroke: var(--myc-stipe); stroke-width: 5; stroke-linecap: round; opacity: 0.35; }
+.myc__spores { fill: var(--color-spore); }
+.myc__label path { stroke: var(--myc-hypha); stroke-width: 1; fill: none; }
+.myc__label text { fill: var(--myc-hypha); font-family: var(--font-mono); font-size: calc(24px * var(--k)); }
+.myc__label--sky path { stroke: var(--color-ink); }
+.myc__label--sky text { fill: var(--color-ink); }
+
+/* Scroll-driven mode, added by mycelium.js. */
+.mycelium--live { height: 500vh; height: 500svh; }
+.mycelium--live .mycelium__pin {
+  position: sticky; top: 0; height: 100vh; height: 100svh; padding-block: var(--space-4);
+  grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head" "plate" "steps";
+}
+.mycelium--live .mycelium__head { grid-area: head; }
+.mycelium--live .mycelium__plate { grid-area: plate; aspect-ratio: auto; min-height: 0; }
+/* All steps share one cell so the plate never jumps when the caption changes. */
+.mycelium--live .mycelium__steps { grid-area: steps; display: grid; }
+.mycelium--live .mycelium__step { grid-area: 1 / 1; opacity: 0; transition: opacity 240ms; }
 .mycelium--live .mycelium__step.is-active { opacity: 1; }
+.mycelium--live .mycelium__step::before { background: var(--color-forest); }
+
+@media (min-width: 64rem) {
+  .mycelium--live .mycelium__pin {
+    grid-template-columns: 5fr 7fr; column-gap: var(--space-12);
+    grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "head plate" "steps plate";
+  }
+  .mycelium--live .mycelium__steps { display: flex; flex-direction: column; justify-content: center; }
+  .mycelium--live .mycelium__step { opacity: 1; }
+  .mycelium--live .mycelium__step::before { background: var(--color-divider); }
+  .mycelium--live .mycelium__step h3, .mycelium--live .mycelium__step h3::before { color: var(--color-ink-soft); transition: color 240ms; }
+  .mycelium--live .mycelium__step p, .mycelium--live .mycelium__scale { opacity: 0; }
+  .mycelium--live .mycelium__step.is-done::before, .mycelium--live .mycelium__step.is-active::before { background: var(--color-forest); }
+  .mycelium--live .mycelium__step.is-active h3 { color: var(--color-forest); }
+  .mycelium--live .mycelium__step.is-active h3::before { color: var(--color-spore); }
+  .mycelium--live .mycelium__step.is-active p, .mycelium--live .mycelium__step.is-active .mycelium__scale { opacity: 1; }
+}
+.mycelium:not(.mycelium--live) .myc__knot { display: none; }
+/* Static (no-JS) plate: keep it readable and show only the final anatomy labels. */
+.mycelium:not(.mycelium--live) .mycelium__plate { width: 100%; max-width: 36rem; }
+.mycelium:not(.mycelium--live) .myc__label:not(.myc__label--sky) { display: none; }
