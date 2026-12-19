@@ -25,6 +25,16 @@
       document.querySelectorAll('.anatomy__btn')[1].click();
       document.getElementById('morph3d-isolate').click();
     }
+    if (run.startsWith('pick')) { // QA: a click in the middle of the front view; which part gets selected?
+      camera.position.set(0, Math.cos(1.43), Math.sin(1.43)).multiplyScalar(dist).add(target);
+      camera.lookAt(target);
+      renderer.render(scene, camera);
+      const box = renderer.domElement.getBoundingClientRect();
+      const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, pointerId: 1, bubbles: true };
+      renderer.domElement.dispatchEvent(new PointerEvent('pointerdown', at));
+      renderer.domElement.dispatchEvent(new PointerEvent('pointerup', at));
+      stage.dataset.stats = JSON.stringify({ ...JSON.parse(stage.dataset.stats), picked: document.querySelector('.anatomy__btn[aria-pressed="true"]')?.dataset.part ?? null });
+    }
     if (run.startsWith('wire')) document.getElementById('morph3d-wire').click(); // QA: seams and spikes
     const out = document.createElement('canvas');
     const g = out.getContext('2d');

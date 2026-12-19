@@ -399,6 +399,7 @@ if ($pdo !== null) {
     $ge = $rowOf('Gyromitra esculenta');
     check('db anatomy: Gyromitra esculenta = gyromitroid, not a gilled mushroom or morel', $ge['fruitingBodyType'] === 'gyromitroid' && array_column($ge['parts'], 'id') === ['pileus', 'stipe']);
     check('db anatomy: Terfezia skin colour comes from its cap text', $tb['cap']['color'] !== '#A89880');
+    check('db anatomy: Terfezia surface is listed as assumed (no invented warts)', in_array('yüzey', array_column($tb['parts'], 'defaults', 'id')['peridium'], true));
     check('db anatomy: every real taxon yields only standard part ids and a valid type', (static function () use ($pdo) {
         foreach ($pdo->query('SELECT * FROM taxa')->fetchAll() as $t) {
             $p = taxon_morph_params($t);

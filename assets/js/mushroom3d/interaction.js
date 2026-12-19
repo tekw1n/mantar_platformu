@@ -62,7 +62,9 @@ export function createInteraction({ dom, camera, parts, requestRender, onHover, 
     const r = dom.getBoundingClientRect();
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObjects(pickables, false)[0];
+    // the raycaster ignores clipping planes: skip hits on surface that is cut away and cannot be seen
+    const clipped = (h) => [].concat(h.object.userData.base).some((m) => m.clippingPlanes?.some((p) => p.distanceToPoint(h.point) < 0));
+    const hit = raycaster.intersectObjects(pickables, false).find((h) => !clipped(h));
     return hit ? hit.object.userData.partId ?? null : null;
   }
 
