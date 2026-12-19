@@ -15,33 +15,19 @@ $nav = static fn(string $file, string $label): string =>
     <title><?= e($pageTitle) ?> · Mantar Platformu</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/css/style.css?v=<?= (int)@filemtime(__DIR__ . '/../assets/css/style.css') ?>">
     <?= $headExtra ?? '' ?>
 </head>
 <body>
 <a class="skip-link" href="#main">İçeriğe geç</a>
-<?php
-// Safety line first: it is what stays visible when the strip does not move.
-$marquee = '<li>Yenilebilirlik için mutlaka uzmana danış</li><li>Gördüğün mantarı fotoğrafla, haritaya ekle</li>'
-    . '<li>Türleri keşfet, tehlikeli benzerlerini tanı</li><li>Her kayıt uzman onayı bekler</li>';
-?>
-<div class="site-ref" role="note">
-    <button class="marquee__btn" type="button" aria-pressed="false" hidden>Durdur</button>
-    <div class="marquee">
-        <div class="marquee__track">
-            <ul class="marquee__list"><?= $marquee ?></ul>
-            <ul class="marquee__list" aria-hidden="true" inert><?= $marquee ?></ul>
-        </div>
-    </div>
-</div>
 <header class="site-header">
     <div class="container site-header__inner">
         <a class="brand" href="<?= e(BASE_URL) ?>/index.php">Mantar Platformu</a>
         <nav class="nav" aria-label="Ana menü">
-            <?= $nav('index.php', 'Ana sayfa') ?>
+            <?= $nav('index.php', 'Keşfet') ?>
             <?= $nav('taxa.php', 'Türler') ?>
-            <?= $nav('map.php', 'Gözlem Haritası') ?>
+            <?= $nav('map.php', 'Harita') ?>
             <?= $nav('guides.php', 'Bilgi Arşivi') ?>
             <?php if ($u): ?>
                 <?= $nav('observe.php', 'Gözlem ekle') ?>
@@ -60,6 +46,9 @@ $marquee = '<li>Yenilebilirlik için mutlaka uzmana danış</li><li>Gördüğün
         </nav>
     </div>
 </header>
+<div class="safety-line" role="note">
+    <div class="container"><p><strong>Güvenlik:</strong> Yenilebilirlik için mutlaka uzman mikologa danış. Her kayıt uzman onayı bekler.</p></div>
+</div>
 <main id="main" class="container main">
 <?php foreach (flash_take() as [$type, $msg]): ?>
     <div class="alert alert--<?= e($type) ?>" role="status"><?= e($msg) ?></div>
