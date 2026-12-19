@@ -22,7 +22,7 @@ export function buildMorelCap(spec, ctx, bottomRadius) {
     return n.dot(new THREE.Vector3(Math.cos(th), 0, Math.sin(th))) < 0 ? n.negate() : n;
   };
 
-  const nCells = q.low ? 70 : 115;
+  const nCells = q.low ? 60 : 115;
   const cells = [];
   for (let k = 0; k < nCells; k++) {
     const t = 0.08 + 0.88 * ((k + 0.5) / nCells);
