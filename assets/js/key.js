@@ -1,0 +1,32 @@
+// Identification key: every answer is a plain GET link. This swaps the result in place; the server stays the only judge.
+(() => {
+  const root = document.getElementById('key');
+  const status = document.getElementById('key-status');
+  if (!root || !window.fetch) return;
+  let latest = 0;
+
+  async function load(url, push) {
+    const mine = ++latest;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const next = new DOMParser().parseFromString(await res.text(), 'text/html').getElementById('key');
+      if (!next) throw new Error('no key in page');
+      if (mine !== latest) return; // a later answer overtook this one
+      root.replaceChildren(...next.childNodes);
+      if (push) history.pushState(null, '', url);
+      status.textContent = next.dataset.status;
+      root.querySelector('#key-q, #cand-h')?.focus();
+    } catch {
+      location.assign(url);
+    }
+  }
+
+  root.addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-key]');
+    if (!link || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    load(link.href, true);
+  });
+  window.addEventListener('popstate', () => load(location.href, false));
+})();

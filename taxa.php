@@ -14,7 +14,7 @@ $habitats = db()->query('SELECT id, ecosystem, substrate FROM habitats ORDER BY 
 $pageTitle = 'Türler';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="page-head"><span class="kicker">Katalog</span><h1>Tür kataloğu</h1><p class="lead">Merak ettiğin mantarı bul: adına, familyasına ya da özelliğine göre ara.</p></div>
+<div class="page-head"><span class="kicker">Saha rehberi</span><h1>Tür kataloğu</h1><p class="lead">Türler, sporların oluştuğu yüzeye göre gruplandı. Teşhise de buradan başlanır: önce mantarın altına bak. <a href="<?= e(BASE_URL) ?>/compare.php">İki türü karşılaştır</a>.</p></div>
 <form class="filters filters--taxa" method="get" role="search">
     <div class="field">
         <label for="q">Ara</label>
@@ -66,21 +66,33 @@ require __DIR__ . '/includes/header.php';
 <?php if (!$taxa): ?>
     <div class="alert alert--info" role="status">Aramayla eşleşen tür yok.</div>
 <?php else: ?>
-<ul class="taxon-grid">
-    <?php foreach ($taxa as $t): ?>
-        <li class="card taxon-card taxon-card--<?= e($t['edibility']) ?>">
-            <?php $img = taxon_image_path($t['image_path']); ?>
-            <img class="taxon-card__img" src="<?= e(BASE_URL . '/' . $img) ?>" alt="<?= $img === TAXON_PLACEHOLDER ? '' : e($t['scientific_name'] . ' referans fotoğrafı') ?>" width="400" height="300" loading="lazy">
-            <h2 class="taxon-card__title">
-                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></a>
-            </h2>
-            <p class="taxon-card__sub"><?= e($t['common_name_tr'] ?? '—') ?> · <?= e($t['family'] ?? '—') ?></p>
-            <p>
-                <span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span>
-                <?php if ($t['has_deadly']): ?><span class="badge badge--danger">Ölümcül benzeri var</span><?php endif; ?>
-            </p>
-        </li>
+<?php $groups = taxa_grouped($taxa); ?>
+<ul class="guide-nav" aria-label="Gruplar">
+    <?php foreach ($groups as $key => $rows): ?>
+        <li><a href="#<?= e($key) ?>"><?= e(TAXON_GROUPS[$key][0]) ?> (<?= count($rows) ?>)</a></li>
     <?php endforeach; ?>
 </ul>
+<?php foreach ($groups as $key => $rows): [$heading, $how] = TAXON_GROUPS[$key]; ?>
+<section class="group reveal" id="<?= e($key) ?>" aria-labelledby="<?= e($key) ?>-h">
+    <h2 id="<?= e($key) ?>-h"><?= e($heading) ?></h2>
+    <p><?= e($how) ?></p>
+    <ul class="index">
+        <?php foreach ($rows as $t): $img = taxon_image_path($t['image_path']); ?>
+        <li class="entry">
+            <img src="<?= e(BASE_URL . '/' . $img) ?>" alt="<?= $img === TAXON_PLACEHOLDER ? '' : e($t['scientific_name'] . ' referans fotoğrafı') ?>" width="400" height="300" loading="lazy">
+            <div>
+                <h3><a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></a></h3>
+                <p class="entry__sub"><?= e($t['common_name_tr'] ?? '—') ?> · <?= e($t['family'] ?? '—') ?></p>
+                <?php if ($t['cap_features']): ?><p class="entry__trait"><?= e($t['cap_features']) ?></p><?php endif; ?>
+            </div>
+            <div class="entry__status">
+                <?= edibility_mark($t['edibility']) ?>
+                <?php if ($t['has_deadly']): ?><span class="badge badge--danger">Ölümcül benzeri var</span><?php endif; ?>
+            </div>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endforeach; ?>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

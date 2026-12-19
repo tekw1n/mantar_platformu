@@ -303,6 +303,14 @@ check('anatomy json: no raw < > & or apostrophe anywhere (safe in a data attribu
 // --- Günün Mantarı ---
 $list = [['id' => 1], ['id' => 2], ['id' => 3]];
 $tz   = new DateTimeZone('Europe/Istanbul');
+$types = static fn(array $rows): array => array_map(static fn(array $g): array => array_column($g, 'scientific_name'), taxa_grouped($rows));
+$row = static fn(string $n, string $cap, string $gill): array => ['scientific_name' => $n, 'cap_features' => $cap, 'gill_pore_features' => $gill, 'stipe_volva_features' => ''];
+check('groups: fixed order, empty groups left out', $types([$row('P', '', 'Gözenek var'), $row('G', '', 'Sık lamel')]) === ['agaricoid' => ['G'], 'boletoid' => ['P']]);
+check('groups: every viewer type has a group', array_keys($types([$row('H', 'Toprak altı', ''), $row('M', 'Petek yüzey', '')])) === ['morchelloid', 'hypogeous']);
+check('groups: nothing in, nothing out', taxa_grouped([]) === []);
+check('edibility mark: known', edibility_mark('deadly') === '<span class="edib edib--deadly">Ölümcül zehirli</span>');
+check('edibility mark: junk reads as unknown, never safer', edibility_mark('"><script>') === '<span class="edib edib--unknown">Bilinmiyor</span>');
+
 check('daily: empty list -> null', daily_taxon([], new DateTimeImmutable('2026-01-01', $tz)) === null);
 check('daily: Jan 1 (day 0) -> first', daily_taxon($list, new DateTimeImmutable('2026-01-01 00:00', $tz))['id'] === 1);
 check('daily: same day, other hour -> same pick', daily_taxon($list, new DateTimeImmutable('2026-03-10 00:01', $tz))['id'] === daily_taxon($list, new DateTimeImmutable('2026-03-10 23:59', $tz))['id']);

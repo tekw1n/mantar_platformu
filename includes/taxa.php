@@ -15,6 +15,33 @@ const EDIBILITY_BADGE = [
     'deadly'    => 'badge--danger',
     'unknown'   => 'badge--role',
 ];
+// field-guide groups by spore-bearing surface: taxon_morph_params()['fruitingBodyType'] => [heading, how to recognise it]
+const TAXON_GROUPS = [
+    'agaricoid'     => ['Lamelliler', 'Şapkanın altında saptan kenara uzanan ince yapraklar (lameller) bulunur.'],
+    'boletoid'      => ['Gözenekliler', 'Şapkanın altı yaprak değil, küçük deliklerden oluşan sünger gibi bir tabakadır.'],
+    'chanterelloid' => ['Yalancı lamelliler', 'Alttaki damarlar ayrı yapraklar değildir; şapka etinin kıvrımlarıdır.'],
+    'morchelloid'   => ['Kuzugöbekleri', 'Sporlar petek gibi çukurlardan oluşan dış yüzeyde oluşur.'],
+    'gyromitroid'   => ['Beyin biçimliler', 'Şapka beyin gibi kıvrımlıdır; lamel ve gözenek yoktur.'],
+    'hypogeous'     => ['Toprak altı mantarları', 'Meyve gövdesi toprağın altında gelişir; sap ve şapka yoktur.'],
+];
+
+/** Catalogue rows by group, in TAXON_GROUPS order; empty groups are left out. */
+function taxa_grouped(array $taxa): array
+{
+    $groups = array_fill_keys(array_keys(TAXON_GROUPS), []);
+    foreach ($taxa as $t) {
+        $groups[taxon_morph_params($t)['fruitingBodyType']][] = $t;
+    }
+    return array_filter($groups);
+}
+
+/** Edibility as words with a mark. Unknown keys read as "unknown", never as anything safer. */
+function edibility_mark(string $key): string
+{
+    $key = isset(EDIBILITY[$key]) ? $key : 'unknown';
+    return '<span class="edib edib--' . $key . '">' . htmlspecialchars(EDIBILITY[$key], ENT_QUOTES, 'UTF-8') . '</span>';
+}
+
 const RISK_LEVELS = ['deadly' => 'Ölümcül', 'high' => 'Yüksek', 'moderate' => 'Orta', 'low' => 'Düşük'];
 const SEASONS = ['spring' => 'İlkbahar', 'summer' => 'Yaz', 'autumn' => 'Sonbahar', 'winter' => 'Kış'];
 
@@ -78,6 +105,7 @@ function taxa_filters(array $get): array
 function taxa_sql(string $where): string
 {
     return 'SELECT t.id, t.scientific_name, t.common_name_tr, t.family, t.edibility, t.image_path,
+                   t.cap_features, t.gill_pore_features, t.stipe_volva_features,
                    EXISTS (SELECT 1 FROM lookalikes l WHERE l.taxon_id = t.id AND l.risk_level = \'deadly\') AS has_deadly
             FROM taxa t' . ($where !== '' ? ' WHERE ' . $where : '') . ' ORDER BY t.scientific_name';
 }
