@@ -161,6 +161,12 @@ check('anatomy: agaricoid with gills, free attachment', $ag['fruitingBodyType'] 
 check('anatomy: annulus + volva present, saccate form, parts listed in order', $ag['annulusInfo']['presence'] === 'present' && $ag['volvaInfo']['presence'] === 'present'
     && $ag['volvaInfo']['form'] === 'saccate' && $ids($ag) === ['pileus', 'lamellae', 'stipe', 'annulus', 'volva']);
 check('anatomy: cap margin / colour', $ag['cap']['margin'] === 'striate' && $ag['cap']['color'] === '#B03A2E');
+$veil = static fn(string $s): array => taxon_morph_params(['scientific_name' => 'X y', 'stipe_volva_features' => $s]);
+check('anatomy: double / weak / default ring forms', $veil('Sap; hareketli çift halka.')['annulusInfo']['form'] === 'double'
+    && $veil('İnce sap; zayıf halka kalıntısı.')['annulusInfo']['form'] === 'zone' && $veil('İnce sap, zayıf halka.')['annulusInfo']['form'] === 'zone'
+    && $veil('Sarkık beyaz halka.')['annulusInfo']['form'] === 'membranous');
+check('anatomy: volva rings on a bulb -> ringed, a sac stays saccate', $veil('dipte şişkin soğan biçimli taban, volva halkaları.')['volvaInfo']['form'] === 'ringed'
+    && $veil('dipte torba biçimli volva.')['volvaInfo']['form'] === 'saccate');
 check('anatomy: veil clauses keep their own text and colour', $ag['parts'][3]['text'] === 'Beyaz sap, sarkık halka' && $ag['volvaInfo']['color'] === '#EDE9DF');
 
 $bo = $an('Kahverengi, yastık biçimli, nemli şapka', 'Altta lamel yok, gözenek var.', 'Dolgun, fıçı biçimli sap; üstte beyaz ağsı desen.');
@@ -209,7 +215,7 @@ check('anatomy: closed vocabulary for structured enums', (static function () use
         && in_array($p['hymenophore']['type'], ['gills', 'pores', 'false_gills', 'alveoli', 'gleba', 'unknown'], true)
         && in_array($p['hymenophore']['attachment'], ['free', 'adnexed', 'adnate', 'decurrent', 'unknown'], true)
         && in_array($p['stipe']['form'], ['cylindrical', 'clavate', 'fusiform', 'bulbous', 'tapering', 'stout', 'hollow'], true)
-        && in_array($p['volvaInfo']['form'], ['saccate', 'cup-shaped', 'lobed', 'irregular'], true)
+        && in_array($p['volvaInfo']['form'], ['saccate', 'cup-shaped', 'lobed', 'irregular', 'ringed'], true)
         && preg_match('/^#[0-9A-F]{6}$/', $p['stipe']['color'] . '') && in_array($p['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'hypogeous'], true);
 })());
 $aj = taxon_morph_json(['scientific_name' => 'X y', 'cap_features' => 'Şapka <script>alert(1)</script> & "q" \'a\'', 'gill_pore_features' => 'Lameller serbest', 'stipe_volva_features' => 'Sap'], sys_get_temp_dir());

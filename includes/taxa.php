@@ -417,7 +417,8 @@ function taxon_morph_params(array $taxon): array
     $volClause  = morph_lc($volClauseRaw);
     $volAbsent  = (bool)preg_match('/(volva|kese|çanak)\s+yok/u', $stipe);
     $volPresence = $flat['volva'] ? 'present' : ($volAbsent ? 'absent' : 'unknown');
-    $volForm = preg_match('/torba|(?<!\p{L})kese(?!il)/u', $stipe) ? 'saccate' : (preg_match('/çanak|kupa|kase/u', $stipe) ? 'cup-shaped' : (preg_match('/lob/u', $stipe) ? 'lobed' : 'irregular'));
+    $annForm = preg_match('/çift\s+halka/u', $stipe) ? 'double' : (preg_match('/halka\s+kalıntı|zayıf\s+halka/u', $stipe) ? 'zone' : 'membranous');
+    $volForm = preg_match('/volva\s+halka/u', $stipe) ? 'ringed' : (preg_match('/torba|(?<!\p{L})kese(?!il)/u', $stipe) ? 'saccate' : (preg_match('/çanak|kupa|kase/u', $stipe) ? 'cup-shaped' : (preg_match('/lob/u', $stipe) ? 'lobed' : 'irregular')));
 
     // parts shown in the panel (and expected as "part:<id>" nodes in a GLB)
     $txt = static fn(string $t): ?string => $t === '' ? null : $t;
@@ -453,7 +454,7 @@ function taxon_morph_params(array $taxon): array
         'hymenophore' => ['type' => $hType, 'attachment' => $attach, 'color' => morph_color($gill, $hType === 'false_gills' ? $capHex : '#E6DCC8')], // ridges are cap tissue: no colour word -> cap colour
         'stipe'       => ['present' => $stipePresent, 'form' => $form, 'thickness' => $flat['stipeThickness'],
                           'curvature' => preg_match('/eğri|bükülü|kıvrık\s+sap/u', $stipe) ? 0.12 : 0.0, 'color' => $stipeColor, 'pattern' => $stipePattern],
-        'annulusInfo' => ['presence' => $annPresence, 'form' => 'membranous', 'color' => morph_color($annClause, $stipeColor)],
+        'annulusInfo' => ['presence' => $annPresence, 'form' => $annForm, 'color' => morph_color($annClause, $stipeColor)],
         'volvaInfo'   => ['presence' => $volPresence, 'form' => $volForm, 'color' => morph_color($volClause, '#EFE8D8')],
         'parts'       => $parts,
         'seed'        => crc32((string)($taxon['scientific_name'] ?? '')) & 0x7fffffff,
