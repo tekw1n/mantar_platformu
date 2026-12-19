@@ -68,12 +68,17 @@ export function createViewer(stage, { reduced, q, governor, onSlow }) {
   // Image-based light from a procedural studio room (no file download); key gives shadows, rim separates the silhouette,
   // under fills the underside.
   const envStart = performance.now();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment(renderer);
-  const env = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = env.texture;
+  let env;
+  function buildEnvironment() {
+    env?.dispose();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment(renderer);
+    env = pmrem.fromScene(room, 0.04);
+    room.dispose();
+    pmrem.dispose();
+    scene.environment = env.texture;
+  }
+  buildEnvironment();
   const envMs = Math.round(performance.now() - envStart);
   const key = new THREE.DirectionalLight(0xfff3e0, 2.2);
   key.position.set(3, 5, 4);
@@ -130,6 +135,8 @@ export function createViewer(stage, { reduced, q, governor, onSlow }) {
     renderer.shadowMap.needsUpdate = true;
     requestRender();
   }
+  // the environment and shadow maps are GPU-only results: a lost context takes them with it, so draw both again
+  renderer.domElement.addEventListener('webglcontextrestored', () => { buildEnvironment(); refreshShadow(); });
 
   const io = new IntersectionObserver((entries) => {
     visible = entries[entries.length - 1].isIntersecting;

@@ -81,6 +81,13 @@
       }
       addStats({ frameMs: +ms.sort((x, y) => x - y)[15].toFixed(1) });
     }
+    if (run.startsWith('lost')) { // lose and restore the GL context, then capture as usual
+      const ext = renderer.getContext().getExtension('WEBGL_lose_context');
+      ext.loseContext();
+      await sleep(300);
+      ext.restoreContext();
+      await sleep(800);
+    }
     const out = document.createElement('canvas');
     const g = out.getContext('2d');
     for (const [angle, [az, pol, k]] of Object.entries(ANGLES)) {
