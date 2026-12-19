@@ -42,11 +42,11 @@ export function buildHypogeous(spec, ctx) {
     return g;
   }
 
-  const skin = materials.peridium('#7A5236');
+  const skin = materials.peridium(spec.cap.color);
   skin.clippingPlanes = [window];
   const peridium = new THREE.Mesh(tuber(1), skin);
   peridium.name = 'part:peridium';
-  const gleba = new THREE.Mesh(tuber(0.93), materials.gleba(spec.glebaColor || '#D9C3A0'));
+  const gleba = new THREE.Mesh(tuber(0.93), materials.gleba('#D9C3A0'));
   gleba.name = 'part:gleba';
   peridium.position.y = gleba.position.y = R * 0.8; // rests on the ground plane
   return { peridium, gleba };

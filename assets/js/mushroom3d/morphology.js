@@ -10,6 +10,7 @@ import { buildAnnulus } from './geometry/annulus.js';
 import { buildVolva } from './geometry/volva.js';
 import { buildMorelCap } from './geometry/morel-cap.js';
 import { buildHypogeous } from './geometry/hypogeous.js';
+import { buildBrainCap } from './geometry/brain-cap.js';
 
 export const PART_IDS = ['pileus', 'lamellae', 'pores', 'false_gills', 'stipe', 'annulus', 'volva', 'alveoli', 'peridium', 'gleba'];
 
@@ -46,8 +47,21 @@ export function buildMushroom(spec, ctx) {
     return { group, parts };
   }
 
+  if (type === 'gyromitroid') {
+    const headY = 0.95;
+    const stipe = spec.stipe.present ? buildStipe(spec.stipe, ctx, { length: headY + 0.2, topFlare: 0.14 }) : null;
+    const top = stipe ? stipe.centerAt(1) : new THREE.Vector3();
+    const headPos = new THREE.Vector3(top.x, headY, top.z);
+    const head = buildBrainCap(spec.cap, ctx, stipe, headPos);
+    head.mesh.position.copy(headPos);
+    add('pileus', head.mesh);
+    if (stipe) add('stipe', stipe.mesh);
+    return { group, parts };
+  }
+
   // agaricoid / boletoid / chanterelloid share the cap + stalk skeleton
-  const capBase = { agaricoid: 1.0, boletoid: 0.82, chanterelloid: 0.72 }[type] * ({ tapering: 1.12, stout: 0.92 }[spec.stipe.form] ?? 1);
+  const capBase = { agaricoid: 1.0, boletoid: 0.82, chanterelloid: 0.72 }[type] * ({ tapering: 1.12, stout: 0.92 }[spec.stipe.form] ?? 1)
+    * (spec.stipe.position === 'lateral' ? 0.55 : 1); // side stalks are short
   const cap = buildCap(spec.cap, ctx);
   const L = capBase + cap.innerCenterY + 0.04;
   const stipe = spec.stipe.present ? buildStipe(spec.stipe, ctx, { length: L, topFlare: type === 'chanterelloid' ? 0.7 : 0.14 }) : null;
