@@ -3,7 +3,7 @@ const IDLE = 'Bir anatomik parçayı sahnede tıklayarak veya listeden seçerek 
 const NO_DATA = 'Bu tür için kayıtlı morfolojik bilgi bulunmuyor.';
 const NO_LABELS = 'Bu GLB modelinde anatomik parça etiketi bulunmuyor; parça seçimi kullanılamıyor.';
 
-export function bindUi({ partsData, api, signal }) {
+export function bindUi({ partsData, procedural, api, signal }) {
   const $ = (id) => document.getElementById(id);
   const info = $('morph3d-info');
   const list = document.querySelector('.anatomy__list');
@@ -12,7 +12,7 @@ export function bindUi({ partsData, api, signal }) {
   const byId = new Map(partsData.map((p) => [p.id, p]));
   const on = (el, ev, fn) => el.addEventListener(ev, fn, { signal });
 
-  function say(title, text) {
+  function say(title, text, defaults = []) {
     info.replaceChildren();
     if (title) {
       const h = document.createElement('h3');
@@ -22,6 +22,12 @@ export function bindUi({ partsData, api, signal }) {
     const p = document.createElement('p');
     p.textContent = text;
     info.appendChild(p);
+    if (procedural && defaults.length) {
+      const note = document.createElement('p');
+      note.className = 'anatomy__note';
+      note.textContent = `Kayıtta belirtilmemiş, temsili çizildi: ${defaults.join(', ')}.`;
+      info.appendChild(note);
+    }
   }
 
   function setIsolate(v) {
@@ -38,7 +44,7 @@ export function bindUi({ partsData, api, signal }) {
       return;
     }
     const p = byId.get(id);
-    say(p ? p.label : id, (p && p.text) || NO_DATA);
+    say(p ? p.label : id, (p && p.text) || NO_DATA, p?.defaults);
   }
 
   function setHover(id) {

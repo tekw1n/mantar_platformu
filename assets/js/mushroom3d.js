@@ -41,7 +41,7 @@ async function start() {
     try {
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
       const gltf = await new GLTFLoader().loadAsync(stage.dataset.base + '/' + params.glb);
-      built = morph.adoptGlb(gltf.scene);
+      built = { ...morph.adoptGlb(gltf.scene), glb: true };
     } catch (e) { /* fall back to the procedural anatomy */ }
   }
   if (!built) built = morph.buildMushroom(params, ctx);
@@ -73,13 +73,14 @@ async function start() {
   viewer.scene.add(contact);
 
   let panel = null;
+  const procedural = !built.glb; // a GLB is not drawn from the record, so it has no assumed traits
   const interaction = inter.createInteraction({
     dom: viewer.renderer.domElement, camera: viewer.camera, parts: built.parts, requestRender: viewer.requestRender, signal,
     onSelect: (id) => panel && panel.setSelected(id),
     onHover: (id) => panel && panel.setHover(id),
   });
   panel = ui.bindUi({
-    partsData: params.parts, signal,
+    partsData: params.parts, procedural, signal,
     api: {
       select: interaction.select, getSelected: interaction.getSelected, hasPart: interaction.hasPart, size: interaction.size,
       setIsolate: interaction.setIsolate, setWireframe: interaction.setWireframe,
