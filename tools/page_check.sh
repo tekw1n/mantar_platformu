@@ -9,6 +9,7 @@ for id in $(echo "$ids" | tr ',' ' '); do rm -f "tools/shots/page-$id-stats.txt"
 pids=$!
 prof=$(mktemp -d "$HOME/snap/firefox/common/m3dprof.XXXXXX")
 trap 'kill $pids 2>/dev/null || true; wait $pids 2>/dev/null || true; rm -rf "$prof"' EXIT # own PIDs only
+trap 'exit 1' INT TERM # sh skips the EXIT trap on a signal (timeout, Ctrl-C) without this
 firefox --headless --no-remote --profile "$prof" --window-size=1200,900 \
   "http://localhost/mantar_platformu/tools/page_check.php?ids=$ids&run=page" >/dev/null 2>&1 &
 pids="$pids $!"
