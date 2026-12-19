@@ -6,7 +6,7 @@ SLUGS = {3: 'amanita-muscaria', 4: 'boletus-edulis', 5: 'cantharellus-cibarius',
          1: 'amanita-caesarea', 2: 'amanita-phalloides', 6: 'omphalotus-olearius', 7: 'agaricus-campestris',
          8: 'agaricus-xanthodermus', 9: 'lactarius-deliciosus', 13: 'macrolepiota-procera', 14: 'lepiota-brunneoincarnata',
          15: 'armillaria-mellea', 16: 'galerina-marginata'}
-ANGLES = ['front', 'quarter', 'side', 'bottom', 'close']
+ANGLES = os.environ.get('ANGLES', 'front,quarter,side,bottom,close,under').split(',')
 W, H = 320, 240
 root = os.path.dirname(os.path.abspath(__file__))
 out, runs = sys.argv[1], sys.argv[2:]

@@ -33,7 +33,8 @@ async function start() {
   const rand = core.mulberry32(params.seed);
   const materials = materialsMod.createMaterials(rand, q);
   const noise = noiseMod.createNoise(core.mulberry32(params.seed ^ 0x5f3759df)); // own stream: textures keep theirs
-  const ctx = { rand, harmonics: core.harmonics, noise, q, materials };
+  const hymenium = core.mulberry32(params.seed ^ 0x2c1b3c6d); // own stream: blade / pore counts must not reshape ring and volva
+  const ctx = { rand, hymenium, harmonics: core.harmonics, noise, q, materials };
 
   let built = null;
   if (params.glb) {

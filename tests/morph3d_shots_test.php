@@ -13,6 +13,7 @@ function check(string $name, bool $ok): void
 }
 
 check('image name', shot_filename('before-4-front') === 'before-4-front.png');
+check('under angle', shot_filename('p3-base-2-under') === 'p3-base-2-under.png');
 check('stats name', shot_filename('after-agx-17-stats') === 'after-agx-17-stats.txt');
 foreach (['../x-1-front', 'before-1-front.php', 'before-1-front/..', "before-1-front\n", 'before-x-front', 'before-1-top', ''] as $bad) {
     check('rejects ' . json_encode($bad), shot_filename($bad) === null);

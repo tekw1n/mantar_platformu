@@ -5,7 +5,7 @@ export function createFraming(camera, controls, group) {
   group.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(group);
   const center = box.getCenter(new THREE.Vector3());
-  // Tight sphere around the real vertices (instanced pores lie inside the cap): fits at EVERY orbit angle, so auto-rotate never clips.
+  // Tight sphere around the real vertices (instanced meshes of a GLB are skipped): fits at EVERY orbit angle, so auto-rotate never clips.
   let r2 = 0;
   const v = new THREE.Vector3();
   group.traverse((o) => {

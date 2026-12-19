@@ -190,6 +190,41 @@ export function createMaterials(rand, q) {
     g.globalAlpha = hg.globalAlpha = 1;
   }
 
+  /** Tileable Voronoi pores: dark openings, pale walls. Fixed hash, so it takes nothing from the seeded stream. */
+  function poreMaps(hex, size = 256, cells = 32) {
+    const c = canvas(size), h = canvas(size);
+    const g = c.getContext('2d'), hg = h.getContext('2d');
+    const img = g.createImageData(size, size), bump = hg.createImageData(size, size);
+    const rgb = new THREE.Color(hex).getHex(THREE.SRGBColorSpace);
+    const base = [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255];
+    const hash = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+    const pts = Array.from({ length: cells * cells }, (_, i) => [0.15 + 0.7 * hash(i + 1), 0.15 + 0.7 * hash(i + 7919)]);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const gx = (x / size) * cells, gy = (y / size) * cells;
+        let d1 = 9, d2 = 9;
+        for (let j = -1; j <= 1; j++) {
+          for (let i = -1; i <= 1; i++) {
+            const cx = Math.floor(gx) + i, cy = Math.floor(gy) + j;
+            const p = pts[((cy + cells) % cells) * cells + ((cx + cells) % cells)];
+            const dx = gx - cx - p[0], dy = gy - cy - p[1], d = dx * dx + dy * dy; // squared: Math.hypot is slow here
+            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+          }
+        }
+        const wall = 1 - Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) / 0.4); // 1 on the border between two pores
+        const k = (y * size + x) * 4;
+        for (let n = 0; n < 3; n++) img.data[k + n] = base[n] * (0.74 + 0.26 * wall);
+        bump.data.fill(60 + 180 * wall, k, k + 3);
+        img.data[k + 3] = bump.data[k + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    hg.putImageData(bump, 0, 0);
+    const maps = { map: texture(c, true), bump: texture(h, false) };
+    for (const t of Object.values(maps)) t.repeat.set(2, 2); // small tile, repeated: a quarter of the pixel work
+    return maps;
+  }
+
   function marbleMaps(hex, size = S) {
     const c = canvas(size);
     const g = c.getContext('2d');
@@ -238,9 +273,13 @@ export function createMaterials(rand, q) {
     stipeInner() {
       return track(new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1, side: THREE.DoubleSide }));
     },
-    /** Vertex-coloured thin geometry (gills, pores, ridges, morel). */
+    /** Vertex-coloured thin geometry (gills, ridges, morel). */
     vertexColored(rough = 0.75, flat = false) {
       return track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide, flatShading: flat }));
+    },
+    pores(hex) {
+      const { map, bump } = poreMaps(hex);
+      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.4, roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
     },
     veil(hex) {
       return track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide, vertexColors: true }));

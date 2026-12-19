@@ -58,8 +58,8 @@ export function buildMushroom(spec, ctx) {
 
   add('pileus', cap.mesh, capGroup);
   const h = spec.hymenophore;
-  if (h.type === 'gills') add('lamellae', buildGills(h, ctx, cap).mesh, capGroup);
-  else if (h.type === 'pores') add('pores', buildPores(h, ctx, cap).mesh, capGroup);
+  if (h.type === 'gills') add('lamellae', buildGills(h, ctx, cap, stipe, capGroup.position).mesh, capGroup);
+  else if (h.type === 'pores') add('pores', buildPores(h, ctx, cap, stipe, capGroup.position).mesh, capGroup);
   else if (h.type === 'false_gills') add('false_gills', buildFalseGills(h, ctx, cap, stipe, capGroup.position).mesh, capGroup);
   // hymenophore 'unknown': nothing is drawn
 

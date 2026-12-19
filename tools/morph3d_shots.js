@@ -3,7 +3,7 @@
   const stage = document.getElementById('morph3d');
   const { ids, run } = JSON.parse(stage.dataset.shot);
   // [azimuth, polar] in degrees, distance factor
-  const ANGLES = { front: [0, 82, 1], quarter: [35, 75, 1], side: [90, 85, 1], bottom: [35, 145, 1], close: [35, 60, 0.45] };
+  const ANGLES = { front: [0, 82, 1], quarter: [35, 75, 1], side: [90, 85, 1], bottom: [35, 145, 1], close: [35, 60, 0.45], under: [35, 125, 0.5] };
   const send = (name, data) => fetch('http://127.0.0.1:8765/', { method: 'POST', mode: 'no-cors', body: JSON.stringify({ name, data }) });
   const next = async () => {
     const rest = ids.slice(1);
