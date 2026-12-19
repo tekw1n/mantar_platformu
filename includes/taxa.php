@@ -361,7 +361,9 @@ function taxon_morph_params(array $taxon): array
     $hypogeous  = (bool)preg_match('/toprak altı|hipojen|yeraltı/u', $cap);
     $morel      = !$hypogeous && preg_match('/petek/u', $cap . ' ' . $gill);
     $falseGills = !$hypogeous && !$morel && preg_match('/gerçek\s+lamel(ler)?\s+yok/u', $gill) && preg_match('/kıvrım|sırt|çatal/u', $gill);
-    $type = $hypogeous ? 'hypogeous' : ($morel ? 'morchelloid' : ($falseGills ? 'chanterelloid' : ($flat['hymenophoreType'] === 'pores' ? 'boletoid' : 'agaricoid')));
+    // brain-like folds and neither gills nor pores (Gyromitra): an ascomycete, not a gilled mushroom
+    $brain = !$hypogeous && !$morel && preg_match('/beyin/u', $cap) && preg_match('/(lamel|gözenek)[^;.]*yok/u', $gill);
+    $type = $hypogeous ? 'hypogeous' : ($morel ? 'morchelloid' : ($brain ? 'gyromitroid' : ($falseGills ? 'chanterelloid' : ($flat['hymenophoreType'] === 'pores' ? 'boletoid' : 'agaricoid'))));
 
     // cap
     $shape = $flat['capShape'];
@@ -369,6 +371,8 @@ function taxon_morph_params(array $taxon): array
         $shape = 'irregular';
     } elseif (preg_match('/yastık/u', $cap)) {
         $shape = 'cushion';
+    } elseif (preg_match('/istiridye|yelpaze/u', $cap)) {
+        $shape = 'shell';
     }
     $surface = preg_match('/pul(?!suz)|siğil|benek/u', $cap) ? 'scaly' : (preg_match('/lif/u', $cap) ? 'fibrous' : (preg_match('/tozlu|kadife|pruina/u', $cap) ? 'pruinose'
         : (preg_match('/nemli|yapışkan|ıslak/u', $cap) ? 'moist' : 'smooth')));
@@ -409,6 +413,8 @@ function taxon_morph_params(array $taxon): array
         : (preg_match('/kalın|dolgun/u', explode(';', $stipe)[0]) ? 'stout' : 'cylindrical')));
     $stipeColor = preg_match('/şapkayla\s+aynı\s+renk/u', $stipe) ? $capHex : morph_color(explode(';', $stipe)[0], '#E6DCC8');
 
+    $position = preg_match('/sap[^;.]*(?<!\p{L})yanda(?!\p{L})|yan(al)?\s+sap/u', $stipe) ? 'lateral' : 'central';
+
     // veils: absent only when the text says so explicitly, unknown when it says nothing
     $annClause  = morph_lc(morph_clause($raw['stipe'], MORPH_ANNULUS_RE));
     $annAbsent  = (bool)preg_match(MORPH_NO_ANNULUS_RE, $stipe);
@@ -443,16 +449,37 @@ function taxon_morph_params(array $taxon): array
             $ids['volva'] = $volClauseRaw ?: $raw['stipe'];
         }
     }
+    // traits the record says nothing about: the viewer still has to draw something, and the panel must say so
+    $noColor = static fn(string $t): bool => morph_color($t, '') === '';
+    $stem = explode(';', $stipe)[0];
+    $assumed = static fn(array $traits): array => array_keys(array_filter($traits));
+    $hymen = ['renk' => $noColor($gill), 'bağlanma' => in_array($hType, ['gills', 'false_gills'], true) && $attach === 'unknown'];
+    $defaults = [
+        'pileus' => ['renk' => $noColor($cap)] + ($brain ? [] : [
+            'biçim' => $shape === 'convex' && !preg_match('/kubbe|konveks|dışbükey/u', $cap),
+            'kenar' => $margin === 'regular' && !preg_match('/düz(gün)?\s+kenar/u', $cap),
+            'yüzey' => $surface === 'smooth' && !preg_match('/pürüzsüz/u', $cap),
+        ]),
+        'lamellae' => $hymen, 'pores' => $hymen, 'false_gills' => $hymen,
+        'alveoli' => ['renk' => $noColor($cap)], 'peridium' => ['renk' => $noColor($cap)], 'gleba' => ['renk' => $noColor($gill)],
+        'stipe' => [
+            'renk' => !preg_match('/şapkayla\s+aynı\s+renk/u', $stipe) && $noColor($stem),
+            'biçim' => $form === 'cylindrical' && !preg_match('/silindir/u', $stipe),
+            'kalınlık' => !preg_match('/(?<!\p{L})ince(?!\s+damar)|kalın|dolgun|fıçı|şişkin/u', $stem),
+        ],
+        'annulus' => ['renk' => $noColor($annClause)],
+        'volva' => ['renk' => $noColor($volClause), 'biçim' => $volForm === 'irregular'],
+    ];
     $parts = [];
     foreach ($ids as $id => $text) {
-        $parts[] = ['id' => $id, 'label' => MORPH_PARTS[$id], 'text' => $txt($text)];
+        $parts[] = ['id' => $id, 'label' => MORPH_PARTS[$id], 'text' => $txt($text), 'defaults' => $assumed($defaults[$id])];
     }
 
     return $flat + [
         'fruitingBodyType' => $type,
         'cap'         => ['present' => !$hypogeous, 'shape' => $shape, 'color' => $capHex, 'surface' => $surface, 'margin' => $margin, 'pattern' => $capPattern, 'veil' => $veil],
         'hymenophore' => ['type' => $hType, 'attachment' => $attach, 'color' => morph_color($gill, $hType === 'false_gills' ? $capHex : '#E6DCC8')], // ridges are cap tissue: no colour word -> cap colour
-        'stipe'       => ['present' => $stipePresent, 'form' => $form, 'thickness' => $flat['stipeThickness'],
+        'stipe'       => ['present' => $stipePresent, 'position' => $position, 'form' => $form, 'thickness' => $flat['stipeThickness'],
                           'curvature' => preg_match('/eğri|bükülü|kıvrık\s+sap/u', $stipe) ? 0.12 : 0.0, 'color' => $stipeColor, 'pattern' => $stipePattern],
         'annulusInfo' => ['presence' => $annPresence, 'form' => $annForm, 'color' => morph_color($annClause, $stipeColor)],
         'volvaInfo'   => ['presence' => $volPresence, 'form' => $volForm, 'color' => morph_color($volClause, '#EFE8D8')],

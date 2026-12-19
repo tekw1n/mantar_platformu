@@ -27,7 +27,7 @@ export function buildGills(spec, ctx, cap, stipe, capPos) {
   function startAt(th) {
     if (!stipe) return START[spec.attachment] ?? START.unknown;
     const y = cap.sampleInner(0.15, th, T).y + capPos.y;
-    return stipe.surfaceRadius(Math.min(1, y / stipe.length), th) + (GAP[spec.attachment] ?? GAP.unknown);
+    return (stipe.surfaceRadius(Math.min(1, y / stipe.length), th) + (GAP[spec.attachment] ?? GAP.unknown)) / cap.reach(th);
   }
   // Long blades must not fuse around the stalk: with a thin stalk fewer of them reach it (more short tiers).
   const step = N / 4 > (2 * Math.PI * Math.max(0.05, startAt(0))) / (W_ROOT * 4) ? 8 : 4;

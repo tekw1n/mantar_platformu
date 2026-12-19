@@ -106,6 +106,18 @@ check('morph: output uses a closed vocabulary only', (static function () use ($m
     return preg_match('/^#[0-9A-F]{6}$/', $r['capColor']) && in_array($r['capShape'], ['convex', 'flat', 'conical', 'funnel', 'umbonate'], true)
         && in_array($r['hymenophoreType'], ['gills', 'pores', 'unknown'], true);
 })());
+$gy = $mp('Beyin gibi kıvrımlı, kahve şapka', 'Lamel ve gözenek yok.', 'Kısa sap; şapka sapa serbest.');
+check('morph: brain folds without gills or pores -> gyromitroid, pileus + stipe', $gy['fruitingBodyType'] === 'gyromitroid' && array_column($gy['parts'], 'id') === ['pileus', 'stipe']);
+check('morph: folds WITH gills stay a gilled mushroom', $mp('Beyin gibi kıvrımlı şapka', 'Lameller beyaz.')['fruitingBodyType'] === 'agaricoid');
+$os = $mp('Gri, istiridye biçimli şapka', 'Lameller sapa iner.', 'Sap kısa ve yanda.');
+check('morph: oyster cap + side stalk (flat key stays "flat")', $os['cap']['shape'] === 'shell' && $os['capShape'] === 'flat' && $os['stipe']['position'] === 'lateral');
+check('morph: stalk is central unless the text says otherwise', $mp(null, null, 'Sap dolgun, yandan bakınca düz')['stipe']['position'] === 'central' && $mp()['stipe']['position'] === 'central');
+$defs = static fn(array $r): array => array_column($r['parts'], 'defaults', 'id');
+check('morph: traits missing from the record are listed per part', $defs($mp('Şapka', 'Lameller.', 'Sap'))
+    === ['pileus' => ['renk', 'biçim', 'kenar', 'yüzey'], 'lamellae' => ['renk', 'bağlanma'], 'stipe' => ['renk', 'biçim', 'kalınlık']]);
+check('morph: recorded traits are not listed as assumed', $defs($mp('Kırmızı, kubbeli, pürüzsüz, dalgalı şapka', 'Lameller beyaz, serbest.', 'Beyaz, ince, silindirik sap'))
+    === ['pileus' => [], 'lamellae' => [], 'stipe' => []]);
+
 $json = taxon_morph_json(['scientific_name' => '</script><b>', 'cap_features' => 'Kırmızı <b>&"\'', 'gill_pore_features' => null, 'stipe_volva_features' => null], sys_get_temp_dir());
 check('morph json: valid JSON', is_array(json_decode($json, true)) && json_decode($json, true)['capColor'] === '#B03A2E');
 check('morph json: no raw < > & or apostrophe', !preg_match("/[<>&']/", $json));
@@ -368,6 +380,11 @@ if ($pdo !== null) {
     $tb = $rowOf('Terfezia boudieri');
     check('db anatomy: Terfezia boudieri = hypogeous: no standard cap, stalk or lamellae', $tb['fruitingBodyType'] === 'hypogeous' && !$tb['cap']['present'] && !$tb['stipe']['present']
         && array_column($tb['parts'], 'id') === ['peridium', 'gleba']);
+    $po = $rowOf('Pleurotus ostreatus');
+    check('db anatomy: Pleurotus ostreatus = shell cap on a side stalk', $po['cap']['shape'] === 'shell' && $po['stipe']['position'] === 'lateral');
+    $ge = $rowOf('Gyromitra esculenta');
+    check('db anatomy: Gyromitra esculenta = gyromitroid, not a gilled mushroom or morel', $ge['fruitingBodyType'] === 'gyromitroid' && array_column($ge['parts'], 'id') === ['pileus', 'stipe']);
+    check('db anatomy: Terfezia skin colour comes from its cap text', $tb['cap']['color'] !== '#A89880');
     check('db anatomy: every real taxon yields only standard part ids and a valid type', (static function () use ($pdo) {
         foreach ($pdo->query('SELECT * FROM taxa')->fetchAll() as $t) {
             $p = taxon_morph_params($t);

@@ -17,7 +17,7 @@ export function buildPores(spec, ctx, cap, stipe, capPos) {
   const inner = (th) => {
     if (!stipe) return 0.1;
     const y = cap.sampleInner(0.15, th, P).y + capPos.y;
-    return stipe.surfaceRadius(Math.min(1, y / stipe.length), th) - 0.012;
+    return (stipe.surfaceRadius(Math.min(1, y / stipe.length), th) - 0.012) / cap.reach(th);
   };
 
   /** Point on the layer: s = cap radius, depth 0 (against the flesh) .. 1 (pore surface). */

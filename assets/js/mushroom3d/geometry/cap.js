@@ -7,6 +7,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 
 function heightProfile(shape, s, irr) {
   switch (shape) {
+    case 'shell':
     case 'flat': return 0.17 * (1 - s * s) + 0.02;
     case 'conical': return 0.95 * Math.pow(1 - s, 1.25);
     case 'funnel': return 0.52 * Math.pow(s, 1.8) - 0.12;
@@ -41,6 +42,8 @@ export function buildCap(spec, ctx) {
   const kW = 5 + Math.floor(rand() * 4), pW = rand() * 6.2832;
   const wob = harmonics(rand, 3, 9, 0.05);
   const phReg = rand() * 6.2832;
+  // oyster / fan outline: the stalk stays at s = 0, the blade of the cap reaches far to one side only
+  const reach = spec.shape === 'shell' ? (th) => 0.22 + 1.2 * Math.pow((1 + Math.cos(th)) / 2, 0.8) : () => 1;
   const margin = (th) => {
     switch (spec.margin) {
       case 'smooth': case 'incurved': return [0, 0];
@@ -60,7 +63,7 @@ export function buildCap(spec, ctx) {
 
   // Lumps, a lopsided outline and a ragged edge. One value per (s, theta) for BOTH surfaces, so the thin flesh never
   // self-intersects and everything hung on sampleInner follows. Frequencies stay low: capU is only 40 on compact devices.
-  const lump = spec.shape === 'flat' ? 0.028 : 0.062; // flat caps are low: keep the profile readable
+  const lump = spec.shape === 'flat' || spec.shape === 'shell' ? 0.028 : 0.062; // flat caps are low: keep the profile readable
   // a visibly wavy edge is a diagnostic trait: only species recorded as such get the full amount
   const wavyEdge = spec.margin === 'wavy' || spec.margin === 'irregular';
   const ragged = wavyEdge ? 0.04 : 0.01;
@@ -88,7 +91,7 @@ export function buildCap(spec, ctx) {
       y += 0.13 * Math.sqrt(fold) * (1 - Math.pow(s, 6));
     }
     const o = organic(s, th);
-    r *= o.r;
+    r *= o.r * reach(th);
     y += o.y;
     if (inner) { y -= 0.11 - 0.075 * s; r *= 1 - 0.025 * Math.pow(s, 4); }
     return out.set(r * Math.cos(th), y, r * Math.sin(th));
@@ -140,6 +143,8 @@ export function buildCap(spec, ctx) {
   return {
     mesh,
     sampleInner: (s, th, out) => surface(s, th, true, out),
+    /** World radius of s = 1 in direction th, for parts that start at a world distance from the stalk. */
+    reach,
     innerCenterY: surface(0, 0, true).y,
   };
 }
