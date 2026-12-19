@@ -1,6 +1,7 @@
 // Volva: an open sac / cup hugging the stalk base with a ragged rim. Outer wall + inner wall + rim band.
 import * as THREE from 'three';
 import { fixSeams } from './cap.js';
+import { applyAO } from '../ao.js';
 
 const FORMS = {
   saccate: { H: 0.36, bulge: 1.9, rim: 1.35, lobes: 0 },
@@ -57,6 +58,11 @@ export function buildVolva(spec, ctx, stipe) {
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, 0, null);
   fixSeams(geo, nu, nv, per, null);
+  // outer wall: shaded at the ground; inner wall (second half): darker the deeper it goes
+  applyAO(geo, (k) => {
+    const v = Math.floor((k % per) / cols) / nv;
+    return k < per ? 0.75 + 0.25 * v : 1 - 0.5 * v;
+  });
   const mesh = new THREE.Mesh(geo, materials.volva(spec.color));
   mesh.name = 'part:volva';
   return { mesh };

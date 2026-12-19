@@ -90,6 +90,8 @@ async function start() {
 
   stage.dataset.state = 'ready';
   stage.dataset.stats = JSON.stringify({ ...morph.modelStats(built.group), ...framing.info() });
+  // Hook for tools/morph3d_shots.php (before/after captures).
+  stage.dispatchEvent(new CustomEvent('morph3d:ready', { detail: { viewer, framing } }));
   session = {
     dispose() {
       controller.abort();

@@ -36,9 +36,10 @@ export function buildGills(spec, ctx, cap) {
       const top = [T.x, T.y, T.z], bot = [T.x, T.y - d, T.z];
       pos.push(top[0] - tx * w, top[1], top[2] - tz * w, top[0] + tx * w, top[1], top[2] + tz * w,
         bot[0] - tx * w * 0.6, bot[1], bot[2] - tz * w * 0.6, bot[0] + tx * w * 0.6, bot[1], bot[2] + tz * w * 0.6);
-      tint.copy(base).multiplyScalar(0.84);
+      const open = (sa + (sb - sa) * u - 0.08) / 0.89; // 0 at the stalk, 1 at the rim
+      tint.copy(base).multiplyScalar(0.6 + 0.15 * open); // blade root: deep in the crevice
       col.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
-      tint.copy(base).multiplyScalar(v);
+      tint.copy(base).multiplyScalar(v * (0.75 + 0.25 * open));
       col.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
     }
     for (let m = 0; m < M; m++) {

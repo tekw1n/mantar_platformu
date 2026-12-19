@@ -34,8 +34,8 @@ export function buildFalseGills(spec, ctx, cap, stipe, capPos) {
       const L = st.p.clone().addScaledVector(w, -wd * st.k), R = st.p.clone().addScaledVector(w, wd * st.k);
       const T = st.p.clone().addScaledVector(st.n, hgt * st.k);
       pos.push(L.x, L.y, L.z, T.x, T.y, T.z, R.x, R.y, R.z);
-      tint.copy(base).multiplyScalar(v);
-      for (let k = 0; k < 3; k++) col.push(tint.r, tint.g, tint.b);
+      // L, crest, R: the flanks sit in the groove between ridges
+      [0.68, 1, 0.68].forEach((ao) => { tint.copy(base).multiplyScalar(v * ao); col.push(tint.r, tint.g, tint.b); });
     });
     for (let i = 0; i < stations.length - 1; i++) {
       const a = vb + i * 3, b = a + 3;

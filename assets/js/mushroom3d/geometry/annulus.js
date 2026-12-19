@@ -1,6 +1,7 @@
 // Membranous ring: a thin skirt attached to the stalk, drooping outwards with a wavy hem.
 import * as THREE from 'three';
 import { fixSeams } from './cap.js';
+import { applyAO } from '../ao.js';
 
 /** y: absolute height on the stalk where the ring attaches. */
 export function buildAnnulus(spec, ctx, stipe, y) {
@@ -35,6 +36,7 @@ export function buildAnnulus(spec, ctx, stipe, y) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, 0, null);
+  applyAO(geo, (k) => 0.7 + 0.3 * (Math.floor(k / cols) / nv)); // darker where it meets the stalk
   const mesh = new THREE.Mesh(geo, materials.veil(spec.color));
   mesh.name = 'part:annulus';
   return { mesh };

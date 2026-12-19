@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
+require_once __DIR__ . '/includes/morph3d.php';
 
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
 $t  = null;
@@ -151,11 +152,11 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
 <?php if ($morph['hasData']): ?>
 <section class="card section morph3d" aria-labelledby="morph3d-h">
     <h2 id="morph3d-h">İnteraktif Mantar Anatomisi</h2>
-    <p class="field__help">Şematik 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı temsili modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.</p>
+    <p class="field__help">Temsili 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı bir modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.</p>
     <p id="morph3d-fallback" class="alert alert--info" role="status" hidden>3D morfoloji görüntüleyici şu anda kullanılamıyor.</p>
     <div class="morph3d__layout">
         <div class="morph3d__main">
-            <div id="morph3d" class="morph3d__stage" role="img" aria-label="<?= e($t['scientific_name']) ?> için şematik 3D mantar modeli; fare veya dokunmatik ile döndürülebilir, anatomik parçalar seçilebilir"
+            <div id="morph3d" class="morph3d__stage" role="img" aria-label="<?= e($t['scientific_name']) ?> için temsili 3D mantar modeli; fare veya dokunmatik ile döndürülebilir, anatomik parçalar seçilebilir"
                  data-base="<?= e(BASE_URL) ?>" data-morph="<?= e(taxon_morph_json($t)) ?>"></div>
             <noscript><p class="alert alert--info">3D morfoloji görüntüleyici için JavaScript gereklidir.</p></noscript>
             <div class="morph3d__controls">
@@ -177,17 +178,7 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
     </div>
 </section>
 <?php
-$imports = [
-    'three'          => 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
-    'three/addons/'  => 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/',
-];
-// Static imports between submodules carry no ?v=, so remap each file to its own versioned URL.
-foreach (glob(__DIR__ . '/assets/js/mushroom3d/{,geometry/}*.js', GLOB_BRACE) ?: [] as $f) {
-    $url = BASE_URL . substr($f, strlen(__DIR__));
-    $imports[$url] = $url . '?v=' . (int)@filemtime($f);
-}
-$footExtra = '<script type="importmap">' . json_encode(['imports' => $imports], JSON_UNESCAPED_SLASHES) . '</script><script type="module" src="' . e(BASE_URL) . '/assets/js/mushroom3d.js?v='
-    . max(array_map(static fn(string $f): int => (int)@filemtime($f), array_merge([__DIR__ . '/assets/js/mushroom3d.js'], glob(__DIR__ . '/assets/js/mushroom3d/{,geometry/}*.js', GLOB_BRACE) ?: []))) . '"></script>';
+$footExtra = morph3d_scripts();
 ?>
 <?php endif; ?>
 
