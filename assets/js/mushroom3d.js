@@ -18,7 +18,7 @@ async function start() {
   stage.dataset.state = 'loading';
   const v = new URL(import.meta.url).search; // ?v=<mtime>: one cache-busting key for every submodule
   const load = (n) => import(`./mushroom3d/${n}${v}`);
-  const [core, materialsMod, morph, inter, cam, ui] = await Promise.all(['core.js', 'materials.js', 'morphology.js', 'interaction.js', 'camera.js', 'ui.js'].map(load));
+  const [core, materialsMod, morph, inter, cam, ui, noiseMod] = await Promise.all(['core.js', 'materials.js', 'morphology.js', 'interaction.js', 'camera.js', 'ui.js', 'noise.js'].map(load));
   const THREE = await import('three');
   if (mine !== token) return;
 
@@ -29,9 +29,11 @@ async function start() {
   const { signal } = controller;
 
   const viewer = core.createViewer(stage, { reduced, q }); // throws without WebGL
+  const buildStart = performance.now();
   const rand = core.mulberry32(params.seed);
   const materials = materialsMod.createMaterials(rand, q);
-  const ctx = { rand, harmonics: core.harmonics, q, materials };
+  const noise = noiseMod.createNoise(core.mulberry32(params.seed ^ 0x5f3759df)); // own stream: textures keep theirs
+  const ctx = { rand, harmonics: core.harmonics, noise, q, materials };
 
   let built = null;
   if (params.glb) {
@@ -42,6 +44,7 @@ async function start() {
     } catch (e) { /* fall back to the procedural anatomy */ }
   }
   if (!built) built = morph.buildMushroom(params, ctx);
+  const geomMs = Math.round(performance.now() - buildStart); // materials + geometry (+ GLB load when there is one)
   viewer.scene.add(built.group);
 
   const framing = cam.createFraming(viewer.camera, viewer.controls, built.group);
@@ -89,7 +92,7 @@ async function start() {
   onResize();
 
   stage.dataset.state = 'ready';
-  stage.dataset.stats = JSON.stringify({ ...morph.modelStats(built.group), ...framing.info() });
+  stage.dataset.stats = JSON.stringify({ ...morph.modelStats(built.group), ...framing.info(), geomMs, envMs: viewer.envMs });
   // Hook for tools/morph3d_shots.php (before/after captures).
   stage.dispatchEvent(new CustomEvent('morph3d:ready', { detail: { viewer, framing } }));
   session = {

@@ -18,7 +18,7 @@ export function buildAnnulus(spec, ctx, stipe, y) {
     const u = i / nv;
     for (let j = 0; j <= nu; j++) {
       const th = (j / nu) * Math.PI * 2;
-      const r = rs + u * Ro * (1 + w(th) * u * u);
+      const r = stipe.surfaceRadius(t0, th) + 0.004 + u * Ro * (1 + w(th) * u * u);
       const yy = y + 0.03 * Math.sin(u * Math.PI) - 0.2 * Math.pow(u, 1.7) + 0.022 * Math.sin(th * k + ph) * u * u;
       pos.push(c.x + r * Math.cos(th), yy, c.z + r * Math.sin(th));
       uv.push(j / nu, u);

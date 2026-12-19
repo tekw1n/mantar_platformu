@@ -1,5 +1,5 @@
 #!/bin/sh
-# Dev only: tools/shoot.sh <run-label> [ids]. Needs the local Apache site and headless Firefox (snap).
+# Dev only: tools/shoot.sh <run-label> [ids]. A label starting with "compact" forces the phone tier. Needs the local Apache site and headless Firefox (snap).
 set -eu
 cd "$(dirname "$0")/.."
 run=$1
