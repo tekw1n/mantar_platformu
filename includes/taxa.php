@@ -461,7 +461,7 @@ function taxon_morph_params(array $taxon): array
             'yüzey' => $surface === 'smooth' && !preg_match('/pürüzsüz/u', $cap),
         ]),
         'lamellae' => $hymen, 'pores' => $hymen, 'false_gills' => $hymen,
-        'alveoli' => ['renk' => $noColor($cap)], 'peridium' => ['renk' => $noColor($cap)], 'gleba' => ['renk' => $noColor($gill)],
+        'alveoli' => ['renk' => $noColor($cap)], 'peridium' => ['renk' => $noColor($cap), 'yüzey' => $surface === 'smooth' && !preg_match('/pürüzsüz/u', $cap)], 'gleba' => ['renk' => $noColor($gill)],
         'stipe' => [
             'renk' => !preg_match('/şapkayla\s+aynı\s+renk/u', $stipe) && $noColor($stem),
             'biçim' => $form === 'cylindrical' && !preg_match('/silindir/u', $stipe),

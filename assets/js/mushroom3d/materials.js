@@ -282,21 +282,27 @@ export function createMaterials(rand, q, noise) {
     return maps;
   }
 
-  function marbleMaps(hex, size = S) {
+  /** Cut face of the inner tissue: thin winding veins, the zero line of warped 3D noise. span: width it covers. */
+  function marbleMaps(hex, span, size = 256) {
     const c = canvas(size);
     const g = c.getContext('2d');
-    g.fillStyle = hex;
-    g.fillRect(0, 0, size, size);
-    for (let i = 0; i < 34; i++) {
-      let x = rand() * size, y = rand() * size, a = rand() * 6.2832;
-      g.beginPath(); g.moveTo(x, y);
-      for (let k = 0; k < 28; k++) {
-        a += (rand() - 0.5) * 1.1; x += Math.cos(a) * size * 0.02; y += Math.sin(a) * size * 0.02;
-        g.lineTo(((x % size) + size) % size, ((y % size) + size) % size);
+    const img = g.createImageData(size, size);
+    const rgb = new THREE.Color(hex).getHex(THREE.SRGBColorSpace);
+    const base = [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255];
+    const vein = [122, 86, 62];
+    for (let py = 0; py < size; py++) {
+      const y = (0.5 - (py + 0.5) / size) * span * 7;
+      for (let px = 0; px < size; px++) {
+        const x = ((px + 0.5) / size - 0.5) * span * 7;
+        const warp = noise.fbm(x * 0.8 + 9, y * 0.8, 1.7, 1) * 1.6;
+        const f = Math.abs(noise.fbm(x + warp, y - warp, 4.2, 1));
+        const t = Math.max(0, 1 - f / 0.05) * 0.7;
+        const k = (py * size + px) * 4;
+        for (let n = 0; n < 3; n++) img.data[k + n] = base[n] + (vein[n] - base[n]) * t;
+        img.data[k + 3] = 255;
       }
-      g.globalAlpha = 0.3; g.strokeStyle = '#6a4a38'; g.lineWidth = 1 + rand() * 2; g.stroke();
     }
-    g.globalAlpha = 1;
+    g.putImageData(img, 0, 0);
     return texture(c, true);
   }
 
@@ -356,15 +362,15 @@ export function createMaterials(rand, q, noise) {
       const normal = normalMap(bump.image, 0.8, { grain: 14 });
       return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
     },
-    peridium(hex) {
-      const maps = surfaceMaps(hex, 'warty');
+    peridium(hex, surface) {
+      const maps = surfaceMaps(hex, surface);
       mottle(maps, false);
       const { map, bump } = maps;
-      const normal = normalMap(bump.image, 2.2, { grain: 14 });
+      const normal = normalMap(bump.image, 1.2, { grain: 14 });
       return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide }));
     },
-    gleba(hex) {
-      return track(new THREE.MeshStandardMaterial({ map: marbleMaps(hex), roughness: 0.8, side: THREE.DoubleSide }));
+    gleba(hex, span) {
+      return track(new THREE.MeshStandardMaterial({ map: marbleMaps(hex, span), roughness: 0.8, side: THREE.DoubleSide }));
     },
     dispose() {
       textures.forEach((t) => t.dispose());
