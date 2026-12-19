@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 require_once __DIR__ . '/includes/mycelium.php';
+require_once __DIR__ . '/includes/glossary.php';
 
 $stats = db()->query(
     "SELECT (SELECT COUNT(*) FROM taxa) AS taxa,
@@ -78,16 +79,7 @@ require __DIR__ . '/includes/header.php';
     <h2 id="anatomy-h">Bir mantarda nereye bakılır?</h2>
     <p>Teşhis tek bir özelliğe değil, parçaların birlikte okunmasına dayanır. Bir terimin üzerine gel ya da dokun; şemada yeri işaretlensin. Her mantarda bu parçaların tümü bulunmaz.</p>
     <div class="plate">
-        <svg class="plate__art" viewBox="0 0 360 400" role="img" aria-label="Şapkalı bir mantar şeması: şapka, lamel, halka, sap ve volva.">
-            <path data-part="stipe" d="M158 150 C160 220 150 280 146 336 L214 336 C210 280 200 220 202 150Z"/>
-            <path data-part="volva" d="M140 300 C126 330 130 368 180 370 C230 368 234 330 220 300 C206 318 196 306 180 318 C164 306 154 318 140 300Z"/>
-            <path data-part="ring" d="M158 196 C146 214 132 224 126 232 C160 244 200 244 234 232 C228 224 214 214 202 196 C188 204 172 204 158 196Z"/>
-            <path data-part="gills" d="M52 138 C110 118 250 118 308 138 C270 172 90 172 52 138Z"/>
-            <path data-part="cap" d="M52 138 C56 62 114 30 180 30 C246 30 304 62 308 138 C250 122 110 122 52 138Z"/>
-            <path class="plate__lines" d="M170 160 L90 146 M172 164 L120 156 M174 166 L152 163 M186 166 L208 163 M188 164 L240 156 M190 160 L270 146"/>
-            <text x="14" y="24">şapka</text><text x="14" y="200">lamel</text><text x="262" y="236">halka</text><text x="262" y="284">sap</text><text x="262" y="356">volva</text>
-            <path class="plate__lines" d="M56 28 L100 54 M48 188 L88 150 M258 232 L232 230 M258 278 L208 270 M258 350 L224 344"/>
-        </svg>
+        <?= plate_svg() ?>
         <ul class="plate__terms">
             <li data-term="cap" tabindex="0"><h3>Şapka (pileus)</h3><p>Rengi, biçimi, yüzeyi ve kenarı not edilir. Yağmur ve yaş bunları değiştirebilir.</p></li>
             <li data-term="gills" tabindex="0"><h3>Lamel ya da gözenek</h3><p>Sporların oluştuğu yüzey. Sapa nasıl bağlandığı ve rengi ayırt edicidir.</p></li>

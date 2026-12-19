@@ -29,6 +29,7 @@ $nav = static fn(string $file, string $label): string =>
             <?= $nav('taxa.php', 'Türler') ?>
             <?= $nav('map.php', 'Harita') ?>
             <?= $nav('guides.php', 'Bilgi Arşivi') ?>
+            <?= $nav('sozluk.php', 'Sözlük') ?>
             <?php if ($u): ?>
                 <?= $nav('observe.php', 'Gözlem ekle') ?>
                 <?= $nav('my_observations.php', 'Gözlemlerim') ?>

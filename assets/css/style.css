@@ -354,6 +354,23 @@ label.check { display: flex; align-items: center; gap: var(--space-2); min-heigh
 .plate:has([data-term="stipe"]:is(:hover, :focus)) [data-part="stipe"],
 .plate:has([data-term="volva"]:is(:hover, :focus)) [data-part="volva"] { fill: var(--pop-highlight); }
 
+.plate__art .is-on[data-part] { fill: var(--pop-highlight); }
+
+/* Glossary: a dotted word opens its card (native popover) */
+.term { display: inline; padding: 0; font: inherit; color: inherit; text-align: inherit; background: none; border: 0; border-bottom: 2px dotted var(--color-spore); cursor: help; }
+.term:hover { background: var(--color-parchment); }
+.gloss { width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: var(--space-6); color: var(--color-ink); background: var(--color-surface); border: var(--border-width) solid var(--color-ink); border-radius: var(--radius); }
+.gloss::backdrop { background: rgb(32 37 31 / 0.35); }
+.gloss p { margin-bottom: var(--space-3); }
+.gloss__term { font: 500 var(--text-xl)/1.2 var(--font-heading); }
+.plate__art.plate__art--mini { width: 7rem; margin: 0 auto var(--space-3); display: block; border: 0; background: transparent; }
+.gloss-list { margin: 0; }
+.gloss-entry { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: start; column-gap: var(--space-4); padding-block: var(--space-4); border-bottom: var(--border-width) solid var(--color-divider); }
+.gloss-entry > :first-child { grid-row: span 2; }
+.gloss-entry .plate__art--mini { width: 4.5rem; margin: 0; }
+.gloss-entry dt { font: 500 var(--text-xl)/1.2 var(--font-heading); }
+.gloss-entry dd { margin: 0; max-width: var(--measure); color: var(--color-ink-soft); }
+
 /* lookalike pair */
 .pair { display: grid; gap: var(--space-4); margin-block: var(--space-6); }
 @media (min-width: 48rem) { .pair { grid-template-columns: 1fr 1fr; } }

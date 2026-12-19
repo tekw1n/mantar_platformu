@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 require_once __DIR__ . '/includes/morph3d.php';
+require_once __DIR__ . '/includes/glossary.php';
 
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
 $t  = null;
@@ -37,6 +38,7 @@ $features = [
     'Spor baskısı'  => $t['spore_print_color'],
 ];
 
+$seenTerms = []; // glossary: each term is linked once per page
 $pageTitle = $t['scientific_name'];
 require __DIR__ . '/includes/header.php';
 ?>
@@ -101,14 +103,14 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($t['description']): ?>
-    <section class="monograph-section" id="aciklama"><h2>Açıklama</h2><p><?= nl2br(e($t['description'])) ?></p></section>
+    <section class="monograph-section" id="aciklama"><h2>Açıklama</h2><p><?= glossary_link(nl2br(e($t['description'])), $seenTerms) ?></p></section>
 <?php endif; ?>
 
 <section class="monograph-section" id="morfoloji">
     <h2>Morfolojik özellikler</h2>
     <dl class="meta">
         <?php foreach ($features as $label => $val): if ($val === null) continue; ?>
-            <dt><?= e($label) ?></dt><dd><?= e($val) ?></dd>
+            <dt><?= e($label) ?></dt><dd><?= glossary_link(e($val), $seenTerms) ?></dd>
         <?php endforeach; ?>
     </dl>
 </section>
@@ -232,4 +234,5 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
     <p class="recipe__body"><?= nl2br(e($t['recipe_notes'])) ?></p>
 </section>
 <?php endif; ?>
+<?= glossary_cards($seenTerms) ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/guides.php';
+require_once __DIR__ . '/includes/glossary.php';
 
 $slug = trim((string)($_GET['slug'] ?? ''));
 
@@ -28,8 +29,10 @@ if ($slug !== '') {
     <?php if ($g['category'] === 'foraging_safety'): ?>
         <div class="alert alert--warning" role="note">Bu içerik genel bilgidir; yenilebilirlik kararı için mutlaka uzman mikolog onayı alın.</div>
     <?php endif; ?>
-    <div class="guide__body"><?= guide_body_html($g['content']) ?></div>
+    <?php $seenTerms = []; ?>
+    <div class="guide__body"><?= glossary_link(guide_body_html($g['content']), $seenTerms) ?></div>
 </article>
+<?= glossary_cards($seenTerms) ?>
     <?php
     require __DIR__ . '/includes/footer.php';
     exit;
