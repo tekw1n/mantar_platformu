@@ -447,3 +447,23 @@ article.card > form .btn-row { margin-top: 0; }
 .anatomy__info h3 { font-size: var(--text-base); margin-bottom: var(--space-2); }
 .anatomy__info p { margin: 0; }
 @media (max-width: 30rem) { .morph3d__stage { height: 18rem; } }
+
+/* Home: mycelium */
+.mycelium { margin-bottom: var(--space-12); }
+.mycelium__pin { display: flex; flex-direction: column; }
+.mycelium__art { width: 100%; max-height: 32rem; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mycelium__ghost { stroke: var(--color-divider); stroke-dasharray: 3 6; }
+.mycelium__leg--spore { stroke: var(--color-spore); }
+.mycelium__leg--forest { stroke: var(--color-forest); stroke-width: 3; }
+.mycelium__rider { display: none; fill: var(--color-forest); }
+.mycelium__steps { list-style: none; margin: 0; padding: 0; }
+.mycelium__step h3 { font-size: var(--text-lg); margin-bottom: var(--space-1); }
+.mycelium__step p { max-width: var(--measure); color: var(--color-ink-soft); }
+.mycelium--live { height: 300vh; height: 300svh; }
+.mycelium--live .mycelium__pin { position: sticky; top: 0; height: 100vh; height: 100svh; padding-block: var(--space-4); }
+.mycelium--live .mycelium__art { flex: 1; min-height: 0; }
+.mycelium--live .mycelium__rider { display: inline; }
+/* All steps share one cell so the drawing never jumps when the caption changes. */
+.mycelium--live .mycelium__steps { display: grid; }
+.mycelium--live .mycelium__step { grid-area: 1 / 1; opacity: 0; }
+.mycelium--live .mycelium__step.is-active { opacity: 1; }
