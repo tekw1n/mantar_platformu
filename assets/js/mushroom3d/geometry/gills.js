@@ -11,7 +11,7 @@ function depth(attachment, u) {
 }
 
 export function buildGills(spec, ctx, cap) {
-  const { rand, q, materials } = ctx;
+  const { hymenium: rand, q, materials } = ctx;
   const N = q.gills, M = q.gillSteps;
   const s0 = START[spec.attachment] ?? START.unknown;
   const D = 0.13;

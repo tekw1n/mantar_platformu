@@ -33,7 +33,7 @@ function tubeGeometry(length) {
 }
 
 export function buildPores(spec, ctx, cap) {
-  const { rand, q, materials } = ctx;
+  const { hymenium: rand, q, materials } = ctx;
   const N = q.pores;
   const L = 0.1;
   const pr = 0.5 * Math.sqrt(3.4 / N); // tube radius so neighbours just touch

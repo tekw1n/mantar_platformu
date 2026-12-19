@@ -6,7 +6,7 @@ declare(strict_types=1);
 /** File name for a capture, or null. The name comes from the browser: closed pattern, no path characters. */
 function shot_filename(string $name): ?string
 {
-    if (!preg_match('/^[a-z0-9-]{1,30}-\d{1,6}-(front|quarter|side|bottom|close|stats|error|done)$/D', $name, $m)) {
+    if (!preg_match('/^[a-z0-9-]{1,30}-\d{1,6}-(front|quarter|side|bottom|close|under|stats|error|done)$/D', $name, $m)) {
         return null;
     }
     return $name . (in_array($m[1], ['stats', 'error', 'done'], true) ? '.txt' : '.png');
