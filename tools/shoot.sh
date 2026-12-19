@@ -15,6 +15,7 @@ for id in $all; do rm -f "tools/shots/$run-$id-stats.txt" "tools/shots/$run-$id-
 pids=$!
 profs=
 trap 'kill $pids 2>/dev/null || true; wait $pids 2>/dev/null || true; for p in $profs; do rm -rf "$p"; done' EXIT # own PIDs only
+trap 'exit 1' INT TERM # sh skips the EXIT trap on a signal (timeout, Ctrl-C) without this
 j=0
 while [ "$j" -lt "$jobs" ]; do
   part=$(echo "$all" | tr ' ' '\n' | awk -v n="$jobs" -v j="$j" '(NR - 1) % n == j' | paste -sd, -)

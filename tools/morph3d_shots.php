@@ -30,12 +30,12 @@ if (preg_match('/^[a-z0-9-]{1,30}$/', (string)($_GET['glb'] ?? ''))) { // QA: a 
 <body>
 <div id="morph3d" class="morph3d__stage" data-base="<?= e(BASE_URL) ?>" data-morph="<?= e((string)json_encode($morph)) ?>"
      data-shot="<?= e((string)json_encode(['ids' => $ids, 'run' => $run])) ?>"></div>
-<div hidden>
+<div class="anatomy" hidden>
     <div id="morph3d-info"></div>
-    <p id="morph3d-lede"></p><p id="morph3d-credit" hidden></p>
+    <p id="morph3d-lede"></p><p id="morph3d-credit" hidden></p><p id="morph3d-fallback" hidden></p>
     <?php foreach (taxon_morph_params($t)['parts'] as $part): ?><li><button class="anatomy__btn" data-part="<?= e($part['id']) ?>"></button></li><?php endforeach; ?>
     <!-- ui.js expects the viewer controls to exist -->
-    <button id="morph3d-reset"></button><button id="morph3d-wire"></button><button id="morph3d-isolate"></button><button id="morph3d-clear"></button>
+    <div class="morph3d__controls"><button id="morph3d-reset"></button><button id="morph3d-wire"></button><button id="morph3d-isolate"></button><button id="morph3d-clear"></button></div>
 </div>
 <script src="<?= e(BASE_URL) ?>/tools/morph3d_shots.js"></script>
 <?= morph3d_scripts() ?>

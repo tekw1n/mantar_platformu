@@ -15,20 +15,25 @@ function showFallback(e) {
 
 async function start() {
   const mine = ++token;
+  const startedAt = performance.now();
   stage.dataset.state = 'loading';
   const v = new URL(import.meta.url).search; // ?v=<mtime>: one cache-busting key for every submodule
   const load = (n) => import(`./mushroom3d/${n}${v}`);
-  const [core, materialsMod, morph, inter, cam, ui, noiseMod] = await Promise.all(['core.js', 'materials.js', 'morphology.js', 'interaction.js', 'camera.js', 'ui.js', 'noise.js'].map(load));
+  const [core, materialsMod, morph, inter, cam, ui, noiseMod, quality] = await Promise.all(['core.js', 'materials.js', 'morphology.js', 'interaction.js', 'camera.js', 'ui.js', 'noise.js', 'quality.js'].map(load));
   const THREE = await import('three');
   if (mine !== token) return;
 
   const params = JSON.parse(stage.dataset.morph);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const q = core.qualityFor(core.isCompact());
+  const q = core.qualityFor(quality.pickTier({ compact: core.isCompact(), cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory }));
   const controller = new AbortController();
   const { signal } = controller;
 
-  const viewer = core.createViewer(stage, { reduced, q }); // throws without WebGL
+  const stats = {};
+  const publish = (more) => { stage.dataset.stats = JSON.stringify(Object.assign(stats, more)); };
+  const viewer = core.createViewer(stage, { // throws without WebGL
+    reduced, q, governor: quality.createGovernor({ onWindow: (ms) => publish({ frameMs: +ms.toFixed(1) }) }), onSlow: () => publish({ pixelRatio: viewer.renderer.getPixelRatio() }),
+  });
   const buildStart = performance.now();
   const rand = core.mulberry32(params.seed);
   const noise = noiseMod.createNoise(core.mulberry32(params.seed ^ 0x5f3759df)); // own stream: textures keep theirs
@@ -81,7 +86,7 @@ async function start() {
   let panel = null;
   const procedural = !built.glb; // a GLB is not drawn from the record, so it has no assumed traits
   const interaction = inter.createInteraction({
-    dom: viewer.renderer.domElement, camera: viewer.camera, parts: built.parts, requestRender: viewer.requestRender, signal,
+    dom: viewer.renderer.domElement, camera: viewer.camera, parts: built.parts, requestRender: viewer.refreshShadow, signal,
     onSelect: (id) => panel && panel.setSelected(id),
     onHover: (id) => panel && panel.setHover(id),
   });
@@ -99,8 +104,16 @@ async function start() {
   ro.observe(stage);
   onResize();
 
+  viewer.refreshShadow();
+  const frameStart = performance.now();
+  viewer.renderer.render(viewer.scene, viewer.camera); // first frame: shader compile and texture upload
+  const { info } = viewer.renderer;
   stage.dataset.state = 'ready';
-  stage.dataset.stats = JSON.stringify({ ...morph.modelStats(built.group), ...framing.info(), geomMs, envMs: viewer.envMs });
+  publish({
+    ...morph.modelStats(built.group), ...framing.info(), tier: q.tier, pixelRatio: viewer.renderer.getPixelRatio(), geomMs, envMs: viewer.envMs,
+    firstFrameMs: Math.round(performance.now() - frameStart), readyMs: Math.round(performance.now() - startedAt),
+    geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs.length,
+  });
   // Hook for tools/morph3d_shots.php (before/after captures).
   stage.dispatchEvent(new CustomEvent('morph3d:ready', { detail: { viewer, framing } }));
   session = {
