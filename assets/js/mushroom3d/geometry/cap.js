@@ -61,12 +61,16 @@ export function buildCap(spec, ctx) {
   // Lumps, a lopsided outline and a ragged edge. One value per (s, theta) for BOTH surfaces, so the thin flesh never
   // self-intersects and everything hung on sampleInner follows. Frequencies stay low: capU is only 40 on compact devices.
   const lump = spec.shape === 'flat' ? 0.028 : 0.062; // flat caps are low: keep the profile readable
+  // a visibly wavy edge is a diagnostic trait: only species recorded as such get the full amount
+  const wavyEdge = spec.margin === 'wavy' || spec.margin === 'irregular';
+  const ragged = wavyEdge ? 0.04 : 0.01;
+  const rimCalm = wavyEdge ? 0 : 0.8; // lumps die out towards an edge that is recorded as even
   function organic(s, th) {
     const c = Math.cos(th), n = Math.sin(th);
     const open = smooth(0.2, 0.55, s); // nothing around the stalk attachment
     return {
       r: 1 + 0.11 * noise.fbm(c * 1.3, 11.5, n * 1.3, 1) * s * s,
-      y: lump * noise.fbm(s * c * 2.1, 0.4, s * n * 2.1, 2) * open + 0.04 * noise.fbm(c * 2.2, 23.9, n * 2.2, 1) * s * s * s,
+      y: lump * noise.fbm(s * c * 2.1, 0.4, s * n * 2.1, 2) * open * (1 - rimCalm * s * s * s * s) + ragged * noise.fbm(c * 2.2, 23.9, n * 2.2, 1) * s * s * s,
     };
   }
 
