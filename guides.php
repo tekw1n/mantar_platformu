@@ -58,7 +58,7 @@ $guides = $st->fetchAll();
 $pageTitle = 'Bilgi Arşivi';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="page-head"><span class="kicker">Yayınlar ve saha el kitabı</span><h1>Bilgi Arşivi</h1></div>
+<div class="page-head"><span class="kicker">Merak edenlere</span><h1>Bilgi Arşivi</h1><p class="lead">Mantarların dünyasına dair kısa rehberler: güvenlik, yetiştiricilik ve daha fazlası.</p></div>
 <form class="filters" method="get" role="search">
     <div class="field">
         <label for="q">Anahtar kelime</label>

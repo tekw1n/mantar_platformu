@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 require_once __DIR__ . '/includes/mycelium.php';
+require_once __DIR__ . '/includes/stickers.php';
 
 $stats = db()->query(
     "SELECT (SELECT COUNT(*) FROM taxa) AS taxa,
@@ -23,15 +24,25 @@ $daily = daily_taxon($dailyTaxa, new DateTimeImmutable('now', new DateTimeZone('
 $pageTitle = 'Ana sayfa';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="home-intro" aria-labelledby="home-h">
-    <div>
-        <span class="kicker">Saha atlası · Türkiye mikobiyotası</span>
-        <h1 id="home-h">Mantar Platformu</h1>
-        <p class="manifesto">Mantar gözlemleri, tür bilgileri ve uzman doğrulaması için topluluk platformu. Her kayıt doğrulanmamış başlar; yalnızca uzman mikologların onayladığı tayinler arşive onaylı olarak girer.</p>
+<section class="hero" aria-labelledby="home-h">
+    <div class="hero__text">
+        <span class="kicker">Türkiye'nin mantar günlüğü</span>
+        <h1 id="home-h">Gör, çek, öğren</h1>
+        <p class="manifesto">Doğada gördüğün mantarları paylaş, türleri keşfet, uzmanlardan öğren. Her kayıt doğrulanmamış başlar; yalnızca uzman mikologların onayladığı tayinler onaylı sayılır.</p>
         <div class="btn-row">
             <a class="btn btn--primary" href="<?= e(BASE_URL) ?>/observe.php">Gözlem Ekle</a>
             <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/taxa.php">Türleri Keşfet</a>
             <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/map.php">Gözlem Haritası</a>
+        </div>
+        <ul class="counters" aria-label="Şu ana kadar">
+            <li class="counter counter--sun"><strong><?= (int)$stats['taxa'] ?></strong> tür</li>
+            <li class="counter counter--mint"><strong><?= (int)$stats['verified'] ?></strong> onaylı gözlem</li>
+            <li class="counter counter--lavender"><strong><?= (int)$stats['pending'] ?></strong> bekleyen gözlem</li>
+        </ul>
+    </div>
+    <div class="hero__side">
+        <div class="hero__stickers">
+            <?= sticker('mushroom') . sticker('magnifier') . sticker('spore') . sticker('pin') . sticker('leaf') ?>
         </div>
         <?php if ($daily !== null): $dImg = taxon_image_path($daily['image_path']); ?>
         <a class="daily" href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$daily['id'] ?>">
@@ -44,21 +55,11 @@ require __DIR__ . '/includes/header.php';
         </a>
         <?php endif; ?>
     </div>
-    <div class="table-wrap">
-        <table class="table inventory">
-            <caption>Arşiv envanteri</caption>
-            <tbody>
-                <tr><th scope="row">Tür</th><td class="num"><?= (int)$stats['taxa'] ?></td></tr>
-                <tr><th scope="row">Onaylı gözlem</th><td class="num"><?= (int)$stats['verified'] ?></td></tr>
-                <tr><th scope="row">Bekleyen gözlem</th><td class="num"><?= (int)$stats['pending'] ?></td></tr>
-            </tbody>
-        </table>
-    </div>
 </section>
 
 <aside class="protocol" role="note" aria-labelledby="protocol-h">
-    <span class="kicker">Protokol · Madde 1</span>
-    <h2 id="protocol-h">Saha Güvenlik Protokolü</h2>
+    <span class="kicker">Altın kural</span>
+    <h2 id="protocol-h">Önce güvenlik!</h2>
     <p><strong>Hayati uyarı:</strong> Bazı ölümcül zehirli mantarlar yenilebilir türlere çok benzer. Fotoğraf veya çevrimiçi bilgiyle yenilebilirlik kararı vermeyin; yalnızca uzman mikolog onayı olan türleri dikkate alın ve her türün "tehlikeli benzerleri" bölümünü okuyun.</p>
 </aside>
 
@@ -84,10 +85,10 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <ul class="quick-links">
-    <li class="card"><h2><a href="<?= e(BASE_URL) ?>/taxa.php">Tür Kataloğu</a></h2><p>Türleri ada, familyaya ve yenilebilirliğe göre ara.</p></li>
-    <li class="card"><h2><a href="<?= e(BASE_URL) ?>/map.php">Gözlem Haritası</a></h2><p>Gözlemleri harita üzerinde incele.</p></li>
-    <li class="card"><h2><a href="<?= e(BASE_URL) ?>/observe.php">Gözlem Ekle</a></h2><p>Sahada gördüğün mantarı kaydet.</p></li>
-    <li class="card"><h2><a href="<?= e(BASE_URL) ?>/guides.php">Bilgi Arşivi</a></h2><p>Yetiştiricilik, güvenlik ve taksonomi rehberleri.</p></li>
+    <li class="card card--lavender"><?= sticker('magnifier') ?><h2><a href="<?= e(BASE_URL) ?>/taxa.php">Tür Kataloğu</a></h2><p>Türleri ada, familyaya ve yenilebilirliğe göre ara.</p></li>
+    <li class="card card--mint"><?= sticker('pin') ?><h2><a href="<?= e(BASE_URL) ?>/map.php">Gözlem Haritası</a></h2><p>Gözlemleri harita üzerinde incele.</p></li>
+    <li class="card card--sun"><?= sticker('mushroom') ?><h2><a href="<?= e(BASE_URL) ?>/observe.php">Gözlem Ekle</a></h2><p>Sahada gördüğün mantarı kaydet.</p></li>
+    <li class="card card--sky"><?= sticker('leaf') ?><h2><a href="<?= e(BASE_URL) ?>/guides.php">Bilgi Arşivi</a></h2><p>Yetiştiricilik, güvenlik ve taksonomi rehberleri.</p></li>
 </ul>
 
 <section>
