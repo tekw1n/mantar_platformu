@@ -191,7 +191,7 @@ export function createMaterials(rand, q) {
   }
 
   /** Tileable Voronoi pores: dark openings, pale walls. Fixed hash, so it takes nothing from the seeded stream. */
-  function poreMaps(hex, size = S, cells = 64) {
+  function poreMaps(hex, size = 256, cells = 32) {
     const c = canvas(size), h = canvas(size);
     const g = c.getContext('2d'), hg = h.getContext('2d');
     const img = g.createImageData(size, size), bump = hg.createImageData(size, size);
@@ -220,7 +220,9 @@ export function createMaterials(rand, q) {
     }
     g.putImageData(img, 0, 0);
     hg.putImageData(bump, 0, 0);
-    return { map: texture(c, true), bump: texture(h, false) };
+    const maps = { map: texture(c, true), bump: texture(h, false) };
+    for (const t of Object.values(maps)) t.repeat.set(2, 2); // small tile, repeated: a quarter of the pixel work
+    return maps;
   }
 
   function marbleMaps(hex, size = S) {

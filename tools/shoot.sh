@@ -13,7 +13,7 @@ for id in $all; do rm -f "tools/shots/$run-$id-stats.txt" "tools/shots/$run-$id-
 /opt/lampp/bin/php -S 127.0.0.1:8765 tools/shot_server.php >/dev/null 2>&1 &
 pids=$!
 profs=
-trap 'kill $pids 2>/dev/null || true; for p in $profs; do pkill -f "$p" || true; rm -rf "$p"; done' EXIT
+trap 'kill $pids 2>/dev/null || true; wait $pids 2>/dev/null || true; for p in $profs; do rm -rf "$p"; done' EXIT # own PIDs only
 j=0
 while [ "$j" -lt "$jobs" ]; do
   part=$(echo "$all" | tr ' ' '\n' | awk -v n="$jobs" -v j="$j" '(NR - 1) % n == j' | paste -sd, -)
