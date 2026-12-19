@@ -15,4 +15,8 @@ assert.equal(drops(Array(90).fill(40)), 1, 'slow: one step after warm-up plus on
 assert.equal(drops([...Array(89).fill(16), 500, ...Array(100).fill(16)]), 0, 'a pause is not slowness');
 assert.equal(drops(Array(89).fill(40)), 0, 'not enough frames yet');
 assert.equal(drops([]), 0, 'reduced motion: no frames at all');
+const medians = [];
+const measured = createGovernor({ onWindow: (ms) => medians.push(ms) });
+Array(150).fill(20).forEach((dt) => measured(dt));
+assert.deepEqual(medians, [20, 20], 'one median per full window after warm-up');
 console.log('quality OK');

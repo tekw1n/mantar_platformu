@@ -79,7 +79,7 @@
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         ms.push(performance.now() - t);
       }
-      addStats({ frameMs: +ms.sort((x, y) => x - y)[15].toFixed(1) });
+      addStats({ renderMs: +ms.sort((x, y) => x - y)[15].toFixed(1) });
     }
     if (run.startsWith('lost')) { // lose and restore the GL context, then capture as usual
       const ext = renderer.getContext().getExtension('WEBGL_lose_context');

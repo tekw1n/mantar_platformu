@@ -32,7 +32,7 @@ async function start() {
   const stats = {};
   const publish = (more) => { stage.dataset.stats = JSON.stringify(Object.assign(stats, more)); };
   const viewer = core.createViewer(stage, { // throws without WebGL
-    reduced, q, governor: quality.createGovernor(), onSlow: () => publish({ pixelRatio: viewer.renderer.getPixelRatio() }),
+    reduced, q, governor: quality.createGovernor({ onWindow: (ms) => publish({ frameMs: +ms.toFixed(1) }) }), onSlow: () => publish({ pixelRatio: viewer.renderer.getPixelRatio() }),
   });
   const buildStart = performance.now();
   const rand = core.mulberry32(params.seed);

@@ -13,7 +13,7 @@ export function pickTier({ compact, cores, memory }) {
  * Feed it the time between rendered frames; true means "render cheaper now". The first frames (shader compile) and long
  * gaps (hidden tab, stage off screen) are ignored. limit sits above 33 ms, so a 30 Hz power-saving cap is not "slow".
  */
-export function createGovernor({ skip = 30, size = 60, limit = 36, maxGap = 250 } = {}) {
+export function createGovernor({ skip = 30, size = 60, limit = 36, maxGap = 250, onWindow = () => {} } = {}) {
   let seen = 0;
   let window = [];
   return (dt) => {
@@ -22,6 +22,7 @@ export function createGovernor({ skip = 30, size = 60, limit = 36, maxGap = 250 
     if (window.length < size) return false;
     const median = window.sort((a, b) => a - b)[size >> 1];
     window = [];
+    onWindow(median); // live frame time, also read on a real phone
     return median > limit;
   };
 }
