@@ -30,8 +30,8 @@ export function isCompact() {
 /** Geometry / texture budget. Desktop stays under ~60k triangles, compact (phones, tablets) under ~25k. */
 export function qualityFor(compact) {
   return compact
-    ? { low: true, capU: 40, capV: 14, gills: 56, gillSteps: 5, pores: 380, stipeU: 16, stipeV: 12, annU: 28, annV: 5, volU: 24, volV: 5, morelU: 64, morelV: 32, tuber: 10, tex: 256, shadow: 1024, ridges: 16 }
-    : { low: false, capU: 72, capV: 24, gills: 96, gillSteps: 8, pores: 1100, stipeU: 28, stipeV: 22, annU: 48, annV: 8, volU: 40, volV: 8, morelU: 96, morelV: 48, tuber: 22, tex: 512, shadow: 2048, ridges: 28 };
+    ? { low: true, capU: 40, capV: 14, gills: 80, gillSteps: 5, pores: 380, stipeU: 16, stipeV: 12, annU: 28, annV: 5, volU: 24, volV: 5, morelU: 64, morelV: 32, tuber: 10, tex: 256, shadow: 1024, ridges: 16 }
+    : { low: false, capU: 72, capV: 24, gills: 180, gillSteps: 8, pores: 1100, stipeU: 28, stipeV: 22, annU: 48, annV: 8, volU: 40, volV: 8, morelU: 96, morelV: 48, tuber: 22, tex: 512, shadow: 2048, ridges: 28 };
 }
 
 /** Free geometry, materials and textures below a node. */
