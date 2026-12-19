@@ -27,11 +27,15 @@ export function isCompact() {
   return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
 }
 
-/** Geometry / texture budget. Desktop stays under ~60k triangles, compact (phones, tablets) under ~25k. */
-export function qualityFor(compact) {
-  return compact
-    ? { low: true, capU: 40, capV: 14, gills: 80, gillSteps: 5, stipeU: 16, stipeV: 12, annU: 28, annV: 5, volU: 24, volV: 5, morelU: 88, morelV: 44, tuber: 10, tex: 256, shadow: 1024, ridges: 16 }
-    : { low: false, capU: 72, capV: 24, gills: 180, gillSteps: 8, stipeU: 28, stipeV: 22, annU: 48, annV: 8, volU: 40, volV: 8, morelU: 96, morelV: 48, tuber: 22, tex: 512, shadow: 2048, ridges: 28 };
+/**
+ * Geometry / texture budget per tier (see quality.js). Desktop stays under ~60k triangles, performance under ~25k.
+ * Only two geometry sets exist: every diagnostic detail was checked on both, so balanced reuses the desktop one.
+ */
+export function qualityFor(tier) {
+  const q = tier === 'performance'
+    ? { low: true, capU: 40, capV: 14, gills: 80, gillSteps: 5, stipeU: 16, stipeV: 12, annU: 28, annV: 5, volU: 24, volV: 5, morelU: 88, morelV: 44, tuber: 10, tex: 256, shadow: 1024, ridges: 16, pixelRatio: 2 }
+    : { low: false, capU: 72, capV: 24, gills: 180, gillSteps: 8, stipeU: 28, stipeV: 22, annU: 48, annV: 8, volU: 40, volV: 8, morelU: 96, morelV: 48, tuber: 22, tex: 512, shadow: 2048, ridges: 28, pixelRatio: 2 };
+  return tier === 'balanced' ? { ...q, shadow: 1024, pixelRatio: 1.5, tier } : { ...q, tier };
 }
 
 /** Free geometry, materials and textures below a node. */
@@ -46,14 +50,15 @@ export function disposeObject(root) {
   });
 }
 
-export function createViewer(stage, { reduced, q }) {
+export function createViewer(stage, { reduced, q, governor, onSlow }) {
   const renderer = new THREE.WebGLRenderer({ antialias: !q.low, alpha: true, powerPreference: 'high-performance' }); // throws without WebGL
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.86;
   renderer.localClippingEnabled = true; // used by the hypogeous cut-away window
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // model and key light never move: draw the shadow only when refreshShadow() asks
   renderer.domElement.className = 'morph3d__canvas';
   stage.appendChild(renderer.domElement);
 
@@ -94,9 +99,17 @@ export function createViewer(stage, { reduced, q }) {
   let dirty = true;
   let visible = true;
   let disposed = false;
-  function frame() {
+  let last = 0;
+  function frame(now) {
     raf = 0;
     if (disposed || !visible) return;
+    // automatic step-down while turntabling: pixel ratio only, never geometry, and never back up
+    if (controls.autoRotate && last && governor(now - last) && renderer.getPixelRatio() > 1) {
+      renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() - 0.5));
+      resize();
+      onSlow();
+    }
+    last = controls.autoRotate ? now : 0;
     const moved = controls.update();
     if (moved || dirty) {
       dirty = false;
@@ -112,6 +125,11 @@ export function createViewer(stage, { reduced, q }) {
     schedule();
   }
   controls.addEventListener('change', requestRender);
+  /** For anything that changes what casts or how: the model being added, selection, isolate, wireframe. */
+  function refreshShadow() {
+    renderer.shadowMap.needsUpdate = true;
+    requestRender();
+  }
 
   const io = new IntersectionObserver((entries) => {
     visible = entries[entries.length - 1].isIntersecting;
@@ -151,5 +169,5 @@ export function createViewer(stage, { reduced, q }) {
     renderer.domElement.remove();
   }
 
-  return { renderer, scene, camera, controls, key, envMs, requestRender, resize, fitLights, dispose };
+  return { renderer, scene, camera, controls, key, envMs, requestRender, refreshShadow, resize, fitLights, dispose };
 }

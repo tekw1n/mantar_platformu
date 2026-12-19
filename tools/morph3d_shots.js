@@ -12,6 +12,17 @@
   };
   // headless Firefox ignores --window-size, so force what core.isCompact() reads
   if (run.startsWith('compact')) Object.defineProperty(window, 'innerWidth', { value: 700 });
+  // tier signals: a weak desktop for "bal" runs, a strong one otherwise, so every run proves which tier it drew
+  Object.defineProperty(navigator, 'hardwareConcurrency', { value: run.startsWith('bal') ? 4 : 12 });
+  if (run.startsWith('slow')) Object.defineProperty(window, 'devicePixelRatio', { value: 2 });
+  if (run.startsWith('still')) { // reduced motion
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (mq) => (mq.includes('reduced-motion') ? { matches: true } : real(mq));
+  }
+  if (run.startsWith('nogl')) HTMLCanvasElement.prototype.getContext = ((real) => function (type, ...rest) { return /webgl/.test(type) ? null : real.call(this, type, ...rest); })(HTMLCanvasElement.prototype.getContext);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /** Extra fields for this taxon's stats file. */
+  const addStats = (more) => { stage.dataset.stats = JSON.stringify({ ...JSON.parse(stage.dataset.stats), ...more }); };
   const t0 = performance.now();
 
   stage.addEventListener('morph3d:ready', async ({ detail: { viewer, framing } }) => {
@@ -36,6 +47,40 @@
       stage.dataset.stats = JSON.stringify({ ...JSON.parse(stage.dataset.stats), picked: document.querySelector('.anatomy__btn[aria-pressed="true"]')?.dataset.part ?? null });
     }
     if (run.startsWith('wire')) document.getElementById('morph3d-wire').click(); // QA: seams and spikes
+    if (run.startsWith('still')) { // idle with reduced motion: nothing may be redrawn
+      await sleep(500);
+      let renders = 0;
+      const real = renderer.render.bind(renderer);
+      renderer.render = (...a) => { renders++; real(...a); };
+      await sleep(1000);
+      renderer.render = real;
+      addStats({ idleRenders: renders });
+    }
+    if (run.startsWith('slow')) { // 45 ms of work per frame while the turntable runs: the viewer must step down to 1
+      const before = renderer.getPixelRatio();
+      controls.autoRotate = true;
+      viewer.requestRender();
+      for (let i = 0; i < 320; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const until = performance.now() + 45;
+        while (performance.now() < until);
+      }
+      controls.autoRotate = false;
+      addStats({ ratioBefore: before, ratioAfter: renderer.getPixelRatio() });
+    }
+    if (run.startsWith('bench')) { // median cost of one frame around the orbit; readPixels forces the work to finish
+      const gl = renderer.getContext(), px = new Uint8Array(4), ms = [];
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * Math.PI * 2;
+        camera.position.set(Math.sin(a), 0.25, Math.cos(a)).normalize().multiplyScalar(dist).add(target);
+        camera.lookAt(target);
+        const t = performance.now();
+        renderer.render(scene, camera);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        ms.push(performance.now() - t);
+      }
+      addStats({ frameMs: +ms.sort((x, y) => x - y)[15].toFixed(1) });
+    }
     const out = document.createElement('canvas');
     const g = out.getContext('2d');
     for (const [angle, [az, pol, k]] of Object.entries(ANGLES)) {
@@ -58,6 +103,13 @@
   // The viewer reports failures only through data-state.
   new MutationObserver(async () => {
     if (stage.dataset.state !== 'error') return;
+    if (run.startsWith('nogl')) { // expected: visible fallback, every control disabled
+      await sleep(0);
+      const buttons = [...document.querySelectorAll('.anatomy button, .morph3d__controls button')];
+      await send(`${run}-${ids[0]}-stats`, JSON.stringify({ fallback: !document.getElementById('morph3d-fallback').hidden, buttons: buttons.length, disabled: buttons.filter((b) => b.disabled).length }));
+      await next();
+      return;
+    }
     await send(`${run}-${ids[0]}-error`, stage.dataset.error);
     await next();
   }).observe(stage, { attributes: true, attributeFilter: ['data-state'] });
