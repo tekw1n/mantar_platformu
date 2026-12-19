@@ -5,3 +5,4 @@ uploads/*
 !uploads/index.html
 .DS_Store
 *.log
+tools/shots/
