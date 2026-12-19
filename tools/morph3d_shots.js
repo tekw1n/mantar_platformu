@@ -10,6 +10,8 @@
     if (rest.length) location.search = `?ids=${rest.join(',')}&run=${run}`;
     else await send(`${run}-0-done`, '');
   };
+  // headless Firefox ignores --window-size, so force what core.isCompact() reads
+  if (run.startsWith('compact')) Object.defineProperty(window, 'innerWidth', { value: 700 });
   const t0 = performance.now();
 
   stage.addEventListener('morph3d:ready', async ({ detail: { viewer, framing } }) => {
