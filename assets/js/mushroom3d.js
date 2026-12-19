@@ -18,7 +18,7 @@ async function start() {
   stage.dataset.state = 'loading';
   const v = new URL(import.meta.url).search; // ?v=<mtime>: one cache-busting key for every submodule
   const load = (n) => import(`./mushroom3d/${n}${v}`);
-  const [core, materialsMod, morph, inter, cam, ui] = await Promise.all(['core.js', 'materials.js', 'morphology.js', 'interaction.js', 'camera.js', 'ui.js'].map(load));
+  const [core, materialsMod, morph, inter, cam, ui, noiseMod] = await Promise.all(['core.js', 'materials.js', 'morphology.js', 'interaction.js', 'camera.js', 'ui.js', 'noise.js'].map(load));
   const THREE = await import('three');
   if (mine !== token) return;
 
@@ -32,7 +32,8 @@ async function start() {
   const buildStart = performance.now();
   const rand = core.mulberry32(params.seed);
   const materials = materialsMod.createMaterials(rand, q);
-  const ctx = { rand, harmonics: core.harmonics, q, materials };
+  const noise = noiseMod.createNoise(core.mulberry32(params.seed ^ 0x5f3759df)); // own stream: textures keep theirs
+  const ctx = { rand, harmonics: core.harmonics, noise, q, materials };
 
   let built = null;
   if (params.glb) {
