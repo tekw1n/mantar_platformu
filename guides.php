@@ -21,7 +21,7 @@ if ($slug !== '') {
     require __DIR__ . '/includes/header.php';
     ?>
 <p><a href="<?= e(BASE_URL) ?>/guides.php">&larr; Bilgi arşivine dön</a></p>
-<article class="card guide">
+<article class="guide">
     <p><span class="kicker">Saha el kitabı</span><span class="badge badge--role"><?= e(GUIDE_CATEGORIES[$g['category']]) ?></span></p>
     <h1><?= e($g['title']) ?></h1>
     <p class="guide__meta"><?= e($g['username'] ?? 'Bilinmiyor') ?> · <?= e(substr((string)$g['updated_at'], 0, 10)) ?></p>
@@ -81,13 +81,12 @@ require __DIR__ . '/includes/header.php';
 <?php if (!$guides): ?>
     <div class="alert alert--info" role="status">Eşleşen rehber yok.</div>
 <?php else: ?>
-<ul class="taxon-grid guide-list">
+<ul class="doors">
     <?php foreach ($guides as $g): ?>
-        <li class="card taxon-card">
-            <p><span class="badge badge--role"><?= e(GUIDE_CATEGORIES[$g['category']]) ?></span></p>
-            <h2 class="taxon-card__title"><a href="<?= e(BASE_URL) ?>/guides.php?slug=<?= e(rawurlencode($g['slug'])) ?>"><?= e($g['title']) ?></a></h2>
-            <p class="taxon-card__sub"><?= e($g['summary'] ?? '') ?></p>
-        </li>
+        <li><a href="<?= e(BASE_URL) ?>/guides.php?slug=<?= e(rawurlencode($g['slug'])) ?>">
+            <strong><?= e($g['title']) ?></strong>
+            <span><span class="kicker"><?= e(GUIDE_CATEGORIES[$g['category']]) ?></span><?= e($g['summary'] ?? '') ?></span>
+        </a></li>
     <?php endforeach; ?>
 </ul>
 <?php endif; ?>

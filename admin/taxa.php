@@ -121,7 +121,7 @@ require __DIR__ . '/../includes/header.php';
                 <td><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></td>
                 <td><?= e($t['common_name_tr'] ?? '—') ?></td>
                 <td><?= e($t['family'] ?? '—') ?></td>
-                <td><span class="badge <?= e(EDIBILITY_BADGE[$t['edibility']]) ?>"><?= e(EDIBILITY[$t['edibility']]) ?></span></td>
+                <td><?= edibility_mark($t['edibility']) ?></td>
                 <td><?= $t['gbif_usage_key'] === null ? '—' : e((string)$t['gbif_usage_key']) ?></td>
                 <td><a href="<?= e(BASE_URL) ?>/admin/taxa.php?edit=<?= (int)$t['id'] ?>">Düzenle</a></td>
             </tr>

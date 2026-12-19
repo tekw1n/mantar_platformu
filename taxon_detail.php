@@ -101,10 +101,10 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($t['description']): ?>
-    <section class="card section" id="aciklama"><h2>Açıklama</h2><p><?= nl2br(e($t['description'])) ?></p></section>
+    <section class="monograph-section" id="aciklama"><h2>Açıklama</h2><p><?= nl2br(e($t['description'])) ?></p></section>
 <?php endif; ?>
 
-<section class="card section" id="morfoloji">
+<section class="monograph-section" id="morfoloji">
     <h2>Morfolojik özellikler</h2>
     <dl class="meta">
         <?php foreach ($features as $label => $val): if ($val === null) continue; ?>
@@ -114,7 +114,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <?php if ($morph['hasData']): ?>
-<section class="card section morph3d" id="anatomi" aria-labelledby="morph3d-h">
+<section class="monograph-section morph3d" id="anatomi" aria-labelledby="morph3d-h">
     <h2 id="morph3d-h">İnteraktif Mantar Anatomisi</h2>
     <p id="morph3d-lede" class="field__help">Temsili 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı bir modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.</p>
     <?php if ($glb !== null): // shown by the viewer only once this model has really loaded ?>
@@ -149,7 +149,7 @@ $footExtra = morph3d_scripts();
 ?>
 <?php endif; ?>
 
-<section class="card section" id="habitat">
+<section class="monograph-section" id="habitat">
     <h2>Habitat ve mevsim</h2>
     <?php if (!$habitats): ?>
         <p>Habitat bilgisi girilmemiş.</p>
@@ -175,7 +175,7 @@ $footExtra = morph3d_scripts();
 $cell  = static fn(?string $v): string => ($v === null || trim($v) === '') ? '—' : e($v);
 $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sap / Volva' => 'stipe_volva_features', 'Spor İzi' => 'spore_print_color'];
 ?>
-<section class="card section" id="benzerler" aria-labelledby="compare-h">
+<section class="monograph-section" id="benzerler" aria-labelledby="compare-h">
     <h2 id="compare-h">Benzer türlerle karşılaştırma</h2>
     <p class="field__help">Karıştırılan türleri yan yana kıyaslayın. Tek bir özellik kesin tanı için yeterli değildir.</p>
     <div class="table-wrap" role="region" aria-labelledby="compare-h" tabindex="0">
@@ -222,7 +222,7 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
 <?php endif; ?>
 
 <?php if (taxon_can_show_recipe($t)): ?>
-<section class="card section recipe" aria-labelledby="recipe-h">
+<section class="monograph-section recipe" aria-labelledby="recipe-h">
     <h2 id="recipe-h">Mutfak ve Hazırlama</h2>
     <div class="recipe__warn" role="note">
         <strong>UZMAN TEŞHİSİ GEREKLİDİR</strong>
