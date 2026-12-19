@@ -27,6 +27,7 @@ $nav = static fn(string $file, string $label): string =>
         <nav class="nav" aria-label="Ana menü">
             <?= $nav('index.php', 'Keşfet') ?>
             <?= $nav('taxa.php', 'Türler') ?>
+            <?= $nav('mevsim.php', 'Takvim') ?>
             <?= $nav('map.php', 'Harita') ?>
             <?= $nav('guides.php', 'Bilgi Arşivi') ?>
             <?= $nav('sozluk.php', 'Sözlük') ?>

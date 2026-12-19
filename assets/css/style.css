@@ -371,6 +371,38 @@ label.check { display: flex; align-items: center; gap: var(--space-2); min-heigh
 .gloss-entry dt { font: 500 var(--text-xl)/1.2 var(--font-heading); }
 .gloss-entry dd { margin: 0; max-width: var(--measure); color: var(--color-ink-soft); }
 
+/* Season calendar: ring and chips pick a season, the table shows the year */
+.season { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+@media (min-width: 64rem) { .season { grid-template-columns: 18rem minmax(0, 1fr); } }
+.season__side { text-align: center; }
+.ring { display: block; width: 100%; max-width: 18rem; height: auto; margin-inline: auto; }
+.ring path { fill: var(--color-parchment); stroke: var(--color-paper); stroke-width: 4; transition: fill var(--dur); }
+.ring a { cursor: pointer; }
+.ring a:hover path, .ring a:focus-visible path { fill: var(--color-divider); }
+.ring a[aria-current="true"] path { fill: var(--color-forest); }
+.ring a:focus-visible path { stroke: var(--color-ink); }
+.ring text { text-anchor: middle; font: 700 13px var(--font-body); fill: var(--color-ink); }
+.ring .ring__count, .ring .ring__now { font: 400 11px var(--font-mono); fill: var(--color-ink-soft); }
+.ring .ring__season { font: 500 22px var(--font-heading); }
+.ring a[aria-current="true"] text { fill: var(--color-on-forest); }
+.season__chips { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0; padding: 0; }
+.season__chips a { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--space-3); border: var(--border-width) solid var(--color-outline); border-radius: var(--radius); font-size: var(--text-sm); color: var(--color-ink); text-decoration: none; }
+.season__chips a[aria-current="true"] { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-on-forest); }
+.season__side .field__help { text-align: left; }
+.season-table th, .season-table td { padding: var(--space-2); }
+.season-table thead th { font-size: var(--text-xs); }
+.season-table td, .season-table thead th + th { text-align: center; width: 4rem; }
+.season-table tbody th { background: transparent; font-weight: 400; border-bottom: 1px solid var(--color-divider); }
+.season-table tbody th a { display: block; font-size: var(--text-base); }
+.season-table tbody th .badge { margin-left: var(--space-2); border-radius: var(--radius); }
+@media (max-width: 30rem) { .season-table tbody th .badge { margin-left: 0; } }
+.season-table__none { display: block; font-size: var(--text-xs); color: var(--color-ink-soft); }
+.season-table tr[hidden] { display: none; }
+.season-table[data-season="spring"] .s-spring, .season-table[data-season="summer"] .s-summer,
+.season-table[data-season="autumn"] .s-autumn, .season-table[data-season="winter"] .s-winter { background: var(--color-parchment); }
+.dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid var(--color-outline); }
+.dot--on { background: var(--color-forest); border-color: var(--color-forest); }
+
 /* lookalike pair */
 .pair { display: grid; gap: var(--space-4); margin-block: var(--space-6); }
 @media (min-width: 48rem) { .pair { grid-template-columns: 1fr 1fr; } }

@@ -128,6 +128,8 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
     <ul class="doors">
         <li><a href="<?= e(BASE_URL) ?>/taxa.php"><strong>Tür kataloğu</strong><span>Türleri lamelli, gözenekli ve diğer gruplarıyla incele; 3D modellerde parçaları tek tek seç.</span></a></li>
+        <li><a href="<?= e(BASE_URL) ?>/mevsim.php"><strong>Mevsim takvimi</strong><span>Hangi tür hangi mevsimde çıkıyor, halkadan seçip bak.</span></a></li>
+        <li><a href="<?= e(BASE_URL) ?>/sozluk.php"><strong>Terimler sözlüğü</strong><span>Volva, annulus, lamel: tanımları ve şemadaki yerleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/map.php"><strong>Gözlem haritası</strong><span>Mantarların nerede ve ne zaman görüldüğüne bak.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/guides.php"><strong>Bilgi arşivi</strong><span>Güvenlik, taksonomi ve yetiştiricilik rehberleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/observe.php"><strong>Gözlem ekle</strong><span>Sahada gördüğün mantarı kaydet. Her kayıt doğrulanmamış başlar.</span></a></li>
