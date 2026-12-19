@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { fixSeams } from './cap.js';
 
-export function buildBrainCap(spec, ctx) {
+/** headPos: where the head is placed; the lip is kept clear of the stalk, which is in scene space. */
+export function buildBrainCap(spec, ctx, stipe, headPos) {
   const { noise, q, materials } = ctx;
   const nu = q.morelU, nv = q.morelV, cols = nu + 1;
   const base = new THREE.Color(spec.color);
@@ -19,7 +20,14 @@ export function buildBrainCap(spec, ctx) {
       const f = noise.fbm(d.x * 2.8 + wx * 1.6, d.y * 2.8, d.z * 2.8 + wz * 1.6, 1);
       const ridge = Math.min(1, Math.abs(f) * 4.5); // 0 along the winding zero line: a furrow
       const r = (1 + 0.45 * lobe) * (1 - 0.13 * (1 - Math.sqrt(ridge))) * (1 - 0.22 * u * u * u); // margin tucks inwards
-      pos.push(d.x * 0.76 * r, d.y * 0.48 * r, d.z * 0.76 * r);
+      let x = d.x * 0.76 * r, z = d.z * 0.76 * r;
+      const y = d.y * 0.48 * r;
+      if (stipe && u > 0.7) { // the margin hangs free: never let it meet the stalk (a morel's margin is fused)
+        const a = Math.atan2(d.z, d.x), s = stipe.surfacePoint(headPos.y + y, a).p;
+        const min = Math.hypot(s.x - headPos.x, s.z - headPos.z) + 0.09, have = Math.hypot(x, z);
+        if (have < min) { x = Math.cos(a) * min; z = Math.sin(a) * min; }
+      }
+      pos.push(x, y, z);
       tmp.copy(base).multiplyScalar(0.45 + 0.6 * Math.sqrt(ridge));
       col.push(tmp.r, tmp.g, tmp.b);
     }
@@ -27,6 +35,25 @@ export function buildBrainCap(spec, ctx) {
   for (let i = 0; i < nv; i++) {
     for (let j = 0; j < nu; j++) {
       const a = i * cols + j, b = a + 1, c = a + cols, e = c + 1;
+      idx.push(a, c, b, b, c, e);
+    }
+  }
+  if (stipe) { // recessed floor from the lip up to the stalk: no empty dome below (that is the morel's hollow interior)
+    const rim = nv * cols, first = pos.length / 3;
+    tmp.copy(base).multiplyScalar(0.4);
+    for (let ring = 0; ring < 2; ring++) {
+      for (let j = 0; j <= nu; j++) {
+        const x = pos[(rim + j) * 3], y = pos[(rim + j) * 3 + 1], z = pos[(rim + j) * 3 + 2];
+        if (ring === 0) pos.push(x, y, z);
+        else {
+          const s = stipe.surfacePoint(headPos.y + y + 0.12, Math.atan2(z, x)).p;
+          pos.push(s.x - headPos.x, y + 0.12, s.z - headPos.z);
+        }
+        col.push(tmp.r, tmp.g, tmp.b);
+      }
+    }
+    for (let j = 0; j < nu; j++) {
+      const a = first + j, b = a + 1, c = a + cols, e = c + 1;
       idx.push(a, c, b, b, c, e);
     }
   }

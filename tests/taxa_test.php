@@ -118,6 +118,20 @@ check('morph: traits missing from the record are listed per part', $defs($mp('Ş
 check('morph: recorded traits are not listed as assumed', $defs($mp('Kırmızı, kubbeli, pürüzsüz, dalgalı şapka', 'Lameller beyaz, serbest.', 'Beyaz, ince, silindirik sap'))
     === ['pileus' => [], 'lamellae' => [], 'stipe' => []]);
 
+check('morph: a ring of unrecorded form is assumed, a recorded pendant ring is not', in_array('biçim', $defs($mp(null, null, 'Halkalı sap'))['annulus'], true)
+    && !in_array('biçim', $defs($mp(null, null, 'Sarkık beyaz halka'))['annulus'], true));
+check('morph: hostile input stays inside the closed vocabulary (type, shape, stalk, assumed traits)', (static function () use ($mp) {
+    foreach (['<script>alert(1)</script> beyin istiridye yastık halka volva', "'; DROP TABLE taxa;-- lamel yok yanda"] as $x) {
+        $r = $mp($x, $x, $x);
+        if (!in_array($r['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'gyromitroid', 'hypogeous'], true)
+            || !in_array($r['cap']['shape'], ['convex', 'flat', 'conical', 'funnel', 'umbonate', 'irregular', 'cushion', 'shell'], true)
+            || !in_array($r['stipe']['position'], ['central', 'lateral'], true)
+            || array_diff(array_merge(...array_column($r['parts'], 'defaults')), ['renk', 'biçim', 'kenar', 'yüzey', 'bağlanma', 'kalınlık'])) {
+            return false;
+        }
+    }
+    return true;
+})());
 $json = taxon_morph_json(['scientific_name' => '</script><b>', 'cap_features' => 'Kırmızı <b>&"\'', 'gill_pore_features' => null, 'stipe_volva_features' => null], sys_get_temp_dir());
 check('morph json: valid JSON', is_array(json_decode($json, true)) && json_decode($json, true)['capColor'] === '#B03A2E');
 check('morph json: no raw < > & or apostrophe', !preg_match("/[<>&']/", $json));

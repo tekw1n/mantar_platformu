@@ -467,7 +467,8 @@ function taxon_morph_params(array $taxon): array
             'biçim' => $form === 'cylindrical' && !preg_match('/silindir/u', $stipe),
             'kalınlık' => !preg_match('/(?<!\p{L})ince(?!\s+damar)|kalın|dolgun|fıçı|şişkin/u', $stem),
         ],
-        'annulus' => ['renk' => $noColor($annClause)],
+        // a hanging skirt is an identification trait: say so when the text only says there is a ring
+        'annulus' => ['renk' => $noColor($annClause), 'biçim' => $annForm === 'membranous' && !preg_match('/sarkık|etek/u', $annClause)],
         'volva' => ['renk' => $noColor($volClause), 'biçim' => $volForm === 'irregular'],
     ];
     $parts = [];

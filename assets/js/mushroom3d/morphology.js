@@ -50,9 +50,10 @@ export function buildMushroom(spec, ctx) {
   if (type === 'gyromitroid') {
     const headY = 0.95;
     const stipe = spec.stipe.present ? buildStipe(spec.stipe, ctx, { length: headY + 0.2, topFlare: 0.14 }) : null;
-    const head = buildBrainCap(spec.cap, ctx);
     const top = stipe ? stipe.centerAt(1) : new THREE.Vector3();
-    head.mesh.position.set(top.x, headY, top.z);
+    const headPos = new THREE.Vector3(top.x, headY, top.z);
+    const head = buildBrainCap(spec.cap, ctx, stipe, headPos);
+    head.mesh.position.copy(headPos);
     add('pileus', head.mesh);
     if (stipe) add('stipe', stipe.mesh);
     return { group, parts };
