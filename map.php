@@ -14,7 +14,7 @@ require __DIR__ . '/includes/header.php';
 <div class="page-head">
     <span class="kicker">Saha araştırma paneli</span>
     <h1>Gözlem Haritası</h1>
-    <p class="lead">Yeşil işaretçiler uzman onaylı, kehribar işaretçiler doğrulanmamış gözlemlerdir. Doğrulanmamış kayıtlara güvenmeyin.</p>
+    <p class="lead">Kim, nerede, ne gördü? Yeşil işaretçiler uzman onaylı, kehribar işaretçiler doğrulanmamış gözlemlerdir. Doğrulanmamış kayıtlara güvenmeyin.</p>
 </div>
 <section class="map-panel" aria-label="Harita paneli">
 <form class="filters" id="map-filters" aria-label="Harita filtreleri">

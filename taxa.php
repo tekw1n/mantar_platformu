@@ -14,7 +14,7 @@ $habitats = db()->query('SELECT id, ecosystem, substrate FROM habitats ORDER BY 
 $pageTitle = 'Türler';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="page-head"><span class="kicker">Katalog</span><h1>Tür kataloğu</h1></div>
+<div class="page-head"><span class="kicker">Katalog</span><h1>Tür kataloğu</h1><p class="lead">Merak ettiğin mantarı bul: adına, familyasına ya da özelliğine göre ara.</p></div>
 <form class="filters filters--taxa" method="get" role="search">
     <div class="field">
         <label for="q">Ara</label>
