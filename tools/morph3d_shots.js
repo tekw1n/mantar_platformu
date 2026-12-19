@@ -23,6 +23,7 @@
       document.querySelectorAll('.anatomy__btn')[1].click();
       document.getElementById('morph3d-isolate').click();
     }
+    if (run.startsWith('wire')) document.getElementById('morph3d-wire').click(); // QA: seams and spikes
     const out = document.createElement('canvas');
     const g = out.getContext('2d');
     for (const [angle, [az, pol, k]] of Object.entries(ANGLES)) {

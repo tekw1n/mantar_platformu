@@ -1,5 +1,5 @@
 #!/bin/sh
-# Dev only: tools/shoot.sh <run-label> [ids]. Needs the local Apache site and headless Firefox (snap).
+# Dev only: tools/shoot.sh <run-label> [ids] [window-width, 700 = compact tier]. Needs the local Apache site and headless Firefox (snap).
 set -eu
 cd "$(dirname "$0")/.."
 run=$1
@@ -9,7 +9,7 @@ mkdir -p tools/shots
 rm -f "tools/shots/$run-0-done.txt"
 /opt/lampp/bin/php -S 127.0.0.1:8765 tools/shot_server.php >/dev/null 2>&1 &
 srv=$!
-firefox --headless --no-remote --profile "$prof" --window-size=1000,700 \
+firefox --headless --no-remote --profile "$prof" --window-size="${3:-1000},700" \
   "http://localhost/mantar_platformu/tools/morph3d_shots.php?ids=$ids&run=$run" >/dev/null 2>&1 &
 ff=$!
 trap 'kill $ff $srv 2>/dev/null || true; pkill -f "$prof" || true; rm -rf "$prof"' EXIT

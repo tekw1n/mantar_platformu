@@ -29,6 +29,7 @@ async function start() {
   const { signal } = controller;
 
   const viewer = core.createViewer(stage, { reduced, q }); // throws without WebGL
+  const buildStart = performance.now();
   const rand = core.mulberry32(params.seed);
   const materials = materialsMod.createMaterials(rand, q);
   const ctx = { rand, harmonics: core.harmonics, q, materials };
@@ -42,6 +43,7 @@ async function start() {
     } catch (e) { /* fall back to the procedural anatomy */ }
   }
   if (!built) built = morph.buildMushroom(params, ctx);
+  const geomMs = Math.round(performance.now() - buildStart); // materials + geometry (+ GLB load when there is one)
   viewer.scene.add(built.group);
 
   const framing = cam.createFraming(viewer.camera, viewer.controls, built.group);
@@ -89,7 +91,7 @@ async function start() {
   onResize();
 
   stage.dataset.state = 'ready';
-  stage.dataset.stats = JSON.stringify({ ...morph.modelStats(built.group), ...framing.info() });
+  stage.dataset.stats = JSON.stringify({ ...morph.modelStats(built.group), ...framing.info(), geomMs, envMs: viewer.envMs });
   // Hook for tools/morph3d_shots.php (before/after captures).
   stage.dispatchEvent(new CustomEvent('morph3d:ready', { detail: { viewer, framing } }));
   session = {

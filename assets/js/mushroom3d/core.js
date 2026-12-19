@@ -62,12 +62,14 @@ export function createViewer(stage, { reduced, q }) {
 
   // Image-based light from a procedural studio room (no file download); key gives shadows, rim separates the silhouette,
   // under fills the underside.
+  const envStart = performance.now();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment(renderer);
   const env = pmrem.fromScene(room, 0.04);
   room.dispose();
   pmrem.dispose();
   scene.environment = env.texture;
+  const envMs = Math.round(performance.now() - envStart);
   const key = new THREE.DirectionalLight(0xfff3e0, 2.2);
   key.position.set(3, 5, 4);
   key.castShadow = true;
@@ -149,5 +151,5 @@ export function createViewer(stage, { reduced, q }) {
     renderer.domElement.remove();
   }
 
-  return { renderer, scene, camera, controls, key, requestRender, resize, fitLights, dispose };
+  return { renderer, scene, camera, controls, key, envMs, requestRender, resize, fitLights, dispose };
 }
