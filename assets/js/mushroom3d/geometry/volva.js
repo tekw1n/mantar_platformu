@@ -24,8 +24,9 @@ export function buildVolva(spec, ctx, stipe) {
   // t: 0..1 along the inner wall; it narrows from the rim down onto the stalk
   const ring = (th, u, inner, t) => {
     const H = f.H * (1 + rim(th));
-    const rO = outerR(u) * (1 + wob(th));
-    const r = inner ? (rO - 0.025) * (1 - t) + r0 * 1.02 * t : rO;
+    const rO = outerR(u) * (1 + wob(th)) * (stipe.surfaceRadius(0, th) / r0);
+    const onStalk = stipe.surfaceRadius(Math.min(1, (H * u) / stipe.length), th) * 1.02;
+    const r = inner ? (rO - 0.025) * (1 - t) + onStalk * t : rO;
     return [c.x + r * Math.cos(th), H * u, c.z + r * Math.sin(th)];
   };
   for (let b = 0; b < 2; b++) {

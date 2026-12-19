@@ -16,7 +16,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 
 /** opts: { length, topFlare }. y runs 0 (ground) .. length (inside the cap flesh). */
 export function buildStipe(spec, ctx, opts) {
-  const { rand, harmonics, q, materials } = ctx;
+  const { rand, harmonics, noise, q, materials } = ctx;
   const nu = q.stipeU, nv = q.stipeV, L = opts.length;
   const r0 = 0.12 * spec.thickness;
   const form = FORMS[spec.form] ?? FORMS.cylindrical;
@@ -31,7 +31,9 @@ export function buildStipe(spec, ctx, opts) {
     const d = bend * Math.sin(Math.PI * 0.8 * t);
     return out.set(Math.cos(ang) * d, t * L, Math.sin(ang) * d);
   };
-  const ripple = (th, t) => 1 + h(th) + 0.012 * Math.sin(th * 11 + t * 5 + ph);
+  // irregular girth, calmer under the cap so the junction stays closed
+  const knobs = (th, t) => 0.13 * noise.fbm(Math.cos(th) * 1.2 + 31, t * L * 3.2, Math.sin(th) * 1.2, 2) * (1 - 0.7 * smooth(0.75, 1, t));
+  const ripple = (th, t) => 1 + h(th) + knobs(th, t) + 0.012 * Math.sin(th * 11 + t * 5 + ph);
   const ringPoint = (t, th, rScale, out) => {
     centerAt(t, out);
     const r = radiusAt(t) * ripple(th, t) * rScale;
@@ -106,6 +108,8 @@ export function buildStipe(spec, ctx, opts) {
     length: L,
     radiusAt,
     centerAt,
+    /** Real radius in direction th (radiusAt ignores ripple); attached parts must use this or they clip. */
+    surfaceRadius: (t, th) => radiusAt(t) * ripple(th, t),
     /** Point and outward normal on the stalk surface at absolute height y. */
     surfacePoint(y, th) {
       const t = Math.min(1, Math.max(0, y / L));
