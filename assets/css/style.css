@@ -403,6 +403,22 @@ label.check { display: flex; align-items: center; gap: var(--space-2); min-heigh
 .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid var(--color-outline); }
 .dot--on { background: var(--color-forest); border-color: var(--color-forest); }
 
+/* Comparison: two specimens side by side, then the same traits row by row */
+.versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-block: var(--space-6); }
+.versus figure { margin: 0; min-width: 0; }
+.versus img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-parchment); margin-bottom: var(--space-3); }
+.versus h2 { margin-bottom: var(--space-1); overflow-wrap: anywhere; }
+.versus p { margin-bottom: var(--space-2); }
+.versus__warn { color: var(--color-danger); font-weight: 600; font-size: var(--text-sm); }
+.versus__warn a { color: var(--color-danger); }
+.versus-table { table-layout: fixed; }
+.versus-table th, .versus-table td { vertical-align: top; overflow-wrap: anywhere; }
+.versus-table thead th:first-child { width: 22%; }
+.versus-table .versus-table__group { background: var(--color-paper); font: 500 var(--text-xs)/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-spore); padding-top: var(--space-6); }
+.versus-table tr.is-diff td { background: var(--color-warning-bg); }
+.versus-table__tag { display: block; font: 500 var(--text-xs)/1.4 var(--font-mono); color: var(--color-warning); }
+@media (max-width: 30rem) { .versus { gap: var(--space-2); } .versus h2 { font-size: var(--text-lg); } .versus-table th, .versus-table td { padding: var(--space-2); font-size: var(--text-sm); } }
+
 /* lookalike pair */
 .pair { display: grid; gap: var(--space-4); margin-block: var(--space-6); }
 @media (min-width: 48rem) { .pair { grid-template-columns: 1fr 1fr; } }

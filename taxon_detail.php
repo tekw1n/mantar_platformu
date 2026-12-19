@@ -97,6 +97,7 @@ require __DIR__ . '/includes/header.php';
                 <span class="badge badge--role"><?= e(EDIBILITY[$l['edibility']]) ?></span>
             </p>
             <p><strong>Ayırt edici özellikler:</strong> <?= e($l['distinguishing_features']) ?></p>
+            <p><a href="<?= e(BASE_URL) ?>/compare.php?a=<?= (int)$t['id'] ?>&amp;b=<?= (int)$l['id'] ?>">Yan yana karşılaştır &rarr;</a></p>
         </article>
     <?php endforeach; ?>
 </section>

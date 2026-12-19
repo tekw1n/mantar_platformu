@@ -14,7 +14,7 @@ $habitats = db()->query('SELECT id, ecosystem, substrate FROM habitats ORDER BY 
 $pageTitle = 'Türler';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="page-head"><span class="kicker">Saha rehberi</span><h1>Tür kataloğu</h1><p class="lead">Türler, sporların oluştuğu yüzeye göre gruplandı. Teşhise de buradan başlanır: önce mantarın altına bak.</p></div>
+<div class="page-head"><span class="kicker">Saha rehberi</span><h1>Tür kataloğu</h1><p class="lead">Türler, sporların oluştuğu yüzeye göre gruplandı. Teşhise de buradan başlanır: önce mantarın altına bak. <a href="<?= e(BASE_URL) ?>/compare.php">İki türü karşılaştır</a>.</p></div>
 <form class="filters filters--taxa" method="get" role="search">
     <div class="field">
         <label for="q">Ara</label>
