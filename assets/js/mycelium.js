@@ -3,46 +3,104 @@
   const stage = document.querySelector('.mycelium');
   if (!stage) return;
 
-  const legs = [...stage.querySelectorAll('.mycelium__leg')];
+  const svg = stage.querySelector('.myc');
   const steps = [...stage.querySelectorAll('.mycelium__step')];
-  const rider = stage.querySelector('.mycelium__rider');
   const BEATS = [0.04, 0.92]; // leave a little scroll at each end to arrive and leave
+  // Camera [step position, x, y, size]: close on the spore, pull back over the network, dive to the knot, reveal.
+  const CAMERA = [
+    [0.4, 0, 300, 300], [1.6, 60, 250, 360], [2.7, 0, 110, 600],
+    [3.7, 165, 215, 270], [4.7, 0, 0, 600],
+  ];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+  const smoothstep = (t) => t * t * (3 - 2 * t);
+  const lerp = (a, b, t) => a + (b - a) * t;
 
-  // Without this class every path is fully drawn and every step is listed (no-JS fallback).
+  const items = [...svg.querySelectorAll('[data-from]')].map((el) => ({
+    el,
+    d: el.dataset,
+    from: Number(el.dataset.from),
+    to: Number(el.dataset.to),
+    out: el.dataset.out ? Number(el.dataset.out) : null,
+    last: null,
+  }));
+
+  // Without this class the plate is fully drawn and every step is listed (no-JS fallback).
   stage.classList.add('mycelium--live');
 
-  let last = -1;
+  const paint = (item, u) => {
+    const { el, d, from, to, out } = item;
+    const k = clamp((u - from) / (to - from));
+    const gone = out === null ? 0 : clamp((u - out) / 0.3);
+    const key = `${k.toFixed(3)}/${gone.toFixed(3)}`;
+    if (key === item.last) return;
+    item.last = key;
+
+    const e = easeOutCubic(k);
+    // A zero-length dash with round caps would still paint a dot.
+    el.style.visibility = k > 0 && gone < 1 ? 'visible' : 'hidden';
+    if ('draw' in d) {
+      el.style.strokeDasharray = '1 1';
+      el.style.strokeDashoffset = String(1 - e);
+    } else if ('grow' in d) {
+      const sx = lerp(Number(d.sx), 1, e);
+      const sy = lerp(Number(d.sy), 1, e);
+      el.setAttribute('transform', `translate(${d.ox} ${d.oy}) scale(${sx} ${sy}) translate(${-d.ox} ${-d.oy})`);
+    } else if ('fall' in d) {
+      el.setAttribute('transform', `translate(0 ${Number(d.fall) * (1 - k)})`);
+    }
+    if ('fade' in d || out !== null) el.style.opacity = String(('fade' in d ? e : 1) * (1 - gone));
+  };
+
+  const camera = (u) => {
+    // Zoom and pan are vestibular motion: reduced motion keeps the whole plate in view.
+    if (reduced.matches) {
+      svg.setAttribute('viewBox', '0 0 600 600');
+      svg.style.setProperty('--k', '1');
+      return;
+    }
+    let i = CAMERA.findIndex((c) => c[0] > u);
+    if (i === -1) i = CAMERA.length;
+    const a = CAMERA[Math.max(0, i - 1)];
+    const b = CAMERA[Math.min(CAMERA.length - 1, i)];
+    const t = a === b ? 0 : smoothstep(clamp((u - a[0]) / (b[0] - a[0])));
+    const size = lerp(a[3], b[3], t);
+    svg.setAttribute('viewBox', `${lerp(a[1], b[1], t)} ${lerp(a[2], b[2], t)} ${size} ${size}`);
+    // Labels keep their on-screen size while the camera moves.
+    svg.style.setProperty('--k', String(size / 600));
+  };
+
+  let shown = null;
+  let painted = null;
   let current = -1;
-  const frame = () => {
+  let then = 0;
+  const frame = (now) => {
     requestAnimationFrame(frame);
+    const dt = now - then;
+    then = now;
     const rect = stage.getBoundingClientRect();
     const vh = window.innerHeight;
-    if (rect.bottom < 0 || rect.top > vh) return;
-    const p = clamp(-rect.top / Math.max(1, rect.height - vh));
-    if (Math.abs(p - last) < 0.00005) return;
-    last = p;
+    const target = clamp(-rect.top / Math.max(1, rect.height - vh));
+    // Inertia between scroll ticks; off for reduced motion, and no catch-up animation on load.
+    if (shown === null || reduced.matches || rect.bottom < 0 || rect.top > vh) shown = target;
+    else shown += (target - shown) * (1 - Math.exp(-dt / 110));
+    if (Math.abs(target - shown) < 0.0002) shown = target;
+    if (shown === painted) return;
+    painted = shown;
 
-    const u = clamp((p - BEATS[0]) / (BEATS[1] - BEATS[0])) * legs.length;
-    const active = Math.min(legs.length - 1, Math.floor(u));
-    legs.forEach((path, i) => {
-      const k = easeOutCubic(clamp(u - i));
-      path.style.strokeDasharray = '1 1';
-      path.style.strokeDashoffset = String(1 - k);
-      // A zero-length dash with round caps would still paint a dot.
-      path.style.visibility = k > 0 ? 'visible' : 'hidden';
-      if (i === active) {
-        const pt = path.getPointAtLength(path.getTotalLength() * k);
-        rider.setAttribute('cx', String(pt.x));
-        rider.setAttribute('cy', String(pt.y));
-      }
-    });
+    const u = clamp((shown - BEATS[0]) / (BEATS[1] - BEATS[0])) * steps.length;
+    items.forEach((item) => paint(item, u));
+    camera(u);
 
+    const active = Math.min(steps.length - 1, Math.floor(u));
     if (active !== current) {
       current = active;
-      steps.forEach((li, i) => li.classList.toggle('is-active', i === active));
+      steps.forEach((li, i) => {
+        li.classList.toggle('is-active', i === active);
+        li.classList.toggle('is-done', i < active);
+      });
     }
   };
   requestAnimationFrame(frame);
