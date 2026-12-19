@@ -129,6 +129,7 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
     <ul class="doors">
         <li><a href="<?= e(BASE_URL) ?>/taxa.php"><strong>Tür kataloğu</strong><span>Türleri lamelli, gözenekli ve diğer gruplarıyla incele; 3D modellerde parçaları tek tek seç.</span></a></li>
+        <li><a href="<?= e(BASE_URL) ?>/teshis.php"><strong>Teşhis anahtarı</strong><span>Soruları yanıtla, aday türleri daralt. Kesin teşhis değildir.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/compare.php"><strong>Tür karşılaştırma</strong><span>Birbirine benzeyen iki türün özelliklerini yan yana gör.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/mevsim.php"><strong>Mevsim takvimi</strong><span>Hangi tür hangi mevsimde çıkıyor, halkadan seçip bak.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/sozluk.php"><strong>Terimler sözlüğü</strong><span>Volva, annulus, lamel: tanımları ve şemadaki yerleri.</span></a></li>

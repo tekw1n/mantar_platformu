@@ -419,6 +419,19 @@ label.check { display: flex; align-items: center; gap: var(--space-2); min-heigh
 .versus-table__tag { display: block; font: 500 var(--text-xs)/1.4 var(--font-mono); color: var(--color-warning); }
 @media (max-width: 30rem) { .versus { gap: var(--space-2); } .versus h2 { font-size: var(--text-lg); } .versus-table th, .versus-table td { padding: var(--space-2); font-size: var(--text-sm); } }
 
+/* Identification key: answered chips, one question, then what is left */
+.key-answers { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 var(--space-6); padding: 0; font-size: var(--text-sm); }
+.key-answers li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--tap); }
+.key-answers span { color: var(--color-ink-soft); }
+.key-answers a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.key-question { background: var(--color-surface); border: var(--border-width) solid var(--color-ink); border-radius: var(--radius); padding: var(--space-6); margin-bottom: var(--space-8); }
+.key-question p { max-width: var(--measure); color: var(--color-ink-soft); }
+.key-options { list-style: none; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin: 0; padding: 0; }
+.key-options a { display: flex; align-items: center; min-height: var(--tap); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-outline); border-radius: var(--radius); color: var(--color-ink); text-decoration: none; font-weight: 600; }
+.key-options a:hover { border-color: var(--color-forest); background: var(--color-parchment); }
+.lookalikes .lookalike > h3 { line-height: 1.4; }
+.key-count a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
 /* lookalike pair */
 .pair { display: grid; gap: var(--space-4); margin-block: var(--space-6); }
 @media (min-width: 48rem) { .pair { grid-template-columns: 1fr 1fr; } }
