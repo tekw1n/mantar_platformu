@@ -31,8 +31,8 @@ async function start() {
   const viewer = core.createViewer(stage, { reduced, q }); // throws without WebGL
   const buildStart = performance.now();
   const rand = core.mulberry32(params.seed);
-  const materials = materialsMod.createMaterials(rand, q);
   const noise = noiseMod.createNoise(core.mulberry32(params.seed ^ 0x5f3759df)); // own stream: textures keep theirs
+  const materials = materialsMod.createMaterials(rand, q, noise);
   const hymenium = core.mulberry32(params.seed ^ 0x2c1b3c6d); // own stream: blade / pore counts must not reshape ring and volva
   const ctx = { rand, hymenium, harmonics: core.harmonics, noise, q, materials };
 

@@ -30,6 +30,7 @@ export function createInteraction({ dom, camera, parts, requestRender, onHover, 
     if (!v[kind]) {
       const make = (m) => {
         const c = m.clone();
+        c.onBeforeCompile = m.onBeforeCompile; // clone() drops shader patches (wrap light)
         c.wireframe = wire;
         if (kind === 'hover' || kind === 'selected') {
           const o = kind === 'hover' ? HOVER : SELECT;

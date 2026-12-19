@@ -1,7 +1,23 @@
-// PBR materials with procedural 512x512 canvas textures (colour + bump/roughness). Everything seeded, everything disposable.
+// PBR materials with procedural 512x512 canvas textures (colour + normal/roughness). Everything seeded, everything disposable.
 import * as THREE from 'three';
+import { normalPixels } from './normal-map.js';
 
-export function createMaterials(rand, q) {
+/**
+ * Cheap stand-in for light scattering in thin flesh: direct light wraps past the terminator. No colour tint:
+ * white gills and rings are identification traits and must keep their stored colour.
+ * Not copied by material.clone(), so whoever clones has to carry onBeforeCompile over.
+ */
+const DIFFUSE = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+function wrapLight(shader) {
+  const chunk = THREE.ShaderChunk.lights_physical_pars_fragment;
+  if (!chunk.includes(DIFFUSE)) return; // other three.js version: plain lighting
+  shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', chunk.replace(DIFFUSE,
+    `float wrapNL = saturate( ( dot( geometryNormal, directLight.direction ) + 0.5 ) / 1.5 );
+\treflectedLight.directDiffuse += ( irradiance + ( wrapNL - dotNL ) * 0.6 * directLight.color ) * BRDF_Lambert( material.diffuseColor );`));
+}
+const soften = (m) => { m.onBeforeCompile = wrapLight; return m; };
+
+export function createMaterials(rand, q, noise) {
   const S = q.tex;
   const textures = [];
   const materials = [];
@@ -22,6 +38,47 @@ export function createMaterials(rand, q) {
     textures.push(t);
     return t;
   }
+  /**
+   * Macro layer: large soft patches of darker colour and uneven gloss, painted over a finished pair of maps. Sampled on
+   * a small canvas and upscaled. disc: texture v is the radius (cap), otherwise the height of a cylinder (stalk).
+   */
+  function mottle(maps, disc, strength = 1) {
+    const n = 64;
+    const c = canvas(n);
+    const g = c.getContext('2d');
+    const img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) {
+      const v = 1 - (y + 0.5) / n;
+      for (let x = 0; x < n; x++) {
+        const a = ((x + 0.5) / n) * 6.2832;
+        const r = disc ? v : 0.6;
+        const f = noise.fbm(Math.cos(a) * r * 3.1, disc ? 0.5 : v * 3.1, Math.sin(a) * r * 3.1, 3);
+        const i = (y * n + x) * 4;
+        img.data[i] = 70; img.data[i + 1] = 40; img.data[i + 2] = 20;
+        img.data[i + 3] = Math.max(0, Math.min(1, (f + 0.1) * 2.4)) * 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    [[maps.map.image, disc ? 0.28 : 0.1], [maps.bump.image, disc ? 0.2 : 0.1]].forEach(([target, alpha], layer) => {
+      const t = target.getContext('2d');
+      t.globalAlpha = layer ? alpha : alpha * strength; // gloss stays uneven, colour patches fade on pale skins
+      t.drawImage(c, 0, 0, target.width, target.height);
+      t.globalAlpha = 1;
+    });
+  }
+
+  /** Normal map from a finished height canvas. strength is in the same range as the former bumpScale. */
+  function normalMap(height, strength, opts, repeatU = 1, repeatV = 1) {
+    const size = height.width;
+    const c = canvas(size);
+    const k = (strength * 2 / 255) * (size / 512); // smaller textures have steeper steps per texel
+    const data = normalPixels(height.getContext('2d').getImageData(0, 0, size, size).data, size, k, opts);
+    c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
+    const t = texture(c, false);
+    t.repeat.set(repeatU, repeatV);
+    return t;
+  }
+
   /** Draw fn(x) at x and at the wrapped position so the u seam is invisible. */
   function wrapped(x, w, size, fn) {
     fn(x);
@@ -255,42 +312,56 @@ export function createMaterials(rand, q) {
       const shade = new THREE.Color(ground);
       if (shade.getHSL({}).l > 0.85) shade.offsetHSL(0, 0.04, -0.09);
       const maps = surfaceMaps(css(shade), decorated && surface === 'scaly' ? 'smooth' : surface);
+      mottle(maps, true, shade.getHSL({}).l > 0.75 ? 0.15 : 1); // on a white cap the patches would read as stains
       capDetail(maps, hex, pattern, veil, toast);
       const { map, bump } = maps;
       const silky = surface === 'fibrous'; // satin sheen on radially fibrous skins
-      const outer = track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: veil ? 3 : decorated || surface === 'scaly' ? 1.8 : 0.9, roughnessMap: silky ? null : bump, roughness: silky ? 0.52 : ROUGH[surface] ?? 1, metalness: silky ? 0.08 : 0, side: THREE.DoubleSide, vertexColors: true }));
-      const flesh = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color('#f3ead8'), 0.7), roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
+      const normal = normalMap(bump.image, veil ? 3 : decorated || surface === 'scaly' ? 1.8 : 0.9, { flatBottom: true });
+      const skin = { map, normalMap: normal, roughnessMap: silky ? null : bump, roughness: silky ? 0.52 : ROUGH[surface] ?? 1, metalness: silky ? 0.08 : 0, side: THREE.DoubleSide, vertexColors: true };
+      // wet skins (from the stored text only) get a thin glossy coat over the bumpy surface
+      const outer = track(surface === 'moist' ? new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.35, clearcoatRoughness: 0.28 }) : new THREE.MeshStandardMaterial(skin));
+      const flesh = soften(track(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color('#f3ead8'), 0.7), roughness: 0.85, side: THREE.DoubleSide, vertexColors: true })));
       return [outer, flesh];
     },
     stipe(hex, pattern = 'none') {
       // a pale net needs a darker ground to be readable; patterned stalks must not repeat along the height
       const ground = pattern === 'reticulate' ? css(new THREE.Color(hex).lerp(new THREE.Color('#a87a48'), 0.55)) : hex;
       const maps = surfaceMaps(ground, 'fibrous', Math.min(S, 256), pattern === 'none' ? 2 : 1);
+      mottle(maps, false);
       stipeDetail(maps, pattern);
       const { map, bump } = maps;
-      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.2, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
+      const repeatV = pattern === 'none' ? 2 : 1;
+      const normal = normalMap(bump.image, 1.2, { grain: 14, wrapV: repeatV > 1 }, 1, repeatV);
+      return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
     },
     stipeInner() {
       return track(new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1, side: THREE.DoubleSide }));
     },
     /** Vertex-coloured thin geometry (gills, ridges, morel). */
     vertexColored(rough = 0.75, flat = false) {
-      return track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide, flatShading: flat }));
+      return soften(track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide, flatShading: flat })));
     },
     pores(hex) {
       const { map, bump } = poreMaps(hex);
-      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.4, roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
+      const normal = normalMap(bump.image, 1.4, { wrapV: true }, 2, 2);
+      return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
     },
     veil(hex) {
-      return track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide, vertexColors: true }));
+      return soften(track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide, vertexColors: true })));
     },
     volva(hex) {
-      const { map, bump } = surfaceMaps(hex, 'pruinose', Math.min(S, 256));
-      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 0.8, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
+      const maps = surfaceMaps(hex, 'pruinose', Math.min(S, 256));
+      mottle(maps, false);
+      const { map, bump } = maps;
+      const normal = normalMap(bump.image, 0.8, { grain: 14 });
+      return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
     },
     peridium(hex) {
-      const { map, bump } = surfaceMaps(hex, 'warty');
-      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.2, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide }));
+      const maps = surfaceMaps(hex, 'warty');
+      mottle(maps, false);
+      const { map, bump } = maps;
+      const normal = normalMap(bump.image, 2.2, { grain: 14 });
+      return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide }));
     },
     gleba(hex) {
       return track(new THREE.MeshStandardMaterial({ map: marbleMaps(hex), roughness: 0.8, side: THREE.DoubleSide }));
