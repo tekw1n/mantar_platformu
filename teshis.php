@@ -70,7 +70,7 @@ require __DIR__ . '/includes/header.php';
                     <h3><a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$t['id'] ?>"><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span></a></h3>
                     <p class="entry__sub"><?= e($t['common_name_tr'] ?? '—') ?></p>
                     <?php if ($t['unrecorded']): ?><p class="entry__trait">Kayıtta yok, bu yüzden elenmedi: <?= e(implode(' ', array_map(static fn(string $id): string => KEY_QUESTIONS[$id][0], $t['unrecorded']))) ?></p><?php endif; ?>
-                    <?php if ($t['kept']): ?><p class="entry__trait">Kayıtlı ortam ya da mevsim uymuyor; tehlikeli olduğu için listede tutuldu.</p><?php endif; ?>
+                    <?php if ($t['kept']): ?><p class="entry__trait">Kayıt uymuyor ama tehlikeli olduğu için listede tutuldu: <?= e(implode(' ', array_map(static fn(string $id): string => KEY_QUESTIONS[$id][0], $t['kept']))) ?></p><?php endif; ?>
                 </div>
                 <div class="entry__status">
                     <?php if (in_array($t['edibility'], ['poisonous', 'deadly'], true)): /* danger is said; nothing here ever says "safe" */ ?><?= edibility_mark($t['edibility']) ?><?php endif; ?>

@@ -45,8 +45,13 @@ function key_answers(array $get, array $habitats): array
     return $answers;
 }
 
-/** Habitat and season records are samples, not limits: they never remove a poisonous or deadly taxon. */
+/**
+ * Answers that may be wrong without the finder knowing, so they never remove a poisonous or deadly taxon:
+ * habitat and season records are samples, not limits; a ring falls off and a volva stays in the soil.
+ * SAFETY: to be reviewed by a mycologist.
+ */
 const KEY_SOFT = ['ortam', 'mevsim'];
+const KEY_LOSABLE = ['halka', 'volva']; // soft only when the answer is "yok": seeing one is solid evidence
 
 /**
  * Taxa that the answers do not rule out. Each taxon carries, per question, what its record says (empty = nothing).
@@ -67,7 +72,8 @@ function key_candidates(array $taxa, array $answers): array
             if ($known === []) {
                 $t['unrecorded'][] = $id;
             } elseif (!in_array((string)$answer, $known, true)) {
-                if (!$danger || !in_array($id, KEY_SOFT, true)) {
+                $soft = in_array($id, KEY_SOFT, true) || ($answer === 'yok' && in_array($id, KEY_LOSABLE, true));
+                if (!$danger || !$soft) {
                     continue 2;
                 }
                 $t['kept'][] = $id;

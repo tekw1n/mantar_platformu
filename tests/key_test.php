@@ -31,7 +31,13 @@ check('unrecorded traits are reported', key_candidates($taxa, ['halka' => 'var',
 $deadly = [$t('D', ['ortam' => ['4'], 'mevsim' => ['autumn'], 'volva' => ['var']]) + ['edibility' => 'deadly']];
 check('habitat and season never drop a deadly taxon', count(key_candidates($deadly, ['ortam' => '3', 'mevsim' => 'spring'])) === 1
     && key_candidates($deadly, ['ortam' => '3'])[0]['kept'] === ['ortam']);
-check('morphology still narrows a deadly taxon', key_candidates($deadly, ['volva' => 'yok']) === []);
+$ringed = $t('R', ['yuzey' => ['lamel'], 'halka' => ['var'], 'volva' => ['var']]);
+foreach (['halka', 'volva'] as $id) {
+    check("$id=yok keeps a deadly taxon that records one", (key_candidates([$ringed + ['edibility' => 'deadly']], [$id => 'yok'])[0]['kept'] ?? null) === [$id]);
+    check("$id=yok still drops an edible one", key_candidates([$ringed + ['edibility' => 'edible']], [$id => 'yok']) === []);
+}
+check('seeing a ring stays hard', key_candidates([$t('N', ['halka' => ['yok']]) + ['edibility' => 'deadly']], ['halka' => 'var']) === []);
+check('spore surface stays hard for a deadly taxon', key_candidates([$ringed + ['edibility' => 'deadly']], ['yuzey' => 'gozenek']) === []);
 
 $hab = [3 => 'x', 4 => 'y'];
 check('answers: known values pass', key_answers(['yuzey' => 'lamel', 'ortam' => '4', 'mevsim' => 'winter', 'volva' => KEY_SKIP], $hab)
