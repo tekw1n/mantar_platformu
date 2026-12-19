@@ -68,7 +68,7 @@
       controls.autoRotate = false;
       addStats({ ratioBefore: before, ratioAfter: renderer.getPixelRatio() });
     }
-    if (run.startsWith('bench')) { // median cost of one frame around the orbit; readPixels forces the work to finish
+    if (run.includes('bench')) { // median cost of one frame around the orbit; readPixels forces the work to finish
       const gl = renderer.getContext(), px = new Uint8Array(4), ms = [];
       for (let i = 0; i < 30; i++) {
         const a = (i / 30) * Math.PI * 2;
