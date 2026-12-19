@@ -212,7 +212,8 @@ function taxon_slug(string $scientificName): string
 }
 
 // Only these may be published; "unknown" or non-commercial licences are never shown.
-const GLB_LICENSES = ['CC0-1.0', 'CC-BY-4.0'];
+// licence id => its deed, which the on-page credit must link to (CC BY 4.0 §3(a)(1)(C))
+const GLB_LICENSES = ['CC0-1.0' => 'https://creativecommons.org/publicdomain/zero/1.0/', 'CC-BY-4.0' => 'https://creativecommons.org/licenses/by/4.0/'];
 const GLB_MAX_BYTES = 8 * 1024 * 1024;
 
 /**
@@ -229,12 +230,12 @@ function taxon_glb_info(string $scientificName, ?string $dir = null): ?array
     $all = is_file("$dir/manifest.json") ? json_decode((string)file_get_contents("$dir/manifest.json"), true) : null;
     $m = is_array($all) && is_array($all[$slug] ?? null) ? $all[$slug] : [];
     $field = static fn(string $k): string => is_string($m[$k] ?? null) ? trim($m[$k]) : '';
-    if (!in_array($field('license'), GLB_LICENSES, true) || $field('author') === '' || $field('verified_by') === ''
+    if (!isset(GLB_LICENSES[$field('license')]) || $field('author') === '' || $field('verified_by') === ''
         || !preg_match('#^https://[^\s"\'<>]+$#', $field('source'))) {
         return null;
     }
     return ['path' => "assets/models/$slug.glb", 'author' => $field('author'), 'license' => $field('license'),
-            'source' => $field('source'), 'verified_by' => $field('verified_by')];
+            'license_url' => GLB_LICENSES[$field('license')], 'source' => $field('source'), 'verified_by' => $field('verified_by')];
 }
 
 /** Site-relative path of the model, or null (no speculative 404s). */

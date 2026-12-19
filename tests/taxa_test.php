@@ -161,6 +161,12 @@ ftruncate($f, GLB_MAX_BYTES + 1);
 fclose($f);
 clearstatcache();
 check('glb: oversize file -> null', taxon_glb_path('Amanita caesarea', $mdir) === null);
+foreach (GLB_LICENSES as $licence => $deed) {
+    $manifest(['license' => $licence] + $entry);
+    file_put_contents($glb, 'x');
+    clearstatcache();
+    check("glb: $licence links its deed", (taxon_glb_info('Amanita caesarea', $mdir)['license_url'] ?? '') === $deed && str_starts_with($deed, 'https://creativecommons.org/'));
+}
 check('glb: empty name -> null', taxon_glb_path('', $mdir) === null);
 
 // part labels of a binary glTF

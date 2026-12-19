@@ -21,6 +21,9 @@ procedural model.
 }
 ```
 
+`author` and `verified_by` are **published**: they appear on the species page and in the web-readable manifest. Tell the
+person before adding their name.
+
 Allowed licences: `CC0-1.0`, `CC-BY-4.0`. Never add a model whose licence or species has not been checked.
 
 Compress before adding (developer machine only, nothing is installed into the project):
