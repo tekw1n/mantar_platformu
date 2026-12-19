@@ -1,6 +1,7 @@
 // Organic stipe: variable radius along a gently bent centre line, seeded ripples, flare into the cap, optional hollow base.
 import * as THREE from 'three';
 import { fixSeams } from './cap.js';
+import { applyAO } from '../ao.js';
 
 const FORMS = {
   cylindrical: (t) => 1.0 + 0.1 * (1 - t),
@@ -91,6 +92,12 @@ export function buildStipe(spec, ctx, opts) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, 0, null);
+
+  // shaded under the cap and slightly at the ground contact
+  applyAO(geo, (k) => {
+    const t = geo.attributes.position.getY(k) / L;
+    return (1 - 0.45 * smooth(0.7, 1, t)) * (0.8 + 0.2 * smooth(0, 0.12, t));
+  });
 
   const mesh = new THREE.Mesh(geo, materials.stipe(spec.color, spec.pattern));
   mesh.name = 'part:stipe';

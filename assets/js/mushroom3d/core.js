@@ -1,6 +1,7 @@
 // Renderer, scene, lights, controls and the on-demand render loop. No anatomy in here.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /** Deterministic PRNG: the same taxon always produces the same mushroom. */
 export function mulberry32(seed) {
@@ -49,7 +50,7 @@ export function createViewer(stage, { reduced, q }) {
   const renderer = new THREE.WebGLRenderer({ antialias: !q.low, alpha: true, powerPreference: 'high-performance' }); // throws without WebGL
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.86;
   renderer.localClippingEnabled = true; // used by the hypogeous cut-away window
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -59,21 +60,25 @@ export function createViewer(stage, { reduced, q }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 50);
 
-  // Key / fill / rim + soft sky light
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b09a, 0.9));
-  const key = new THREE.DirectionalLight(0xfff3e0, 2.4);
+  // Image-based light from a procedural studio room (no file download); key gives shadows, rim separates the silhouette,
+  // under fills the underside.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment(renderer);
+  const env = pmrem.fromScene(room, 0.04);
+  room.dispose();
+  pmrem.dispose();
+  scene.environment = env.texture;
+  const key = new THREE.DirectionalLight(0xfff3e0, 2.2);
   key.position.set(3, 5, 4);
   key.castShadow = true;
   key.shadow.mapSize.set(q.shadow, q.shadow);
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.03;
-  const fill = new THREE.DirectionalLight(0xdfe9ff, 0.7);
-  fill.position.set(-4, 2, 2);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.0);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.6);
   rim.position.set(-1, 3, -4);
-  const under = new THREE.DirectionalLight(0xfff0dc, 0.9); // soft bounce so bottom views are not black
+  const under = new THREE.DirectionalLight(0xfff0dc, 1.0); // the room is dim from below: keep gills and pores readable
   under.position.set(0.5, -4, 1.5);
-  scene.add(key, key.target, fill, rim, under);
+  scene.add(key, key.target, rim, under);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
@@ -138,6 +143,7 @@ export function createViewer(stage, { reduced, q }) {
     io.disconnect();
     controls.dispose();
     disposeObject(scene);
+    env.dispose(); // scene.environment is not reached by the traversal
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.remove();

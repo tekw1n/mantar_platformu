@@ -28,6 +28,7 @@ $t = $st->fetch() ?: exit('no taxon');
      data-shot="<?= e((string)json_encode(['ids' => $ids, 'run' => $run])) ?>"></div>
 <div hidden>
     <div id="morph3d-info"></div>
+    <?php foreach (taxon_morph_params($t)['parts'] as $part): ?><button class="anatomy__btn" data-part="<?= e($part['id']) ?>"></button><?php endforeach; ?>
     <!-- ui.js expects the viewer controls to exist -->
     <button id="morph3d-reset"></button><button id="morph3d-wire"></button><button id="morph3d-isolate"></button><button id="morph3d-clear"></button>
 </div>

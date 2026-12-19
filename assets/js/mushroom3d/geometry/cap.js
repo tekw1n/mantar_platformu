@@ -1,5 +1,6 @@
 // Parametric pileus: outer skin + inner flesh surface + rim band, seeded asymmetry, five-plus form profiles, margin styles.
 import * as THREE from 'three';
+import { applyAO } from '../ao.js';
 
 const R = 1; // normalised cap radius (the model is schematic: no real sizes exist in the data)
 
@@ -103,6 +104,9 @@ export function buildCap(spec, ctx) {
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, 0, [0, 1, 0]);
   fixSeams(geo, nu, nv, per, [0, -1, 0]);
+
+  // underside: darkest around the stalk, open at the rim
+  applyAO(geo, (k) => (k < per ? 1 : 0.55 + 0.45 * Math.pow(Math.floor((k - per) / cols) / nv, 2)));
 
   const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion' }));
   mesh.name = 'part:pileus';

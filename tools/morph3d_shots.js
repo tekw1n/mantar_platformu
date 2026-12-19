@@ -19,6 +19,10 @@
     controls.enableDamping = false;
     const target = framing.sphere.center;
     const dist = camera.position.distanceTo(target);
+    if (run.startsWith('iso')) { // QA: second part selected and isolated (hover / ghost materials)
+      document.querySelectorAll('.anatomy__btn')[1].click();
+      document.getElementById('morph3d-isolate').click();
+    }
     const out = document.createElement('canvas');
     const g = out.getContext('2d');
     for (const [angle, [az, pol, k]] of Object.entries(ANGLES)) {

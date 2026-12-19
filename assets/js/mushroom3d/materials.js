@@ -5,7 +5,7 @@ export function createMaterials(rand, q) {
   const S = q.tex;
   const textures = [];
   const materials = [];
-  const track = (m) => { materials.push(m); return m; };
+  const track = (m) => { m.envMapIntensity = 0.32; materials.push(m); return m; }; // IBL strength for procedural skins
   const css = (c) => '#' + c.getHexString();
 
   function canvas(size) {
@@ -223,8 +223,8 @@ export function createMaterials(rand, q) {
       capDetail(maps, hex, pattern, veil, toast);
       const { map, bump } = maps;
       const silky = surface === 'fibrous'; // satin sheen on radially fibrous skins
-      const outer = track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: veil ? 3 : decorated || surface === 'scaly' ? 1.8 : 0.9, roughnessMap: silky ? null : bump, roughness: silky ? 0.52 : ROUGH[surface] ?? 1, metalness: silky ? 0.08 : 0, side: THREE.DoubleSide }));
-      const flesh = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color('#f3ead8'), 0.7), roughness: 0.85, side: THREE.DoubleSide }));
+      const outer = track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: veil ? 3 : decorated || surface === 'scaly' ? 1.8 : 0.9, roughnessMap: silky ? null : bump, roughness: silky ? 0.52 : ROUGH[surface] ?? 1, metalness: silky ? 0.08 : 0, side: THREE.DoubleSide, vertexColors: true }));
+      const flesh = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color('#f3ead8'), 0.7), roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
       return [outer, flesh];
     },
     stipe(hex, pattern = 'none') {
@@ -233,7 +233,7 @@ export function createMaterials(rand, q) {
       const maps = surfaceMaps(ground, 'fibrous', Math.min(S, 256), pattern === 'none' ? 2 : 1);
       stipeDetail(maps, pattern);
       const { map, bump } = maps;
-      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.2, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide }));
+      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.2, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
     },
     stipeInner() {
       return track(new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1, side: THREE.DoubleSide }));
@@ -243,11 +243,11 @@ export function createMaterials(rand, q) {
       return track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide, flatShading: flat }));
     },
     veil(hex) {
-      return track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide }));
+      return track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide, vertexColors: true }));
     },
     volva(hex) {
       const { map, bump } = surfaceMaps(hex, 'pruinose', Math.min(S, 256));
-      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 0.8, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide }));
+      return track(new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 0.8, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
     },
     peridium(hex) {
       const { map, bump } = surfaceMaps(hex, 'warty');
