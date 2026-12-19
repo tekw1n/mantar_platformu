@@ -211,11 +211,58 @@ function taxon_slug(string $scientificName): string
     return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($scientificName)) ?? '', '-');
 }
 
-/** Site-relative path of an optional hand-made GLB model; null unless the file really exists (no speculative 404s). */
+// Only these may be published; "unknown" or non-commercial licences are never shown.
+// licence id => its deed, which the on-page credit must link to (CC BY 4.0 §3(a)(1)(C))
+const GLB_LICENSES = ['CC0-1.0' => 'https://creativecommons.org/publicdomain/zero/1.0/', 'CC-BY-4.0' => 'https://creativecommons.org/licenses/by/4.0/'];
+const GLB_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Optional hand-made GLB model of a species: ['path', 'author', 'license', 'source', 'verified_by'], or null. A file is
+ * served only when assets/models/manifest.json names its licence, author, https source and who checked the species.
+ */
+function taxon_glb_info(string $scientificName, ?string $dir = null): ?array
+{
+    $dir  ??= __DIR__ . '/../assets/models';
+    $slug = taxon_slug($scientificName);
+    if ($slug === '' || !is_file("$dir/$slug.glb") || filesize("$dir/$slug.glb") > GLB_MAX_BYTES) {
+        return null;
+    }
+    $all = is_file("$dir/manifest.json") ? json_decode((string)file_get_contents("$dir/manifest.json"), true) : null;
+    $m = is_array($all) && is_array($all[$slug] ?? null) ? $all[$slug] : [];
+    $field = static fn(string $k): string => is_string($m[$k] ?? null) ? trim($m[$k]) : '';
+    if (!isset(GLB_LICENSES[$field('license')]) || $field('author') === '' || $field('verified_by') === ''
+        || !preg_match('#^https://[^\s"\'<>]+$#', $field('source'))) {
+        return null;
+    }
+    return ['path' => "assets/models/$slug.glb", 'author' => $field('author'), 'license' => $field('license'),
+            'license_url' => GLB_LICENSES[$field('license')], 'source' => $field('source'), 'verified_by' => $field('verified_by')];
+}
+
+/** Site-relative path of the model, or null (no speculative 404s). */
 function taxon_glb_path(string $scientificName, ?string $dir = null): ?string
 {
-    $slug = taxon_slug($scientificName);
-    return ($slug !== '' && is_file(($dir ?? __DIR__ . '/../assets/models') . "/$slug.glb")) ? "assets/models/$slug.glb" : null;
+    return taxon_glb_info($scientificName, $dir)['path'] ?? null;
+}
+
+/** Ids of the "part:<id>" nodes in a binary glTF 2.0 file; empty for anything that is not one. */
+function glb_part_ids(string $file): array
+{
+    $bin = is_file($file) && filesize($file) <= GLB_MAX_BYTES ? (string)file_get_contents($file) : '';
+    if (strlen($bin) < 20 || substr($bin, 0, 4) !== 'glTF') {
+        return [];
+    }
+    $h = unpack('Vversion/Vlength/Vjson/a4type', $bin, 4);
+    if ($h['version'] !== 2 || $h['type'] !== 'JSON' || $h['json'] > strlen($bin) - 20) {
+        return [];
+    }
+    $doc = json_decode(substr($bin, 20, $h['json']), true, 64);
+    $ids = [];
+    foreach (is_array($doc['nodes'] ?? null) ? $doc['nodes'] : [] as $node) {
+        if (is_string($node['name'] ?? null) && preg_match('/^part:([a-z_]+)(?:\.\d+)?$/', $node['name'], $m)) {
+            $ids[$m[1]] = true;
+        }
+    }
+    return array_keys($ids);
 }
 
 const MORPH_COLORS = ['kırmızı' => '#B03A2E', 'turuncu' => '#D9822B', 'sarı' => '#E0B83A', 'zeytin' => '#7A8040', 'yeşil' => '#7A8040',

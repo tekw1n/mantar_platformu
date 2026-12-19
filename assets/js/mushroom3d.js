@@ -40,11 +40,17 @@ async function start() {
   if (params.glb) {
     try {
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-      const gltf = await new GLTFLoader().loadAsync(stage.dataset.base + '/' + params.glb);
+      const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(stage.dataset.base + '/' + params.glb);
       built = { ...morph.adoptGlb(gltf.scene), glb: true };
     } catch (e) { /* fall back to the procedural anatomy */ }
   }
   if (!built) built = morph.buildMushroom(params, ctx);
+  const credit = built.glb && document.getElementById('morph3d-credit');
+  if (credit) { // the description above the stage talks about the procedural model
+    credit.hidden = false;
+    document.getElementById('morph3d-lede').hidden = true;
+  }
   const geomMs = Math.round(performance.now() - buildStart); // materials + geometry (+ GLB load when there is one)
   viewer.scene.add(built.group);
 

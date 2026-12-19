@@ -148,11 +148,14 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
     </dl>
 </section>
 
-<?php $morph = taxon_morph_params($t); ?>
+<?php $morph = taxon_morph_params($t); $glb = taxon_glb_info($t['scientific_name']); ?>
 <?php if ($morph['hasData']): ?>
 <section class="card section morph3d" aria-labelledby="morph3d-h">
     <h2 id="morph3d-h">İnteraktif Mantar Anatomisi</h2>
-    <p class="field__help">Temsili 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı bir modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.</p>
+    <p id="morph3d-lede" class="field__help">Temsili 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı bir modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.</p>
+    <?php if ($glb !== null): // shown by the viewer only once this model has really loaded ?>
+    <p id="morph3d-credit" class="field__help" hidden>Hazır 3D model: <?= e($glb['author']) ?>, <a href="<?= e($glb['license_url']) ?>" rel="license noopener noreferrer" target="_blank"><?= e($glb['license']) ?></a> (<a href="<?= e($glb['source']) ?>" rel="noopener noreferrer" target="_blank">kaynak</a>). Türü kontrol eden: <?= e($glb['verified_by']) ?>. Model kayıtlı açıklamalardan üretilmemiştir ve tek başına teşhis aracı değildir.</p>
+    <?php endif; ?>
     <p id="morph3d-fallback" class="alert alert--info" role="status" hidden>3D morfoloji görüntüleyici şu anda kullanılamıyor.</p>
     <div class="morph3d__layout">
         <div class="morph3d__main">

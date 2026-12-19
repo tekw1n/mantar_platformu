@@ -140,12 +140,63 @@ $mdir = sys_get_temp_dir() . '/mantar_models_' . getmypid();
 mkdir($mdir);
 check('glb: slug', taxon_slug('Amanita caesarea') === 'amanita-caesarea' && taxon_slug('../Evil X') === 'evil-x');
 check('glb: missing file -> null (no speculative request)', taxon_glb_path('Amanita caesarea', $mdir) === null && json_decode(taxon_morph_json(['scientific_name' => 'Amanita caesarea'], $mdir), true)['glb'] === null);
-touch("$mdir/amanita-caesarea.glb");
-check('glb: existing file -> relative path', taxon_glb_path('Amanita caesarea', $mdir) === 'assets/models/amanita-caesarea.glb'
+// licence gate: a model file is served only with a complete manifest entry
+$glb = "$mdir/amanita-caesarea.glb";
+$entry = ['license' => 'CC-BY-4.0', 'author' => 'A', 'source' => 'https://example.org/m', 'verified_by' => 'M', 'date' => '2026-01-01'];
+$manifest = static fn(array $e) => file_put_contents("$mdir/manifest.json", json_encode(['amanita-caesarea' => $e]));
+touch($glb);
+check('glb: a file without a manifest entry is not served', taxon_glb_path('Amanita caesarea', $mdir) === null);
+$manifest($entry);
+check('glb: licensed entry -> relative path', taxon_glb_path('Amanita caesarea', $mdir) === 'assets/models/amanita-caesarea.glb'
     && json_decode(taxon_morph_json(['scientific_name' => 'Amanita caesarea'], $mdir), true)['glb'] === 'assets/models/amanita-caesarea.glb');
+foreach (['license' => ['CC-BY-NC-4.0', '', 'unknown'], 'author' => ['', '  ', ['x']], 'verified_by' => [''], 'source' => ['javascript:alert(1)', 'http://example.org/m', 'https://x/"><b>', '']] as $key => $bad) {
+    foreach ($bad as $value) {
+        $manifest([$key => $value] + $entry);
+        check("glb: bad $key -> null (" . json_encode($value) . ')', taxon_glb_path('Amanita caesarea', $mdir) === null);
+    }
+}
+$manifest($entry);
+$f = fopen($glb, 'r+');
+ftruncate($f, GLB_MAX_BYTES + 1);
+fclose($f);
+clearstatcache();
+check('glb: oversize file -> null', taxon_glb_path('Amanita caesarea', $mdir) === null);
+foreach (GLB_LICENSES as $licence => $deed) {
+    $manifest(['license' => $licence] + $entry);
+    file_put_contents($glb, 'x');
+    clearstatcache();
+    check("glb: $licence links its deed", (taxon_glb_info('Amanita caesarea', $mdir)['license_url'] ?? '') === $deed && str_starts_with($deed, 'https://creativecommons.org/'));
+}
 check('glb: empty name -> null', taxon_glb_path('', $mdir) === null);
-unlink("$mdir/amanita-caesarea.glb");
+
+// part labels of a binary glTF
+$pack = static function (array $doc, int $version = 2): string {
+    $j = str_pad((string)json_encode($doc), (int)ceil(strlen((string)json_encode($doc)) / 4) * 4);
+    return 'glTF' . pack('VVV', $version, 20 + strlen($j), strlen($j)) . 'JSON' . $j;
+};
+$partsOf = static function (string $bytes) use ($glb): array {
+    file_put_contents($glb, $bytes);
+    clearstatcache();
+    return glb_part_ids($glb);
+};
+$doc = ['nodes' => [['name' => 'part:pileus'], ['name' => 'part:stipe.001'], ['name' => 'Camera'], ['name' => ['x']]]];
+check('glb parts: labelled nodes are read', $partsOf($pack($doc)) === ['pileus', 'stipe']);
+check('glb parts: wrong version, magic, truncated or not JSON -> none', $partsOf($pack($doc, 1)) === [] && $partsOf('PK' . substr($pack($doc), 2)) === []
+    && $partsOf(substr($pack($doc), 0, 40)) === [] && $partsOf('glTF' . pack('VVV', 2, 24, 4) . 'JSON{{{{') === [] && $partsOf('') === []);
+unlink($glb);
+unlink("$mdir/manifest.json");
 rmdir($mdir);
+
+// every model that ships must be licensed, unchanged since it was checked, and labelled
+$mroot = __DIR__ . '/../assets/models';
+$shipped = json_decode((string)file_get_contents("$mroot/manifest.json"), true);
+$files = array_map(static fn(string $f): string => basename($f, '.glb'), glob("$mroot/*.glb") ?: []);
+check('glb shipped: manifest and files match one to one', is_array($shipped) && array_diff($files, array_keys($shipped)) === [] && array_diff(array_keys($shipped), $files) === []);
+foreach ($files as $slug) {
+    $ids = glb_part_ids("$mroot/$slug.glb");
+    check("glb shipped: $slug is licensed, unchanged and labelled", taxon_glb_info(str_replace('-', ' ', $slug), $mroot) !== null
+        && hash_file('sha256', "$mroot/$slug.glb") === ($shipped[$slug]['sha256'] ?? null) && $ids !== [] && array_diff($ids, array_keys(MORPH_PARTS)) === []);
+}
 
 // --- culinary card gate (pure) ---
 $rt = static fn(array $o = []): array => $o + ['edibility' => 'edible', 'recipe_title' => 'Tava', 'recipe_notes' => 'Pişirin.'];

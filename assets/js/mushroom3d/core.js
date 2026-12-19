@@ -39,7 +39,7 @@ export function disposeObject(root) {
   root.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) [].concat(o.material).forEach((m) => {
-      ['map', 'bumpMap', 'roughnessMap', 'normalMap', 'emissiveMap'].forEach((k) => { if (m[k]) m[k].dispose(); });
+      Object.values(m).forEach((v) => { if (v?.isTexture) v.dispose(); }); // GLB materials carry more map slots
       m.dispose();
     });
     if (o.dispose && o.isInstancedMesh) o.dispose();
