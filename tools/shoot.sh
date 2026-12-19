@@ -1,6 +1,7 @@
 #!/bin/sh
 # Dev only: tools/shoot.sh <run-label> [ids]. A label starting with "compact" forces the phone tier.
 # Needs the local Apache site and headless Firefox (snap). JOBS=2 splits the ids over two browsers: faster, but the
+# GLB=name loads tools/shots/name.glb instead of the procedural model (single id).
 # timings in *-stats.txt are then taken under load, so measure with JOBS=1.
 set -eu
 cd "$(dirname "$0")/.."
@@ -22,7 +23,7 @@ while [ "$j" -lt "$jobs" ]; do
   prof=$(mktemp -d "$HOME/snap/firefox/common/m3dprof.XXXXXX") # fresh each run: no session restore
   profs="$profs $prof"
   firefox --headless --no-remote --profile "$prof" --window-size=1000,700 \
-    "http://localhost/mantar_platformu/tools/morph3d_shots.php?ids=$part&run=$run" >/dev/null 2>&1 &
+    "http://localhost/mantar_platformu/tools/morph3d_shots.php?ids=$part&run=$run${GLB:+&glb=$GLB}" >/dev/null 2>&1 &
   pids="$pids $!"
 done
 i=0

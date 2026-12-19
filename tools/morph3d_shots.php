@@ -15,6 +15,10 @@ $run = preg_match('/^[a-z0-9-]{1,30}$/', (string)($_GET['run'] ?? '')) ? $_GET['
 $st = db()->prepare('SELECT * FROM taxa WHERE id = ?');
 $st->execute([$ids[0] ?? 0]);
 $t = $st->fetch() ?: exit('no taxon');
+$morph = json_decode(taxon_morph_json($t), true);
+if (preg_match('/^[a-z0-9-]{1,30}$/', (string)($_GET['glb'] ?? ''))) { // QA: a throwaway model from the ignored shots folder
+    $morph['glb'] = "tools/shots/{$_GET['glb']}.glb";
+}
 ?>
 <!DOCTYPE html>
 <html lang="tr">
@@ -24,11 +28,12 @@ $t = $st->fetch() ?: exit('no taxon');
 <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/css/style.css">
 </head>
 <body>
-<div id="morph3d" class="morph3d__stage" data-base="<?= e(BASE_URL) ?>" data-morph="<?= e(taxon_morph_json($t)) ?>"
+<div id="morph3d" class="morph3d__stage" data-base="<?= e(BASE_URL) ?>" data-morph="<?= e((string)json_encode($morph)) ?>"
      data-shot="<?= e((string)json_encode(['ids' => $ids, 'run' => $run])) ?>"></div>
 <div hidden>
     <div id="morph3d-info"></div>
-    <?php foreach (taxon_morph_params($t)['parts'] as $part): ?><button class="anatomy__btn" data-part="<?= e($part['id']) ?>"></button><?php endforeach; ?>
+    <p id="morph3d-lede"></p><p id="morph3d-credit" hidden></p>
+    <?php foreach (taxon_morph_params($t)['parts'] as $part): ?><li><button class="anatomy__btn" data-part="<?= e($part['id']) ?>"></button></li><?php endforeach; ?>
     <!-- ui.js expects the viewer controls to exist -->
     <button id="morph3d-reset"></button><button id="morph3d-wire"></button><button id="morph3d-isolate"></button><button id="morph3d-clear"></button>
 </div>

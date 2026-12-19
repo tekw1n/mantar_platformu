@@ -96,6 +96,8 @@ export function adoptGlb(scene) {
   group.add(scene);
   const parts = new Map();
   scene.traverse((o) => {
+    // same image-based light strength as the procedural skins: at 1 the stored colours wash out
+    [].concat(o.material ?? []).forEach((m) => { m.envMapIntensity = 0.32; });
     // GLTFLoader sanitises node names (strips ':' and '.'); the authored name survives in userData.name
     const m = /^part:([a-z_]+)(?:\.\d+)?$/.exec(o.userData.name || o.name || '');
     if (m && PART_IDS.includes(m[1])) tag(parts, m[1], o);

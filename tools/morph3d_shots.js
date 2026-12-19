@@ -50,7 +50,8 @@
       g.drawImage(renderer.domElement, 0, 0);
       await send(`${run}-${ids[0]}-${angle}`, out.toDataURL('image/png'));
     }
-    await send(`${run}-${ids[0]}-stats`, JSON.stringify({ ...JSON.parse(stage.dataset.stats), buildMs }));
+    await send(`${run}-${ids[0]}-stats`, JSON.stringify({ ...JSON.parse(stage.dataset.stats), buildMs, credit: !document.getElementById('morph3d-credit').hidden,
+      note: !!document.querySelector('.anatomy__note') }));
     await next();
   });
 
