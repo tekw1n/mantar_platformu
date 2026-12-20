@@ -35,6 +35,16 @@ function geojson_filters(array $get): array
         $params[] = $tid;
     }
 
+    $month = $get['month'] ?? '';
+    if ($month !== '' && $month !== null) {
+        $m = filter_var($month, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]);
+        if ($m === false) {
+            return ['', [], 'Invalid month.'];
+        }
+        $where[]  = 'MONTH(o.event_date) = ?';
+        $params[] = $m;
+    }
+
     $edib = (string)($get['edibility'] ?? '');
     if ($edib !== '') {
         if (!array_key_exists($edib, EDIBILITY)) {
@@ -68,6 +78,7 @@ function geojson_feature(array $r, string $baseUrl): array
         'properties' => [
             'id'              => (int)$r['id'],
             'occurrence_id'   => $r['occurrence_id'],
+            'taxon_id'        => $r['taxon_id'] !== null ? (int)$r['taxon_id'] : null,
             'status'          => $r['verification_status'],
             'scientific_name' => $r['scientific_name'],
             'common_name_tr'  => $r['common_name_tr'],
