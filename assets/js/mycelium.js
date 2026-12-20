@@ -8,8 +8,8 @@
   const BEATS = [0.04, 0.92]; // leave a little scroll at each end to arrive and leave
   // Camera [step position, x, y, size]: close on the spore, pull back over the network, dive to the knot, reveal.
   const CAMERA = [
-    [0.4, 0, 300, 300], [1.6, 60, 250, 360], [2.7, 0, 110, 600],
-    [3.7, 165, 215, 270], [4.7, 0, 0, 600],
+    [0.4, 0, 300, 300], [1.6, 60, 250, 360], [2.7, 120, 200, 360],
+    [3.7, 0, 110, 600], [4.7, 165, 215, 270], [5.6, 0, 0, 600],
   ];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -26,6 +26,22 @@
     out: el.dataset.out ? Number(el.dataset.out) : null,
     last: null,
   }));
+
+  const track = [...stage.querySelectorAll('.mycelium__track a')];
+  const headings = [...stage.querySelectorAll('.mycelium__step h3 a')];
+
+  // A step link scrolls to where that step's drawing is almost finished.
+  stage.addEventListener('click', (ev) => {
+    const link = ev.target.closest('a[data-step]');
+    if (!link || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const p = BEATS[0] + ((Number(link.dataset.step) + 0.92) / steps.length) * (BEATS[1] - BEATS[0]);
+    window.scrollTo({
+      top: window.scrollY + rect.top + p * (rect.height - window.innerHeight),
+      behavior: reduced.matches ? 'instant' : 'smooth',
+    });
+  });
 
   // Without this class the plate is fully drawn and every step is listed (no-JS fallback).
   stage.classList.add('mycelium--live');
@@ -49,7 +65,10 @@
       const sy = lerp(Number(d.sy), 1, e);
       el.setAttribute('transform', `translate(${d.ox} ${d.oy}) scale(${sx} ${sy}) translate(${-d.ox} ${-d.oy})`);
     } else if ('fall' in d) {
-      el.setAttribute('transform', `translate(0 ${Number(d.fall) * (1 - k)})`);
+      const sway = reduced.matches ? 0 : Math.sin(k * Math.PI * 3 + Number(d.sway)) * 12 * (1 - k);
+      el.setAttribute('transform', `translate(${sway} ${Number(d.fall) * (1 - k)})`);
+    } else if ('drift' in d) {
+      el.setAttribute('transform', `translate(${Number(d.dx) * (1 - e)} ${Number(d.dy) * (1 - e)})`);
     }
     if ('fade' in d || out !== null) el.style.opacity = String(('fade' in d ? e : 1) * (1 - gone));
   };
@@ -82,6 +101,7 @@
     then = now;
     const rect = stage.getBoundingClientRect();
     const vh = window.innerHeight;
+    svg.classList.toggle('is-paused', rect.bottom < 0 || rect.top > vh);
     const target = clamp(-rect.top / Math.max(1, rect.height - vh));
     // Inertia between scroll ticks; off for reduced motion, and no catch-up animation on load.
     if (shown === null || reduced.matches || rect.bottom < 0 || rect.top > vh) shown = target;
@@ -93,6 +113,7 @@
     const u = clamp((shown - BEATS[0]) / (BEATS[1] - BEATS[0])) * steps.length;
     items.forEach((item) => paint(item, u));
     camera(u);
+    track.forEach((a, i) => a.style.setProperty('--fill', String(clamp(u - i))));
 
     const active = Math.min(steps.length - 1, Math.floor(u));
     if (active !== current) {
@@ -101,6 +122,7 @@
         li.classList.toggle('is-active', i === active);
         li.classList.toggle('is-done', i < active);
       });
+      [track, headings].forEach((links) => links.forEach((a, i) => (i === active ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'))));
     }
   };
   requestAnimationFrame(frame);

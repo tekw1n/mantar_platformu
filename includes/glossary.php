@@ -9,6 +9,7 @@ require_once __DIR__ . '/helpers.php';
  */
 const GLOSSARY = [
     'annulus'     => ['Annulus (halka)', 'annulus\p{L}*|(?<!merkezli )halka\p{L}*', 'Genç mantarda lamelleri ya da gözenekleri örten zarın sapta kalan izi. Zamanla düşebilir.', 'ring'],
+    'eslesme'     => ['Eşleşme', 'eşleşme\p{L}*', 'Uyumlu iki hifin birleşmesi. Şapkalı mantarların çoğunda meyve gövdesi ancak bundan sonra oluşur.', null],
     'evrensel'    => ['Evrensel örtü', 'evrensel\s+örtü\p{L}*', 'Genç meyve gövdesini tümüyle saran zar. Yırtılınca dipte volva, şapkada siğile benzer parçalar bırakabilir.', null],
     'gleba'       => ['Gleba', 'gleba\p{L}*', 'Toprak altı mantarlarında meyve gövdesinin içinde sporların oluştuğu doku.', null],
     'gozenek'     => ['Gözenek', 'gözene[kğ]\p{L}*', 'Şapkanın altındaki küçük borucukların ağzı. Sporlar borucukların iç yüzeyinde oluşur.', 'gills'],

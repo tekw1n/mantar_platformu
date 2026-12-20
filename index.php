@@ -35,6 +35,8 @@ if ($pairId !== false) {
     $pair = [$byId[(int)$pairId], $byId[(int)$double['id']]];
 }
 
+$seenTerms = []; // glossary: each term is linked once per page
+
 $pageTitle = 'Ana sayfa';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -58,19 +60,26 @@ require __DIR__ . '/includes/header.php';
         <header class="mycelium__head">
             <span class="chapter__num">Bölüm 1 · Yaşam döngüsü</span>
             <h2 id="mycelium-h">Yerin altından şapkaya</h2>
+            <a class="mycelium__skip" href="#anatomi">Bölümü geç &darr;</a>
         </header>
         <ol class="mycelium__steps">
-            <?php foreach (MYCELIUM_STEPS as [$title, $body, $scale]): ?>
-                <li class="mycelium__step">
-                    <h3><?= e($title) ?></h3>
-                    <p><?= e($body) ?></p>
+            <?php foreach (MYCELIUM_STEPS as $i => [$title, $body, $scale]): ?>
+                <li class="mycelium__step" id="yasam-<?= $i + 1 ?>">
+                    <h3><a href="#yasam-<?= $i + 1 ?>" data-step="<?= $i ?>"><?= e($title) ?></a></h3>
+                    <p><?= glossary_link(e($body), $seenTerms) ?></p>
                     <span class="mycelium__scale">Ölçek ≈ <?= e($scale) ?></span>
+                    <?php if ($i === count(MYCELIUM_STEPS) - 1): ?><a class="mycelium__again" href="#yasam" data-step="0">Baştan izle &uarr;</a><?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ol>
         <figure class="mycelium__plate">
             <?= mycelium_art() ?>
         </figure>
+        <nav class="mycelium__track" aria-label="Yaşam döngüsü aşamaları">
+            <?php foreach (MYCELIUM_STEPS as $i => [$title]): ?>
+                <a href="#yasam-<?= $i + 1 ?>" data-step="<?= $i ?>"><?= $i + 1 ?><span class="sr-only">. <?= e($title) ?></span></a>
+            <?php endforeach; ?>
+        </nav>
     </div>
 </section>
 
@@ -158,6 +167,7 @@ require __DIR__ . '/includes/header.php';
     </ul>
     <?php endif; ?>
 </section>
+<?= glossary_cards($seenTerms) ?>
 <?php
 $footExtra = '<script src="' . e(BASE_URL) . '/assets/js/mycelium.js?v=' . (int)@filemtime(__DIR__ . '/assets/js/mycelium.js') . '" defer></script>';
 require __DIR__ . '/includes/footer.php';
