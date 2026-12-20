@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/map.php';
 
 $taxa = db()->query('SELECT id, scientific_name, common_name_tr FROM taxa ORDER BY scientific_name')->fetchAll();
 [$headExtra, $footExtra] = leaflet_assets(true);
-$footExtra .= '<script src="' . e(BASE_URL) . '/assets/js/map.js"></script>';
+$footExtra .= '<script src="' . e(BASE_URL) . '/assets/js/map.js?v=' . (int)@filemtime(__DIR__ . '/assets/js/map.js') . '"></script>';
 
 $pageTitle = 'Gözlem Haritası';
 require __DIR__ . '/includes/header.php';
