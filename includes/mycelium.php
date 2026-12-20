@@ -50,11 +50,11 @@ function mycelium_branches(int $seed = 7): array
  * SAFETY: general basidiomycete life cycle; a mycologist should review the wording before production use.
  */
 const MYCELIUM_STEPS = [
-    ['Spor', 'Mantarın tohumu sayılabilecek tek bir hücre uygun nem ve besin bulunca çimlenir.', '10 µm'],
-    ['Hif', 'Spordan ince, iplik gibi bir hücre dizisi uzar.', '100 µm'],
-    ['Eşleşme', 'Farklı sporlardan çıkan iki uyumlu hif buluşup birleşir. Şapkalı mantarların çoğu ancak bundan sonra mantar oluşturabilir.', '100 µm'],
-    ['Miselyum ağı', 'Birleşen hifler dallanıp yayılır. Mantarın asıl gövdesi toprak ve odun içindeki bu ağdır.', '1 cm'],
-    ['Primordium', 'Koşullar uygun olduğunda ağın bir noktasında küçük bir taslak belirir.', '2 mm'],
+    ['Spor', 'Mantarın tohumu sayılabilecek tek bir hücre, yani spor, uygun nem ve besin bulunca çimlenir.', '10 µm'],
+    ['Hif', 'Spordan hif denen ince, iplik gibi bir hücre dizisi uzar.', '100 µm'],
+    ['Eşleşme', 'Farklı sporlardan çıkan iki uyumlu hif buluşup birleşir; buna eşleşme denir. Şapkalı mantarların çoğu ancak bundan sonra mantar oluşturabilir.', '100 µm'],
+    ['Miselyum ağı', 'Birleşen hifler dallanıp yayılır. Toprak ve odun içindeki bu ağa miselyum denir; mantarın asıl gövdesi odur.', '1 cm'],
+    ['Primordium', 'Koşullar uygun olduğunda ağın bir noktasında primordium denen küçük bir taslak belirir.', '2 mm'],
     ['Meyve gövdesi ve yeni sporlar', 'Taslak sap ve şapkaya dönüşür. Lamellerden dökülen sporlar toprağa iner ve döngü yeniden başlar.', '5 cm'],
 ];
 
@@ -108,14 +108,15 @@ function mycelium_art(): string
         <circle cx="300" cy="362" r="13"/>
     </g>
 
-    <g class="myc__knot" data-grow="" data-ox="300" data-oy="362" data-sx="0" data-sy="0" data-from="4.05" data-to="4.85" data-out="5.2">
+    <g class="myc__knot" data-grow="" data-ox="300" data-oy="362" data-sx="0" data-sy="0" data-from="4.05" data-to="4.85" data-out="5.02">
         <path class="myc__stipe" d="M300 365 C268 364 270 322 300 318 C330 322 332 364 300 365Z"/>
     </g>
 
-    <g data-grow="" data-ox="300" data-oy="355" data-sx="0.25" data-sy="0.12" data-from="5" data-to="5.55">
+    <g data-grow="" data-ox="300" data-oy="355" data-sx="0.25" data-sy="0.12" data-from="5.15" data-to="5.6">
         <path class="myc__stipe" d="M270 356 C262 340 282 330 283 300 C286 262 285 220 287 188 L313 188 C315 220 314 262 317 300 C318 330 338 340 330 356 C312 364 288 364 270 356Z"/>
         <path class="myc__shade" d="M305 190 C308 250 304 310 318 358 C324 358 328 357 330 356 C338 340 318 330 317 300 C314 262 315 220 313 190Z"/>
         <path class="myc__ring" data-fade="" data-from="5.5" data-to="5.65" d="M285 250 C270 264 268 270 264 274 C288 284 314 284 336 274 C332 270 330 264 315 250 C305 256 295 256 285 250Z"/>
+        <path class="myc__cap myc__cap--closed" data-fade="" data-from="5.15" data-to="5.2" data-out="5.45" d="M250 206 C244 140 270 112 300 112 C330 112 356 140 350 206 C326 220 274 220 250 206Z"/>
         <g data-grow="" data-ox="300" data-oy="190" data-sx="0.42" data-sy="1.25" data-from="5.3" data-to="5.7">
             <path class="myc__gillbed" d="M170 196 C230 172 370 172 430 196 C390 228 210 228 170 196Z"/>
             <g class="myc__gills" data-fade="" data-from="5.5" data-to="5.7">
@@ -125,7 +126,6 @@ function mycelium_art(): string
             <path class="myc__shade" d="M300 82 C364 82 426 120 430 196 C410 189 388 186 368 184 C380 140 350 100 300 82Z"/>
             <path class="myc__gloss" d="M204 152 C216 122 244 102 276 96"/>
         </g>
-        <path class="myc__cap myc__cap--closed" data-fade="" data-from="5.05" data-to="5.15" data-out="5.35" d="M250 206 C244 140 270 112 300 112 C330 112 356 140 350 206 C326 220 274 220 250 206Z"/>
     </g>
 
     <g class="myc__spores" data-fade="" data-from="5.62" data-to="5.72">
