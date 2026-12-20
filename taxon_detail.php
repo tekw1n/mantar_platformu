@@ -45,7 +45,7 @@ require __DIR__ . '/includes/header.php';
 <p><a class="back-link" href="<?= e(BASE_URL) ?>/taxa.php">&larr; Tür kataloğu</a></p>
 <header class="monograph__head">
     <div>
-        <span class="kicker">Tür monografisi · <?= e($t['family'] ?? '—') ?></span>
+        <span class="kicker">Tür monografisi · <?= e($t['family'] ?? '—') ?> · <a href="<?= e(BASE_URL) ?>/map.php?taxon_id=<?= (int)$t['id'] ?>">Haritada gör</a></span>
         <h1 class="taxon-scientific-name"><?= e($t['scientific_name']) ?></h1>
         <p class="monograph__sub lead">
             <?= e($t['common_name_tr'] ?? '—') ?>

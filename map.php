@@ -21,13 +21,13 @@ require __DIR__ . '/includes/header.php';
     <div class="field map-search">
         <label for="f-search">Tür veya yer ara</label>
         <div class="map-search__row">
-            <input type="search" id="f-search" list="map-taxa" placeholder="ör. Kuzugöbeği, Eskişehir" autocomplete="off" maxlength="100">
+            <div class="map-search__field">
+                <input type="search" id="f-search" role="combobox" aria-expanded="false" aria-controls="map-suggest" aria-autocomplete="list" placeholder="ör. Kuzugöbeği, Eskişehir" autocomplete="off" maxlength="100">
+                <ul class="map-suggest" id="map-suggest" role="listbox" aria-label="Öneriler" hidden></ul>
+            </div>
             <button class="btn btn--primary" type="submit">Ara</button>
             <button class="btn btn--ghost" type="button" id="map-locate">Konumuma git</button>
         </div>
-        <datalist id="map-taxa">
-            <?php foreach ($taxa as $t): ?><option value="<?= e($t['scientific_name']) ?>" data-id="<?= (int)$t['id'] ?>" data-common="<?= e($t['common_name_tr'] ?? '') ?>"><?= e($t['common_name_tr'] ?? '') ?></option><?php endforeach; ?>
-        </datalist>
     </div>
     <div class="field">
         <label for="f-status">Durum</label>
@@ -63,7 +63,8 @@ require __DIR__ . '/includes/header.php';
 <div class="map-layout">
 <div id="map" class="map" role="application" aria-label="Gözlem haritası"
      data-api="<?= e(BASE_URL) ?>/api/observations_geojson.php"
-     data-edibility="<?= e(json_encode(EDIBILITY, JSON_UNESCAPED_UNICODE)) ?>"></div>
+     data-edibility="<?= e(json_encode(EDIBILITY, JSON_UNESCAPED_UNICODE)) ?>"
+     data-taxa="<?= e(json_encode(array_map(static fn(array $t) => ['id' => (int)$t['id'], 'sci' => $t['scientific_name'], 'tr' => $t['common_name_tr'] ?? ''], $taxa), JSON_UNESCAPED_UNICODE)) ?>"></div>
 <aside class="map-side" id="map-side" aria-label="Tür ve yer özeti"></aside>
 </div>
 </section>
