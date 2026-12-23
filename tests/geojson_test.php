@@ -39,6 +39,28 @@ foreach ([['season' => 'all'], ['season' => 'monsoon'], ['season' => '1) OR (1=1
 check('feature: taxon_id is int or null', geojson_feature(['id' => '1', 'occurrence_id' => 'u', 'taxon_id' => '3', 'verification_status' => 'unverified', 'decimal_latitude' => '1', 'decimal_longitude' => '2', 'locality_name' => null, 'event_date' => '2026-11-01', 'scientific_name' => null, 'common_name_tr' => null, 'edibility' => null, 'photo' => null], '')['properties']['taxon_id'] === 3);
 check('sql: has limit and joins', str_contains(geojson_sql('1=1'), 'LIMIT ' . GEOJSON_LIMIT) && str_contains(geojson_sql('1=1'), "p.angle = 'cap_top'"));
 
+// Outside sources
+$kinds = static fn(array $get): array => array_column(geojson_external_queries($get), 2);
+check('external: no filter asks both sources', $kinds([]) === ['geojson_gbif_feature', 'geojson_province_feature']);
+check('external: status picks one source or none', $kinds(['status' => 'gbif']) === ['geojson_gbif_feature'] && $kinds(['status' => 'province']) === ['geojson_province_feature']
+    && $kinds(['status' => 'verified']) === [] && $kinds(['status' => 'unverified']) === []);
+check('external: an edibility filter leaves both out', $kinds(['edibility' => 'edible']) === [] && $kinds(['edibility' => 'edible', 'status' => 'gbif']) === []);
+[$g, $pr] = geojson_external_queries(['taxon_id' => '7', 'month' => '1']);
+check('external: values are bound, a month asks for its season', $g[1] === [7, 1] && $pr[1] === [7, 'winter'] && !str_contains($pr[0], 'winter'));
+check('external: season filter', str_contains(geojson_external_queries(['season' => 'winter'])[0][0], 'IN (1, 2, 12)') && geojson_external_queries(['season' => 'winter'])[1][1] === ['winter']);
+
+$ext = ['taxon_id' => '17', 'scientific_name' => 'Terfezia boudieri', 'common_name_tr' => 'Domalan', 'decimal_latitude' => '39.7667', 'decimal_longitude' => '30.5256', 'edibility' => 'edible'];
+$gf  = geojson_gbif_feature($ext + ['gbif_key' => '6871136385', 'uncertainty_m' => null, 'event_date' => '2026-10-18', 'locality_name' => 'Beykoz', 'recorded_by' => 'A', 'license' => 'CC0 1.0'])['properties'];
+check('external: GBIF record carries source, licence, observer', $gf['source_url'] === 'https://www.gbif.org/occurrence/6871136385' && $gf['license'] === 'CC0 1.0' && $gf['recorded_by'] === 'A' && $gf['uncertainty_m'] === null);
+$prow = $ext + ['id' => '11', 'reported_name' => 'Terfezia sp.', 'province' => 'Eskişehir', 'seasons' => 'spring', 'source_name' => 'S', 'source_url' => 'https://example.org/a'];
+$pf   = geojson_province_feature($prow)['properties'];
+check('external: unconfirmed species never shows as the taxon', $pf['scientific_name'] === 'Terfezia sp.' && $pf['common_name_tr'] === null && $pf['species_unconfirmed'] === true && $pf['taxon_id'] === 17);
+check('external: a named species keeps its name', geojson_province_feature(['reported_name' => null] + $prow)['properties']['scientific_name'] === 'Terfezia boudieri');
+check('external: edibility and species link never leak', $gf['edibility'] === null && $pf['edibility'] === null && $gf['taxon_url'] === null && $pf['taxon_url'] === null);
+foreach (['http://example.org/a', 'javascript:alert(1)', 'https://x/"><b>', ''] as $bad) {
+    check('external: source link rejects ' . json_encode($bad), geojson_province_feature(['source_url' => $bad] + $prow)['properties']['source_url'] === null);
+}
+
 // Features
 $row = ['id' => '5', 'occurrence_id' => 'u-1', 'taxon_id' => '3', 'verification_status' => 'verified', 'decimal_latitude' => '39.766193',
         'decimal_longitude' => '30.526714', 'locality_name' => 'Eskişehir', 'event_date' => '2026-11-01', 'scientific_name' => 'Boletus edulis',

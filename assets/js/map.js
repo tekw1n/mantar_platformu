@@ -13,11 +13,10 @@
   var list = document.getElementById('map-suggest');
   var taxa = JSON.parse(el.dataset.taxa);
   var features = [];
-  var lastTaxon = null;
+  var lastTaxon = ''; // the map opens on the whole country; a species in the address refits it
   var request = 0;
 
-  // Eskişehir
-  var map = L.map(el).setView([39.7767, 30.5206], 7);
+  var map = L.map(el).fitBounds([[36.2, 27], [41.8, 43.5]]); // Türkiye; a little inside the border, or a desktop opens one zoom step too far out
   var layers = {
     osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -38,6 +37,8 @@
   });
   var cluster = L.markerClusterGroup();
   map.addLayer(cluster);
+  // Province markers stand on the province centre, so they must not merge into a count next to real positions.
+  var provinces = L.layerGroup().addTo(map);
 
   function text(tag, cls, value) {
     var n = document.createElement(tag);
@@ -45,6 +46,13 @@
     n.textContent = value;
     return n;
   }
+
+  var STATUS = {
+    verified: { mark: '✓', label: 'Uzman onaylı' },
+    unverified: { mark: '?', label: 'Doğrulanmamış' },
+    gbif: { mark: 'G', label: 'GBIF kaydı' },
+    province: { mark: 'İl', label: 'İl düzeyinde kayıt' }
+  };
 
   // Popup is built with DOM + textContent: API strings are never parsed as HTML.
   function popup(p) {
@@ -63,15 +71,28 @@
     if (p.common_name_tr) box.appendChild(text('div', '', p.common_name_tr));
 
     var verified = p.status === 'verified';
-    box.appendChild(text('span', 'badge ' + (verified ? 'badge--verified' : 'badge--unverified'),
-      verified ? 'Uzman onaylı' : 'Doğrulanmamış'));
+    box.appendChild(text('span', 'badge ' + (verified ? 'badge--verified' : 'badge--unverified'), STATUS[p.status].label));
+    if (p.status === 'gbif') box.appendChild(text('div', '', 'Platform uzmanı onaylamadı.'));
+    if (p.status === 'province') box.appendChild(text('div', '', 'İşaret il merkezindedir, bulunduğu yer değildir.'));
+    if (p.species_unconfirmed) box.appendChild(text('div', '', 'Tür doğrulanmadı: kaynak bilimsel ad vermiyor.'));
     if (!verified) box.appendChild(text('div', 'popup__warn', 'Tür tayini uzman onayından geçmedi; yenilebilirlik için kullanmayın.'));
     if (p.edibility) {
       box.appendChild(text('div', '', 'Yenilebilirlik: ' + (edibility[p.edibility] || p.edibility)));
       if (p.edibility === 'edible') box.appendChild(text('div', 'popup__warn', 'Ölümcül benzer türler için tür sayfasına bakın.'));
     }
     if (p.locality_name) box.appendChild(text('div', '', p.locality_name));
-    box.appendChild(text('div', 'popup__id', 'occurrenceID: ' + p.occurrence_id));
+    if (p.status === 'gbif') {
+      box.appendChild(text('div', '', p.event_date.split('-').reverse().join('.') + ' · Gözlemci: ' + p.recorded_by));
+      box.appendChild(text('div', 'popup__id', (p.uncertainty_m === null ? 'Konum belirsizliği bilinmiyor' : 'Konum belirsizliği ±' + p.uncertainty_m + ' m') + ' · ' + p.license));
+    }
+    if (p.seasons) box.appendChild(text('div', '', 'Mevsim: ' + p.seasons));
+    if (p.source_name) box.appendChild(text('div', '', 'Kaynak: ' + p.source_name));
+    if (p.source_url) {
+      var source = text('a', '', p.status === 'gbif' ? 'GBIF kaydını aç' : 'Kaynağı aç');
+      source.href = p.source_url;
+      box.appendChild(source);
+    }
+    if (p.occurrence_id) box.appendChild(text('div', 'popup__id', 'occurrenceID: ' + p.occurrence_id));
     if (p.taxon_url) {
       var a = text('a', '', 'Tür sayfası');
       a.href = p.taxon_url;
@@ -81,10 +102,9 @@
   }
 
   function pin(status) {
-    var verified = status === 'verified';
     return L.divIcon({
       className: '',
-      html: '<span class="pin pin--' + status + '" aria-hidden="true">' + (verified ? '✓' : '?') + '</span>',
+      html: '<span class="pin pin--' + status + '" aria-hidden="true">' + STATUS[status].mark + '</span>',
       iconSize: [28, 28],
       iconAnchor: [14, 14],
       popupAnchor: [0, -14]
@@ -108,6 +128,7 @@
   }
 
   function row(name, items, onClick) {
+    var species = taxonSelect.value !== ''; // then the row is a place, not a species
     var li = document.createElement('li');
     var box = li.appendChild(document.createElement(onClick ? 'button' : 'div'));
     box.className = 'map-side__row';
@@ -117,7 +138,8 @@
     }
     var verified = items.filter(function (f) { return f.properties.status === 'verified'; }).length;
     box.appendChild(text('span', 'map-side__name', name));
-    box.appendChild(text('span', 'map-side__count', items.length + ' gözlem · ' + verified + ' onaylı'));
+    box.appendChild(text('span', 'map-side__count', items.length + ' kayıt · ' + verified + ' onaylı'));
+    if (items.some(function (f) { return f.properties.species_unconfirmed; })) box.appendChild(text('span', 'map-side__note', (species ? items[0].properties.scientific_name + ', t' : 'T') + 'ür doğrulanmadı'));
     return li;
   }
 
@@ -126,13 +148,17 @@
     return load();
   }
 
-  // No species filter: what is inside the visible area. Species filter: where that species was seen.
+  function fitAll(list, maxZoom) {
+    map.fitBounds(L.latLngBounds(list.map(latLng)), { maxZoom: maxZoom, padding: [30, 30] });
+  }
+
+  // No species filter: what is inside the visible area. Species filter: where that species is recorded.
   function renderSide() {
     var species = taxonSelect.value !== '';
     var list = document.createElement('ul');
     list.className = 'map-side__list';
     side.textContent = '';
-    side.appendChild(text('h2', 'map-side__title', species ? 'Bu türün görüldüğü yerler' : 'Bu alandaki türler'));
+    side.appendChild(text('h2', 'map-side__title', species ? 'Bu türün kayıtlı olduğu yerler' : 'Bu alandaki türler'));
 
     if (species) {
       var all = text('button', 'btn btn--ghost btn--sm', 'Tüm türler');
@@ -140,7 +166,7 @@
       all.addEventListener('click', function () { showTaxon(''); });
       side.appendChild(all);
       // shortcut: groups by free-text locality_name, not province; store the province on save if that gets noisy.
-      groupBy(features, function (p) { return p.locality_name || 'Yer adı girilmemiş'; }).slice(0, 10).forEach(function (g) {
+      groupBy(features, function (p) { return p.locality_name || 'Yer adı girilmemiş'; }).forEach(function (g) {
         list.appendChild(row(g[0], g[1], function () { map.fitBounds(L.latLngBounds(g[1].map(latLng)), { maxZoom: 13 }); }));
       });
     } else {
@@ -152,17 +178,17 @@
       });
     }
 
-    if (!list.children.length) side.appendChild(text('p', 'map-side__note', species ? 'Bu tür için gözlem yok.' : 'Bu alanda gözlem yok.'));
+    if (!list.children.length) side.appendChild(text('p', 'map-side__note', species ? 'Bu tür için kayıt yok.' : 'Bu alanda kayıt yok.'));
     // Filters do not refit the map, so offer a way to matches that are off screen.
     if (!species && !list.children.length && features.length) {
-      side.appendChild(text('p', 'map-side__note', features.length + ' gözlem görünür alanın dışında.'));
+      side.appendChild(text('p', 'map-side__note', features.length + ' kayıt görünür alanın dışında.'));
       var fit = text('button', 'btn btn--ghost btn--sm', 'Hepsini göster');
       fit.type = 'button';
-      fit.addEventListener('click', function () { map.fitBounds(cluster.getBounds(), { maxZoom: 12, padding: [30, 30] }); });
+      fit.addEventListener('click', function () { fitAll(features, 12); });
       side.appendChild(fit);
     }
     side.appendChild(list);
-    side.appendChild(text('p', 'map-side__note', 'Sayılara doğrulanmamış tayinler de dahildir.'));
+    side.appendChild(text('p', 'map-side__note', 'Sayılara doğrulanmamış tayinler, GBIF ve il kayıtları da dahildir.'));
   }
 
   function filterQuery() {
@@ -211,17 +237,19 @@
         if (current !== request) return; // a newer filter change won
         features = fc.features;
         cluster.clearLayers();
+        provinces.clearLayers();
         features.forEach(function (f) {
-          cluster.addLayer(L.marker(latLng(f), { icon: pin(f.properties.status), alt: f.properties.scientific_name || 'Gözlem' })
+          var target = f.properties.status === 'province' ? provinces : cluster;
+          target.addLayer(L.marker(latLng(f), { icon: pin(f.properties.status), title: (f.properties.scientific_name || 'Tür belirtilmemiş') + ', ' + STATUS[f.properties.status].label })
             .bindPopup(function () { return popup(f.properties); }));
         });
-        status.textContent = features.length + ' gözlem gösteriliyor.';
+        status.textContent = features.length + ' kayıt gösteriliyor.';
         // Refit only when the species changes, so month/status filters keep the searched area.
-        if (features.length && taxon !== lastTaxon) map.fitBounds(cluster.getBounds(), { maxZoom: 12, padding: [30, 30] });
+        if (features.length && taxon !== lastTaxon) fitAll(features, 12);
         lastTaxon = taxon;
         renderSide();
       })
-      .catch(function () { if (current === request) status.textContent = 'Gözlemler yüklenemedi.'; });
+      .catch(function () { if (current === request) status.textContent = 'Kayıtlar yüklenemedi.'; });
   }
 
   // Dotless ı is folded to i so scientific names with a capital I still match.
@@ -394,7 +422,7 @@
   document.getElementById('map-locate').addEventListener('click', function () {
     map.locate({ setView: true, maxZoom: 12 }); // position stays in the browser
   });
-  map.on('locationfound', function () { status.textContent = features.length + ' gözlem gösteriliyor.'; });
+  map.on('locationfound', function () { status.textContent = features.length + ' kayıt gösteriliyor.'; });
   map.on('locationerror', function () { status.textContent = 'Konum alınamadı.'; });
   map.on('moveend', function () {
     writeUrl();

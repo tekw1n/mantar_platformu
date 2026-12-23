@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
 <div class="page-head">
     <span class="kicker">Saha araştırma paneli</span>
     <h1>Harita ve mevsim</h1>
-    <p class="lead">Kim, nerede, ne gördü? Yeşil işaretçiler uzman onaylı, kehribar işaretçiler doğrulanmamış gözlemlerdir. Doğrulanmamış kayıtlara güvenmeyin. <a href="#takvim">Mevsim takvimi haritanın altında.</a></p>
+    <p class="lead">Kim, nerede, ne gördü? Yalnızca yeşil işaretçilerin türünü platform uzmanı doğruladı; diğer kayıtlara dayanarak mantar tüketmeyin. <a href="#takvim">Mevsim takvimi haritanın altında.</a></p>
 </div>
 <section class="map-panel" aria-label="Harita paneli">
 <form class="filters" id="map-filters" aria-label="Harita filtreleri">
@@ -45,11 +45,13 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
     <div class="field">
-        <label for="f-status">Durum</label>
+        <label for="f-status">Kayıt türü</label>
         <select id="f-status" name="status">
             <option value="">Tümü</option>
-            <option value="verified">Doğrulanmış</option>
+            <option value="verified">Uzman onaylı</option>
             <option value="unverified">Doğrulanmamış</option>
+            <option value="gbif">GBIF kaydı</option>
+            <option value="province">İl düzeyinde kayıt</option>
         </select>
     </div>
     <div class="field">
@@ -87,11 +89,17 @@ require __DIR__ . '/includes/header.php';
      data-taxa="<?= e(json_encode(array_map(static fn(array $t) => ['id' => (int)$t['id'], 'sci' => $t['scientific_name'], 'tr' => $t['common_name_tr'] ?? ''], $taxa), JSON_UNESCAPED_UNICODE)) ?>"></div>
 <aside class="map-side" id="map-side" aria-label="Tür ve yer özeti"></aside>
 </div>
+<ul class="map-legend" aria-label="İşaretlerin anlamı">
+    <li><span class="pin pin--verified" aria-hidden="true">✓</span> Uzman onaylı gözlem</li>
+    <li><span class="pin pin--unverified" aria-hidden="true">?</span> Doğrulanmamış gözlem</li>
+    <li><span class="pin pin--gbif" aria-hidden="true">G</span> <span><a href="https://www.gbif.org/">GBIF.org</a> kaydı; gözlemci ve lisans işaretin penceresinde</span></li>
+    <li><span class="pin pin--province" aria-hidden="true">İl</span> Türün o ilde bulunduğunu yazan kaynak; işaret il merkezinde</li>
+</ul>
 </section>
 
 <section class="chapter" id="takvim" aria-labelledby="calendar-h">
 <h2 id="calendar-h">Mevsim takvimi</h2>
-<p class="field__help">Mevsim seçimi iki yeri birden süzer: haritada <strong>görüldüğü tarihe</strong>, bu tabloda <strong>türün kayıtlı mevsimine</strong> bakılır. İkisi bu yüzden farklı türler gösterebilir.</p>
+<p class="field__help">Mevsim seçimi iki yeri birden süzer: haritada <strong>görüldüğü tarihe</strong> (il kayıtlarında kaynağın yazdığı mevsime), bu tabloda <strong>türün kayıtlı mevsimine</strong> bakılır. İkisi bu yüzden farklı türler gösterebilir.</p>
 <div class="season">
     <div class="season__side">
         <?= season_ring($counts, $selected, $current, $url) ?>

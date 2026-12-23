@@ -21,4 +21,10 @@ if ($error !== null) {
 
 $st = db()->prepare(geojson_sql($where));
 $st->execute($params);
-echo json_encode(geojson_collection($st->fetchAll(), BASE_URL), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$fc = geojson_collection($st->fetchAll(), BASE_URL);
+foreach (geojson_external_queries($_GET) as [$sql, $params, $feature]) {
+    $st = db()->prepare($sql);
+    $st->execute($params);
+    $fc['features'] = array_merge($fc['features'], array_map($feature, $st->fetchAll()));
+}
+echo json_encode($fc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

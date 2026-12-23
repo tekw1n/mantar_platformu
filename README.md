@@ -20,8 +20,31 @@ Mushroom observation and identification platform (pure PHP 8, MariaDB/MySQL, Lea
 4. **Upload (FileZilla):** send the whole project folder to the web root of the account (`/webler/821620241072`). Skip `.git/`, `tests/` and `uploads/*` contents.
 5. **Permissions (suEXEC):** directories `755`, files `644`. `uploads/` must be writable and keep its `.htaccess` (it only denies script execution; do not add `Options` or `RemoveHandler` lines, they cause HTTP 500 on this server).
 6. **Accounts:** register through the site, then promote the first admin in phpMyAdmin: `UPDATE users SET role = 'admin' WHERE username = '<name>';`
-7. **Smoke test:** home page, `taxa.php`, `map.php`, register, add an observation with photos.
+7. **Smoke test:** home page, `taxa.php`, `map.php`, `tarifler.php`, register, add an observation with photos.
+
+## Update a running site
+
+Import the SQL files first, then upload the PHP files: the new pages read the new columns and tables. Every file in `database/migrations/` can be imported twice without harm. For the December 2026 update, in this order:
+
+1. `20261223_add_taxa_recipe_image_fields.sql`: dish photo columns and their values.
+2. `20261223_external_record_tables.sql`: tables for GBIF and province records.
+3. `20261223_gbif_occurrences.sql`: GBIF records in Türkiye. It replaces all rows of its table.
+4. `20261223_province_records.sql`: provinces with a published source.
+
+Then upload the changed files, including `assets/img/recipes/`. `mevsim.php` stays on the server: it redirects old links to the map.
+
+A new installation needs files 3 and 4 as well; `schema.sql` creates the tables empty.
+
+## GBIF records
+
+Refresh them on a computer with internet access, then import the file in phpMyAdmin:
+
+```
+/opt/lampp/bin/php scripts/import_gbif.php database/migrations/<date>_gbif_occurrences.sql
+```
+
+The script writes nothing if any species fails. Most records are CC BY-NC 4.0: the map shows the observer and the licence of each one, and commercial use is not allowed.
 
 ## Safety rules
 
-Observations start `unverified`; only `mycologist`/`admin` can verify. Edibility is never auto-labelled.
+Observations start `unverified`; only `mycologist`/`admin` can verify. Edibility is never auto-labelled. GBIF and province records come from outside: they are never shown as expert-verified and carry no edibility.
