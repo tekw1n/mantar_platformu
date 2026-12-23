@@ -77,31 +77,7 @@ require __DIR__ . '/includes/header.php';
     </ul>
 </nav>
 
-<?php if ($showLookalikes): ?>
-<section aria-labelledby="lookalike-h" class="lookalikes" id="uyari">
-    <h2 id="lookalike-h">Tehlikeli benzer türler</h2>
-    <?php if (!$lookalikes): ?>
-        <div class="lookalike" role="alert">
-            <h3>Kayıtlı benzer tür yok</h3>
-            <p>Bu tür için kayıtlı benzer tür yok. Bu, karışabilecek zehirli tür olmadığı anlamına gelmez; kesin tanı için bir uzmana danışın.</p>
-        </div>
-    <?php endif; ?>
-    <?php foreach ($lookalikes as $l): ?>
-        <article class="lookalike" role="<?= $l['risk_level'] === 'deadly' ? 'alert' : 'note' ?>">
-            <h3>
-                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><span class="taxon-scientific-name"><?= e($l['scientific_name']) ?></span></a>
-                <?php if ($l['common_name_tr']): ?>(<?= e($l['common_name_tr']) ?>)<?php endif; ?>
-            </h3>
-            <p>
-                <span class="badge badge--danger">Risk: <?= e(RISK_LEVELS[$l['risk_level']]) ?></span>
-                <span class="badge badge--role"><?= e(EDIBILITY[$l['edibility']]) ?></span>
-            </p>
-            <p><strong>Ayırt edici özellikler:</strong> <?= e($l['distinguishing_features']) ?></p>
-            <p><a href="<?= e(BASE_URL) ?>/compare.php?a=<?= (int)$t['id'] ?>&amp;b=<?= (int)$l['id'] ?>">Yan yana karşılaştır &rarr;</a></p>
-        </article>
-    <?php endforeach; ?>
-</section>
-<?php endif; ?>
+<?= lookalikes_section($t, $lookalikes) ?>
 
 <?php if ($t['description']): ?>
     <section class="monograph-section" id="aciklama"><h2>Açıklama</h2><p><?= glossary_link(nl2br(e($t['description'])), $seenTerms) ?></p></section>
@@ -227,14 +203,9 @@ $rows  = ['Şapka' => 'cap_features', 'Lamel / Por' => 'gill_pore_features', 'Sa
 <?php endif; ?>
 
 <?php if (taxon_can_show_recipe($t)): ?>
-<section class="monograph-section recipe" aria-labelledby="recipe-h">
-    <h2 id="recipe-h">Mutfak ve Hazırlama</h2>
-    <div class="recipe__warn" role="note">
-        <strong>UZMAN TEŞHİSİ GEREKLİDİR</strong>
-        <p>Yabani mantarları yalnızca görseline veya bu sayfadaki bilgilere dayanarak tüketmeyin. Tüketmeden önce türü bir uzman mikologa doğrulatın; yenilebilir türlerin ölümcül zehirli benzerleri vardır. Bu tarif, türün doğru tanımlandığını varsayar.</p>
-    </div>
-    <h3><?= e($t['recipe_title']) ?></h3>
-    <p class="recipe__body"><?= nl2br(e($t['recipe_notes'])) ?></p>
+<section class="monograph-section recipe" id="tarif" aria-labelledby="recipe-h">
+    <h2 id="recipe-h">Mutfak</h2>
+    <p><a href="<?= e(BASE_URL) ?>/tarifler.php?id=<?= (int)$t['id'] ?>">Tarifi gör: <?= e($t['recipe_title']) ?> &rarr;</a></p>
 </section>
 <?php endif; ?>
 <?= glossary_cards($seenTerms) ?>

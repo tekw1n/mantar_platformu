@@ -234,6 +234,19 @@ check('recipe: migration is idempotent-by-design (INFORMATION_SCHEMA + PREPARE)'
     return substr_count($sql, 'INFORMATION_SCHEMA.COLUMNS') === 2 && substr_count($sql, 'PREPARE stmt FROM') === 2;
 })());
 
+check('recipe photo: own file passes', recipe_image_path('assets/img/recipes/boletus-edulis.jpg') === 'assets/img/recipes/boletus-edulis.jpg');
+foreach ([null, '', '../../etc/passwd', 'https://evil.example/x.jpg', 'assets/img/recipes/../x.jpg', 'assets/img/taxa/boletus-edulis.jpg', 'assets/img/recipes/a.php', "assets/img/recipes/a.jpg\n"] as $bad) {
+    check('recipe photo: ' . json_encode($bad) . ' -> none', recipe_image_path($bad) === null);
+}
+
+// --- look-alike section (pure): shared by the species and recipe pages ---
+$lrow = ['id' => 9, 'scientific_name' => '<b>Evil</b>', 'common_name_tr' => '"x"', 'edibility' => 'deadly', 'risk_level' => 'deadly', 'distinguishing_features' => '<script>1</script>'];
+check('look-alikes: an edible species without records still warns', str_contains(lookalikes_section(['id' => 1, 'edibility' => 'edible'], []), 'Kayıtlı benzer tür yok'));
+check('look-alikes: a poisonous species without records needs no section', lookalikes_section(['id' => 1, 'edibility' => 'deadly'], []) === '');
+$lhtml = lookalikes_section(['id' => 1, 'edibility' => 'edible'], [$lrow]);
+check('look-alikes: deadly risk is an alert and links the comparison', str_contains($lhtml, 'role="alert"') && str_contains($lhtml, 'compare.php?a=1&amp;b=9') && !str_contains($lhtml, 'Kayıtlı benzer tür yok'));
+check('look-alikes: record text is escaped', !str_contains($lhtml, '<script') && !str_contains($lhtml, '<b>'));
+
 // --- structured anatomy (pure) ---
 $an = static fn(?string $cap = null, ?string $gill = null, ?string $stipe = null, string $name = 'Test species'): array => taxon_morph_params(
     ['scientific_name' => $name, 'cap_features' => $cap, 'gill_pore_features' => $gill, 'stipe_volva_features' => $stipe]);
@@ -440,6 +453,10 @@ if ($pdo !== null) {
     check('db: stored recipes are plain text (no HTML tags) and pass the gate', array_reduce($withRecipe, static fn($c, $r) => $c && $r['recipe_notes'] === strip_tags($r['recipe_notes'])
         && $r['recipe_title'] === strip_tags($r['recipe_title']) && taxon_can_show_recipe($r), true));
     check('db: no deadly/poisonous taxon carries recipe data', (int)$pdo->query("SELECT COUNT(*) FROM taxa WHERE edibility <> 'edible' AND (recipe_title IS NOT NULL OR recipe_notes IS NOT NULL)")->fetchColumn() === 0);
+    $photos = $pdo->query('SELECT scientific_name, edibility, recipe_image_path, recipe_image_credit FROM taxa WHERE recipe_image_path IS NOT NULL')->fetchAll();
+    check('db: every recipe photo is trusted, exists, is credited and belongs to an edible taxon', array_reduce($photos, static fn($c, $r) => $c && $r['edibility'] === 'edible'
+        && recipe_image_path($r['recipe_image_path']) === 'assets/img/recipes/' . taxon_slug($r['scientific_name']) . '.jpg' && is_file(__DIR__ . '/../' . $r['recipe_image_path'])
+        && str_ends_with((string)$r['recipe_image_credit'], ' — Wikimedia Commons'), true));
     check('db: raw-eating warning present for Morchella and Armillaria', (static function () use ($pdo) {
         $st = $pdo->query("SELECT recipe_notes FROM taxa WHERE scientific_name IN ('Morchella esculenta', 'Armillaria mellea')")->fetchAll(PDO::FETCH_COLUMN);
         return count($st) === 2 && array_reduce($st, static fn($c, $n) => $c && mb_stripos($n, 'çiğ') !== false && mb_stripos($n, 'pişir') !== false, true);

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Fetch one open-licence photo per taxon from Wikimedia Commons into assets/img/taxa/<slug>.jpg.
 //   /opt/lampp/bin/php scripts/download_taxa_images.php [--force]
+//   /opt/lampp/bin/php scripts/download_taxa_images.php --recipes   (hand-picked dish photos into assets/img/recipes/)
 // Re-running skips taxa whose image_path points at a valid file. Local DB only (config/config.php).
 
 if (PHP_SAPI !== 'cli') {
@@ -9,15 +10,28 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/commons.php';
+require_once __DIR__ . '/../includes/taxa.php';
 
 const UA = 'MycologyFieldAtlas/1.0 (https://github.com/tekw1n/mantar_platformu)';
+const RECIPE_UA = 'MushroomDishPhotoFetcher/1.0';
+// Terfezia boudieri has no open-licence dish photo on Commons, so its recipe stays without one.
+const RECIPE_FILES = [
+    'Amanita caesarea' => 'File:Fried eggs mushrooms.jpg',
+    'Boletus edulis' => 'File:Linguine with porcini mushrooms - Flickr - McPig.jpg',
+    'Cantharellus cibarius' => 'File:Omelette aux girolles 0001.jpg',
+    'Agaricus campestris' => 'File:Champiñones al ajillo (Madrid).jpg',
+    'Lactarius deliciosus' => 'File:Lactarius deliciosus cooked.JPG',
+    'Pleurotus ostreatus' => 'File:Neutaribokkeum (stir-fried oyster mushrooms).jpg',
+    'Morchella esculenta' => 'File:Entrecôte à la crème et aux morilles (Le Café Français) février 2023.jpg',
+    'Armillaria mellea' => 'File:Famiole cottura.jpg',
+];
 const MAX_WIDTH = 800;
 ini_set('memory_limit', '512M');
 $dir   = __DIR__ . '/../assets/img/taxa';
 $force = in_array('--force', $argv, true);
 
 /** GET with timeout, 429/5xx retry and a size cap. Returns body or null. */
-function http_get(string $url, bool $binary = false): ?string
+function http_get(string $url, bool $binary = false, string $ua = UA): ?string
 {
     for ($try = 1; $try <= 3; $try++) {
         $got = 0;
@@ -28,7 +42,7 @@ function http_get(string $url, bool $binary = false): ?string
             CURLOPT_TIMEOUT        => 30,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-            CURLOPT_USERAGENT      => UA,
+            CURLOPT_USERAGENT      => $ua,
             CURLOPT_NOPROGRESS     => false,
             CURLOPT_PROGRESSFUNCTION => static function ($ch, $dt, $d) use (&$got): int { $got = (int)$d; return $d > COMMONS_MAX_BYTES ? 1 : 0; },
         ];
@@ -80,6 +94,42 @@ function save_jpeg(string $bytes, string $dest): bool
         unlink($tmp);
     }
     return $ok;
+}
+
+/** Dish photos were chosen by eye, so the exact Commons file is named here; licence, host and size are still checked. */
+function download_recipe_photos(string $dir): bool
+{
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    $upd = db()->prepare("UPDATE taxa SET recipe_image_path = ?, recipe_image_credit = ? WHERE scientific_name = ? AND edibility = 'edible'");
+    $ok  = true;
+    foreach (RECIPE_FILES as $name => $title) {
+        $slug = taxon_slug($name);
+        $body = http_get('https://commons.wikimedia.org/w/api.php?' . http_build_query([
+            'action' => 'query', 'format' => 'json', 'titles' => $title, 'prop' => 'imageinfo', 'iiprop' => 'url|extmetadata|size|mime',
+            'iiextmetadatafilter' => 'Artist|LicenseShortName',
+        ]), false, RECIPE_UA);
+        $pages = json_decode((string)$body, true)['query']['pages'] ?? [];
+        $ii    = (reset($pages) ?: [])['imageinfo'][0] ?? null;
+        $lic   = (string)($ii['extmetadata']['LicenseShortName']['value'] ?? '');
+        usleep(2_000_000); // Commons answers 429 to anything faster from a generic client
+        $img = $ii !== null && $ii['mime'] === 'image/jpeg' && $ii['size'] <= COMMONS_MAX_BYTES && commons_license_ok($lic) && commons_url_ok($ii['url'])
+            ? http_get($ii['url'], true, RECIPE_UA) : null;
+        if ($img === null || !save_jpeg($img, "$dir/$slug.jpg")) {
+            echo "FAIL  $name  $title\n";
+            $ok = false;
+            continue;
+        }
+        $upd->execute(["assets/img/recipes/$slug.jpg", commons_credit(commons_clean_artist((string)($ii['extmetadata']['Artist']['value'] ?? '')), $lic), $name]);
+        echo "OK    $name  $lic  $title\n";
+        usleep(2_000_000);
+    }
+    return $ok;
+}
+
+if (in_array('--recipes', $argv, true)) {
+    exit(download_recipe_photos(__DIR__ . '/../assets/img/recipes') ? 0 : 1);
 }
 
 if (!is_dir($dir)) {
