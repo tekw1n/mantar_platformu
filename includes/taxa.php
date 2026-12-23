@@ -42,6 +42,30 @@ function edibility_mark(string $key): string
     return '<span class="edib edib--' . $key . '">' . htmlspecialchars(EDIBILITY[$key], ENT_QUOTES, 'UTF-8') . '</span>';
 }
 
+/**
+ * Warning shown beside the 3D model and on cards: [css modifier, text]. $lookalikes are lookalikes_of() rows, most dangerous first.
+ * There is no "safe" outcome: an edible species names its dangerous double or asks for an expert. Unknown keys read as "unknown".
+ */
+function taxon_danger_label(string $edibility, array $lookalikes): array
+{
+    if ($edibility === 'edible') {
+        foreach (['deadly' => 'Ölümcül zehirli', 'poisonous' => 'Zehirli'] as $level => $word) {
+            foreach ($lookalikes as $l) {
+                if ($l['edibility'] === $level) {
+                    return ['danger', "$word benzeri var: " . $l['scientific_name']];
+                }
+            }
+        }
+        return ['warning', 'Uzman onayı olmadan yemeyin'];
+    }
+    return match ($edibility) {
+        'deadly'    => ['danger', 'ÖLÜMCÜL ZEHİRLİ: yemeyin'],
+        'poisonous' => ['danger', 'ZEHİRLİ: yemeyin'],
+        'inedible'  => ['warning', 'Yenmez'],
+        default     => ['warning', 'Yenilebilirliği bilinmiyor: yemeyin'],
+    };
+}
+
 const RISK_LEVELS = ['deadly' => 'Ölümcül', 'high' => 'Yüksek', 'moderate' => 'Orta', 'low' => 'Düşük'];
 const SEASONS = ['spring' => 'İlkbahar', 'summer' => 'Yaz', 'autumn' => 'Sonbahar', 'winter' => 'Kış'];
 
