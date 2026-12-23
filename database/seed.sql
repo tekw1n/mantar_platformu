@@ -271,3 +271,13 @@ Hazırlık: Domalanları bol suda fırçayla yıkayarak kumdan arındırın, kab
 Pişirme: Tereyağı ve zeytinyağında soğanı 5 dakika kavurun. Domalanları ekleyip 5 dakika çevirin, suyu ilave edin. Kapağı kapalı kısık ateşte 20-25 dakika, tamamen yumuşayana kadar pişirin. Tuz ve karabiberi sonda ekleyin.
 Uyarılar: Toprak altında yetiştiği için kum ve toprak içerir, çok iyi yıkayın. Çiğ tüketmeyin. Toprak altı mantarlarının tanısı yalnızca uzman tarafından yapılabilir; benzer görünümlü zehirli türler bulunabilir.
 Servis: Pilav veya köy ekmeğiyle sıcak servis edin.' WHERE scientific_name = 'Terfezia boudieri' AND edibility = 'edible';
+
+-- Dish photos from Wikimedia Commons (scripts/download_taxa_images.php --recipes); idempotent.
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/amanita-caesarea.jpg', recipe_image_credit = 'LoopZilla — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita caesarea' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/boletus-edulis.jpg', recipe_image_credit = 'McPig — CC BY 2.0 — Wikimedia Commons' WHERE scientific_name = 'Boletus edulis' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/cantharellus-cibarius.jpg', recipe_image_credit = 'Arnaud 25 — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Cantharellus cibarius' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/agaricus-campestris.jpg', recipe_image_credit = 'Tamorlan — CC BY 3.0 — Wikimedia Commons' WHERE scientific_name = 'Agaricus campestris' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/lactarius-deliciosus.jpg', recipe_image_credit = 'Saintfevrier — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Lactarius deliciosus' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/pleurotus-ostreatus.jpg', recipe_image_credit = 'Hyeon-Jeong Suk — CC BY 2.0 — Wikimedia Commons' WHERE scientific_name = 'Pleurotus ostreatus' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/morchella-esculenta.jpg', recipe_image_credit = 'Benoît Prieur — CC0 — Wikimedia Commons' WHERE scientific_name = 'Morchella esculenta' AND edibility = 'edible';
+UPDATE taxa SET recipe_image_path = 'assets/img/recipes/armillaria-mellea.jpg', recipe_image_credit = 'Prof.lumacorno — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Armillaria mellea' AND edibility = 'edible';

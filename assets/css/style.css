@@ -623,6 +623,33 @@ article.card > form .btn-row { margin-top: 0; }
 .recipe__warn p { margin: 0; }
 .recipe__body, .monograph-section > p:not(.alert), .lookalike > p, .recipe__warn p { max-width: var(--measure); }
 
+/* Recipes: cards, then one dish. Look-alikes and the warning come before the photo wherever there is no side column. */
+.dishes { list-style: none; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); margin: 0; padding: 0; }
+.dishes li { display: grid; }
+.dish-card { display: flex; flex-direction: column; color: var(--color-ink); background: var(--color-surface); border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card); overflow: hidden; text-decoration: none; }
+.dish-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.dish-card .danger-band { border: 0; border-radius: 0; font-size: var(--text-sm); }
+.dish-card__text { display: grid; gap: var(--space-1); padding: var(--space-4); }
+.dish-card strong { font: 500 var(--text-xl)/1.2 var(--font-heading); }
+.dish-card:hover strong { text-decoration: underline; }
+.dish { display: grid; gap: var(--space-6); }
+.dish > * { min-width: 0; }
+.dish__head h1 { margin-bottom: var(--space-2); }
+.dish__head .lead { margin: 0; }
+.dish__safety .lookalikes { margin-bottom: var(--space-6); }
+.dish__safety .recipe__warn { margin-bottom: 0; }
+.dish__photo { margin: 0; }
+.dish__photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-parchment); }
+.dish__photo figcaption { margin-top: var(--space-2); font: 400 var(--text-xs)/1.5 var(--font-mono); color: var(--color-ink-soft); overflow-wrap: anywhere; }
+.dish__recipe { border-top: var(--border-heavy) solid var(--color-forest); padding-top: var(--space-6); }
+@media (min-width: 64rem) {
+  .dish--photo { grid-template-columns: minmax(0, 1fr) 24rem; column-gap: var(--space-8); grid-template-areas: "head photo" "safety photo" "recipe recipe"; grid-template-rows: auto 1fr auto; }
+  .dish--photo .dish__head { grid-area: head; }
+  .dish--photo .dish__safety { grid-area: safety; }
+  .dish--photo .dish__photo { grid-area: photo; }
+  .dish--photo .dish__recipe { grid-area: recipe; }
+}
+
 /* Anatomy explorer: stage + herbarium-style panel */
 .morph3d__layout { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
 @media (min-width: 64rem) { .morph3d__layout { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); align-items: start; } }

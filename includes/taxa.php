@@ -152,6 +152,44 @@ function lookalikes_of(PDO $pdo, int $taxonId): array
 }
 
 /**
+ * "Tehlikeli benzer türler" section for the species and recipe pages (escaped HTML). An edible species always gets it, even
+ * without records: silence would read as "nothing to confuse it with".
+ */
+function lookalikes_section(array $taxon, array $lookalikes): string
+{
+    if (!$lookalikes && $taxon['edibility'] !== 'edible') {
+        return '';
+    }
+    ob_start();
+    ?>
+<section aria-labelledby="lookalike-h" class="lookalikes" id="uyari">
+    <h2 id="lookalike-h">Tehlikeli benzer türler</h2>
+    <?php if (!$lookalikes): ?>
+        <div class="lookalike" role="alert">
+            <h3>Kayıtlı benzer tür yok</h3>
+            <p>Bu tür için kayıtlı benzer tür yok. Bu, karışabilecek zehirli tür olmadığı anlamına gelmez; kesin tanı için bir uzmana danışın.</p>
+        </div>
+    <?php endif; ?>
+    <?php foreach ($lookalikes as $l): ?>
+        <article class="lookalike" role="<?= $l['risk_level'] === 'deadly' ? 'alert' : 'note' ?>">
+            <h3>
+                <a href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$l['id'] ?>"><span class="taxon-scientific-name"><?= e($l['scientific_name']) ?></span></a>
+                <?php if ($l['common_name_tr']): ?>(<?= e($l['common_name_tr']) ?>)<?php endif; ?>
+            </h3>
+            <p>
+                <span class="badge badge--danger">Risk: <?= e(RISK_LEVELS[$l['risk_level']]) ?></span>
+                <span class="badge badge--role"><?= e(EDIBILITY[$l['edibility']]) ?></span>
+            </p>
+            <p><strong>Ayırt edici özellikler:</strong> <?= e($l['distinguishing_features']) ?></p>
+            <p><a href="<?= e(BASE_URL) ?>/compare.php?a=<?= (int)$taxon['id'] ?>&amp;b=<?= (int)$l['id'] ?>">Yan yana karşılaştır &rarr;</a></p>
+        </article>
+    <?php endforeach; ?>
+</section>
+    <?php
+    return (string)ob_get_clean();
+}
+
+/**
  * Validate taxon form input (trust boundary). Returns [clean row, field => message errors].
  * Empty optional fields become null. Edibility is never derived from GBIF or any other source.
  */
@@ -242,6 +280,12 @@ const TAXON_PLACEHOLDER = 'assets/img/taxa/placeholder.svg';
 function taxon_image_path(?string $path): string
 {
     return ($path !== null && preg_match('#^assets/img/taxa/[a-z0-9-]+\.jpg\z#', $path)) ? $path : TAXON_PLACEHOLDER;
+}
+
+/** Site-relative dish photo: only our own assets/img/recipes/<slug>.jpg is trusted, anything else -> null (no photo is shown). */
+function recipe_image_path(?string $path): ?string
+{
+    return ($path !== null && preg_match('#^assets/img/recipes/[a-z0-9-]+\.jpg\z#', $path)) ? $path : null;
 }
 
 /**
