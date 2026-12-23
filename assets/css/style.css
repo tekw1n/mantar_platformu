@@ -406,7 +406,7 @@ button.map-side__row:hover .map-side__name { text-decoration: underline; }
 .gloss-entry dd { margin: 0; max-width: var(--measure); color: var(--color-ink-soft); }
 
 /* Season calendar: ring and chips pick a season, the table shows the year */
-.season { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+.season { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; margin-top: var(--space-6); }
 @media (min-width: 64rem) { .season { grid-template-columns: 18rem minmax(0, 1fr); } }
 .season__side { text-align: center; }
 .ring { display: block; width: 100%; max-width: 18rem; height: auto; margin-inline: auto; }
@@ -419,7 +419,7 @@ button.map-side__row:hover .map-side__name { text-decoration: underline; }
 .ring .ring__count, .ring .ring__now { font: 400 11px var(--font-mono); fill: var(--color-ink-soft); }
 .ring .ring__season { font: 500 22px var(--font-heading); }
 .ring a[aria-current="true"] text { fill: var(--color-on-forest); }
-.season__chips { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0; padding: 0; }
+.season__chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); }
 .season__chips a { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--space-3); border: var(--border-width) solid var(--color-outline); border-radius: var(--radius); font-size: var(--text-sm); color: var(--color-ink); text-decoration: none; }
 .season__chips a[aria-current="true"] { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-on-forest); }
 .season__side .field__help { text-align: left; }

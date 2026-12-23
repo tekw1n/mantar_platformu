@@ -5,7 +5,11 @@ require_once __DIR__ . '/taxa.php';
 /** Meteorological season of an instant, read in Turkish local time: March–May is spring, and so on. */
 function season_of(DateTimeInterface $now): string
 {
-    $month = (int)DateTimeImmutable::createFromInterface($now)->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('n');
+    return season_of_month((int)DateTimeImmutable::createFromInterface($now)->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('n'));
+}
+
+function season_of_month(int $month): string
+{
     return match (true) {
         $month >= 3 && $month <= 5  => 'spring',
         $month >= 6 && $month <= 8  => 'summer',
@@ -14,10 +18,10 @@ function season_of(DateTimeInterface $now): string
     };
 }
 
-/** GET value -> a season key or 'all'; anything else means "the current season". */
-function season_selected(mixed $v, DateTimeInterface $now): string
+/** GET value -> a season key; anything else means 'all'. */
+function season_selected(mixed $v): string
 {
-    return is_string($v) && ($v === 'all' || isset(SEASONS[$v])) ? $v : season_of($now);
+    return is_string($v) && isset(SEASONS[$v]) ? $v : 'all';
 }
 
 /** "summer,autumn,summer,winter" (SET values of several habitats, joined) -> each season once, in SEASONS order. */
@@ -46,16 +50,16 @@ function season_ring(array $counts, string $selected, string $current, string $u
 {
     // season => [quarter path, label x, label y]
     $quarters = [
-        'spring' => ['M120 10A110 110 0 0 1 230 120L176 120A56 56 0 0 0 120 64Z', 181, 59],
-        'summer' => ['M230 120A110 110 0 0 1 120 230L120 176A56 56 0 0 0 176 120Z', 181, 181],
-        'autumn' => ['M120 230A110 110 0 0 1 10 120L64 120A56 56 0 0 0 120 176Z', 59, 181],
-        'winter' => ['M10 120A110 110 0 0 1 120 10L120 64A56 56 0 0 0 64 120Z', 59, 59],
+        'spring' => ['M120 10A110 110 0 0 1 230 120L176 120A56 56 0 0 0 120 64Z', 174, 59],
+        'summer' => ['M230 120A110 110 0 0 1 120 230L120 176A56 56 0 0 0 176 120Z', 174, 181],
+        'autumn' => ['M120 230A110 110 0 0 1 10 120L64 120A56 56 0 0 0 120 176Z', 66, 181],
+        'winter' => ['M10 120A110 110 0 0 1 120 10L120 64A56 56 0 0 0 64 120Z', 66, 59],
     ];
     $svg = '<svg class="ring" viewBox="0 0 240 240" role="group" aria-label="Mevsim halkası">';
     foreach ($quarters as $season => [$d, $x, $y]) {
         $n    = (int)($counts[$season] ?? 0);
         $name = SEASONS[$season];
-        $svg .= '<a href="' . htmlspecialchars("$url?mevsim=$season", ENT_QUOTES, 'UTF-8') . '" data-season="' . $season . '"'
+        $svg .= '<a href="' . htmlspecialchars("$url?season=$season", ENT_QUOTES, 'UTF-8') . '" data-season="' . $season . '"'
             . ($season === $selected ? ' aria-current="true"' : '') . ' aria-label="' . $name . ': ' . $n . ' tür">'
             . '<path d="' . $d . '"/><text x="' . $x . '" y="' . ($y - 3) . '">' . $name . '</text>'
             . '<text class="ring__count" x="' . $x . '" y="' . ($y + 13) . '">' . $n . ' tür</text></a>';

@@ -28,8 +28,7 @@ $nav = static fn(string $file, string $label): string =>
             <?= $nav('index.php', 'Keşfet') ?>
             <?= $nav('taxa.php', 'Türler') ?>
             <?= $nav('teshis.php', 'Teşhis') ?>
-            <?= $nav('mevsim.php', 'Takvim') ?>
-            <?= $nav('map.php', 'Harita') ?>
+            <?= $nav('map.php', 'Harita ve mevsim') ?>
             <?= $nav('tarifler.php', 'Tarifler') ?>
             <?= $nav('guides.php', 'Bilgi Arşivi') ?>
             <?= $nav('sozluk.php', 'Sözlük') ?>
