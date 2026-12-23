@@ -689,7 +689,7 @@ article.card > form .btn-row { margin-top: 0; }
 .mycelium__step h3 a:hover { text-decoration: underline; }
 .mycelium__again { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: var(--space-3); font-size: var(--text-sm); }
 .mycelium__skip { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--text-sm); }
-.mycelium__track { display: none; }
+.mycelium__bar { display: none; }
 .myc__grains { fill: var(--myc-pebble); }
 .myc__leaf { fill: var(--myc-cap); opacity: 0.75; }
 .myc__grass { fill: none; stroke: var(--color-forest); stroke-width: 2.5; stroke-linecap: round; }
@@ -715,12 +715,28 @@ article.card > form .btn-row { margin-top: 0; }
 .mycelium--live .mycelium__steps { grid-area: steps; display: grid; }
 .mycelium--live .mycelium__step { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 240ms, visibility 240ms; }
 .mycelium--live .mycelium__step.is-active { opacity: 1; visibility: visible; }
-.mycelium--live .mycelium__track { grid-area: track; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
-.mycelium__track a { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: var(--tap); font: 600 var(--text-xs)/1.4 var(--font-mono); color: var(--color-ink-soft); text-decoration: none; }
+.mycelium--live .mycelium__bar { grid-area: track; display: grid; gap: var(--space-1); }
+.mycelium__player { display: flex; justify-content: center; gap: var(--space-2); }
+.mycelium__player .btn { flex: 0 1 9rem; padding-inline: var(--space-2); }
+.mycelium__play::before { content: ""; width: 0.75rem; height: 0.875rem; margin-right: var(--space-2); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.mycelium__play.is-playing::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
+@media (prefers-reduced-motion: reduce) { .mycelium__play { display: none; } }
+.mycelium__track { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
+.mycelium__track a { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: var(--tap); font: 600 var(--text-xs)/1.4 var(--font-mono); color: var(--color-ink-soft); text-decoration: none; text-align: center; }
+@media (min-width: 48rem) { .mycelium__track a { align-items: flex-start; padding-top: var(--space-6); } }
 .mycelium__track a::before, .mycelium__track a::after { content: ""; position: absolute; top: var(--space-3); left: 0; height: var(--border-accent); background: var(--color-divider); width: 100%; }
 .mycelium__track a::after { background: var(--color-forest); width: calc(var(--fill, 0) * 100%); }
 .mycelium__track a[aria-current="step"] { color: var(--color-forest); }
 .mycelium--live .mycelium__step::before { background: var(--color-forest); }
+/* Phones: the player must not take its height from the drawing. */
+@media (max-width: 47.99rem) {
+  .mycelium__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mycelium__track a { min-height: 1.75rem; }
+  .mycelium__track a::before, .mycelium__track a::after { top: var(--space-1); }
+  .mycelium--live .mycelium__head { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .mycelium--live .mycelium__head h2 { grid-row: 2; grid-column: 1 / -1; }
+  .mycelium--live .mycelium__skip { grid-row: 1; grid-column: 2; }
+}
 
 @media (min-width: 64rem) {
   .mycelium--live .mycelium__pin {

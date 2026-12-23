@@ -30,18 +30,74 @@
   const track = [...stage.querySelectorAll('.mycelium__track a')];
   const headings = [...stage.querySelectorAll('.mycelium__step h3 a')];
 
+  // Progress p (0..1) through the section <-> scroll position.
+  const progress = () => {
+    const rect = stage.getBoundingClientRect();
+    return -rect.top / Math.max(1, rect.height - window.innerHeight);
+  };
+  const topFor = (p) => {
+    const rect = stage.getBoundingClientRect();
+    return window.scrollY + rect.top + p * (rect.height - window.innerHeight);
+  };
   // A step link scrolls to where that step's drawing is almost finished.
+  const stepAt = (i) => BEATS[0] + ((i + 0.92) / steps.length) * (BEATS[1] - BEATS[0]);
+  let goal = null; // step a smooth scroll is heading to, so quick repeated clicks add up
+  const goTo = (i) => {
+    stop();
+    goal = i;
+    window.scrollTo({ top: topFor(stepAt(i)), behavior: reduced.matches ? 'instant' : 'smooth' });
+  };
   stage.addEventListener('click', (ev) => {
     const link = ev.target.closest('a[data-step]');
     if (!link || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
-    const rect = stage.getBoundingClientRect();
-    const p = BEATS[0] + ((Number(link.dataset.step) + 0.92) / steps.length) * (BEATS[1] - BEATS[0]);
-    window.scrollTo({
-      top: window.scrollY + rect.top + p * (rect.height - window.innerHeight),
-      behavior: reduced.matches ? 'instant' : 'smooth',
-    });
+    goTo(Number(link.dataset.step));
   });
+
+  // Player: "Oynat" scrolls the page at reading speed, so scrolling and playing stay one and the same animation.
+  const STEP_MS = 4000;
+  const playButton = stage.querySelector('[data-player="play"]');
+  let playing = null; // { p: progress to show, y: scroll position we last set }
+  const setPlaying = (state) => {
+    playing = state;
+    playButton.classList.toggle('is-playing', state !== null);
+    playButton.textContent = state ? 'Duraklat' : 'Oynat';
+  };
+  const stop = () => {
+    goal = null;
+    if (playing) setPlaying(null);
+  };
+  const play = () => {
+    const p = progress();
+    goal = null;
+    setPlaying({ p: p < BEATS[0] || p > stepAt(steps.length - 1) - 0.01 ? BEATS[0] : p, y: window.scrollY });
+  };
+  const advance = (dt) => {
+    // Someone else moved the page (scrollbar, find in page, a link): their scroll wins.
+    if (Math.abs(window.scrollY - playing.y) > 4) return stop();
+    playing.p += (Math.min(dt, 100) / (STEP_MS * steps.length)) * (BEATS[1] - BEATS[0]);
+    if (playing.p >= BEATS[1]) return stop();
+    playing.y += (topFor(playing.p) - playing.y) * (1 - Math.exp(-Math.min(dt, 100) / 200)); // glide to the start instead of jumping
+    window.scrollTo({ top: playing.y, behavior: 'instant' });
+  };
+  const nudge = (dir) => {
+    const from = goal === null ? progress() : stepAt(goal);
+    const ahead = steps.map((_, i) => i).filter((i) => (stepAt(i) - from) * dir > 0.005);
+    if (ahead.length) goTo(dir > 0 ? ahead[0] : ahead[ahead.length - 1]);
+  };
+  stage.querySelector('.mycelium__player').addEventListener('click', (ev) => {
+    const action = ev.target.closest('button')?.dataset.player;
+    if (action === 'play') (playing ? stop : play)();
+    else if (action) nudge(action === 'next' ? 1 : -1);
+  });
+  // The reader's own scrolling always takes over. Taps and Space on the buttons are clicks, not scrolling.
+  window.addEventListener('wheel', stop, { passive: true });
+  window.addEventListener('touchmove', (ev) => { if (!ev.target.closest?.('.mycelium__player')) stop(); }, { passive: true });
+  window.addEventListener('keydown', (ev) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(ev.key) || (ev.key === ' ' && !ev.target.closest?.('button'))) stop();
+  });
+  document.addEventListener('click', (ev) => { if (ev.target.closest('a')) stop(); }, true);
+  document.addEventListener('visibilitychange', stop);
 
   // Without this class the plate is fully drawn and every step is listed (no-JS fallback).
   stage.classList.add('mycelium--live');
@@ -99,6 +155,7 @@
     requestAnimationFrame(frame);
     const dt = now - then;
     then = now;
+    if (playing) advance(dt);
     const rect = stage.getBoundingClientRect();
     const vh = window.innerHeight;
     svg.classList.toggle('is-paused', rect.bottom < 0 || rect.top > vh);
@@ -107,6 +164,7 @@
     if (shown === null || reduced.matches || rect.bottom < 0 || rect.top > vh) shown = target;
     else shown += (target - shown) * (1 - Math.exp(-dt / 110));
     if (Math.abs(target - shown) < 0.0002) shown = target;
+    if (goal !== null && Math.abs(target - stepAt(goal)) < 0.004) goal = null;
     if (shown === painted) return;
     painted = shown;
 
