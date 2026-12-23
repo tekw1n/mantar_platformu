@@ -90,11 +90,18 @@ require __DIR__ . '/includes/header.php';
         <figure class="mycelium__plate">
             <?= mycelium_art() ?>
         </figure>
-        <nav class="mycelium__track" aria-label="Yaşam döngüsü aşamaları">
-            <?php foreach (MYCELIUM_STEPS as $i => [$title]): ?>
-                <a href="#yasam-<?= $i + 1 ?>" data-step="<?= $i ?>"><?= $i + 1 ?><span class="sr-only">. <?= e($title) ?></span></a>
-            <?php endforeach; ?>
-        </nav>
+        <div class="mycelium__bar">
+            <div class="mycelium__player" role="group" aria-label="Animasyon denetimi">
+                <button type="button" class="btn btn--ghost" data-player="prev">&larr; Önceki</button>
+                <button type="button" class="btn btn--primary mycelium__play" data-player="play">Oynat</button>
+                <button type="button" class="btn btn--ghost" data-player="next">Sonraki &rarr;</button>
+            </div>
+            <nav class="mycelium__track" aria-label="Yaşam döngüsü aşamaları">
+                <?php foreach (MYCELIUM_STEPS as $i => [$title]): ?>
+                    <a href="#yasam-<?= $i + 1 ?>" data-step="<?= $i ?>"><span><?= $i + 1 ?><span class="mycelium__name">. <?= e($title) ?></span></span></a>
+                <?php endforeach; ?>
+            </nav>
+        </div>
     </div>
 </section>
 
