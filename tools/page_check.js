@@ -20,6 +20,7 @@
     await until(() => ready() || stage.dataset.state === 'error');
     const stats = () => { const s = JSON.parse(stage.dataset.stats || '{}'); return [s.triangles, s.geometries, s.textures].join('/'); };
     const out = { state: stage.dataset.state, tier: JSON.parse(stage.dataset.stats || '{}').tier };
+    out.band = doc.querySelector('.morph3d .danger-band')?.textContent ?? null;
     if (ready()) {
       stage.scrollIntoView();
       const buttons = [...doc.querySelectorAll('.anatomy__btn')].filter((b) => !b.closest('li').hidden);

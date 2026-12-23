@@ -126,6 +126,8 @@ require __DIR__ . '/includes/header.php';
     <p id="morph3d-fallback" class="alert alert--info" role="status" hidden>3D morfoloji görüntüleyici şu anda kullanılamıyor.</p>
     <div class="morph3d__layout">
         <div class="morph3d__main">
+            <?php [$dangerMod, $dangerText] = taxon_danger_label($t['edibility'], $lookalikes); // outside the stage: it stays when 3D fails ?>
+            <p class="danger-band danger-band--<?= e($dangerMod) ?>"><?= e($dangerText) ?></p>
             <div id="morph3d" class="morph3d__stage" role="img" aria-label="<?= e($t['scientific_name']) ?> için temsili 3D mantar modeli; fare veya dokunmatik ile döndürülebilir, anatomik parçalar seçilebilir"
                  data-base="<?= e(BASE_URL) ?>" data-morph="<?= e(taxon_morph_json($t)) ?>"></div>
             <noscript><p class="alert alert--info">3D morfoloji görüntüleyici için JavaScript gereklidir.</p></noscript>

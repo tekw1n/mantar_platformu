@@ -198,6 +198,17 @@ foreach ($files as $slug) {
         && hash_file('sha256', "$mroot/$slug.glb") === ($shipped[$slug]['sha256'] ?? null) && $ids !== [] && array_diff($ids, array_keys(MORPH_PARTS)) === []);
 }
 
+// --- danger label (pure): never reads as safe ---
+$la = static fn(string ...$ed): array => array_map(static fn(string $x): array => ['edibility' => $x, 'scientific_name' => "Species $x"], $ed);
+check('danger label: deadly and poisonous', taxon_danger_label('deadly', []) === ['danger', 'ÖLÜMCÜL ZEHİRLİ: yemeyin'] && taxon_danger_label('poisonous', []) === ['danger', 'ZEHİRLİ: yemeyin']);
+check('danger label: edible names the deadly double even when a poisonous one is listed first', taxon_danger_label('edible', $la('poisonous', 'deadly')) === ['danger', 'Ölümcül zehirli benzeri var: Species deadly']);
+check('danger label: edible with a poisonous double', taxon_danger_label('edible', $la('inedible', 'poisonous')) === ['danger', 'Zehirli benzeri var: Species poisonous']);
+check('danger label: edible without a dangerous double still asks for an expert', taxon_danger_label('edible', []) === ['warning', 'Uzman onayı olmadan yemeyin'] && taxon_danger_label('edible', $la('inedible')) === taxon_danger_label('edible', []));
+check('danger label: inedible', taxon_danger_label('inedible', []) === ['warning', 'Yenmez']);
+foreach (['unknown', '', 'Edible', 'edible ', '"><script>'] as $bad) {
+    check('danger label: ' . json_encode($bad) . ' reads as unknown', taxon_danger_label($bad, []) === ['warning', 'Yenilebilirliği bilinmiyor: yemeyin']);
+}
+
 // --- culinary card gate (pure) ---
 $rt = static fn(array $o = []): array => $o + ['edibility' => 'edible', 'recipe_title' => 'Tava', 'recipe_notes' => 'Pişirin.'];
 check('recipe: edible with both fields -> shown', taxon_can_show_recipe($rt()));
