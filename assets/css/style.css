@@ -67,6 +67,7 @@
   /* Map */
   --map-verified: #1B4D3E;
   --map-unverified: #7C4A03;
+  --map-gbif: #2F4A6B;
   --map-height: 32rem;
   --lightbox-bg: rgb(25 28 24 / 0.92);
 
@@ -326,12 +327,17 @@ button.map-side__row:hover .map-side__name { text-decoration: underline; }
 }
 .pin--verified { background: var(--map-verified); }
 .pin--unverified { background: #FDF3E1; color: var(--color-warning); border-color: var(--color-warning); }
+.pin--gbif { background: var(--map-gbif); }
+.pin--province { border-radius: var(--radius); background: var(--color-ink); }
+.map-legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-divider); font-size: var(--text-sm); }
+.map-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.map-legend .pin { flex: none; }
 .leaflet-popup-content-wrapper { border-radius: var(--radius); background: var(--color-paper); border: 1px solid var(--color-ink); box-shadow: none; }
 .leaflet-popup-tip { background: var(--color-paper); box-shadow: none; }
 .popup { min-width: 12rem; font-family: var(--font-body); color: var(--color-ink); }
 .popup > * + * { margin-top: var(--space-1); }
 .popup__img { display: block; width: 100%; max-width: 12rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--color-ink); }
-.popup__name { font-family: var(--font-heading); font-style: italic; font-weight: 500; font-size: var(--text-base); color: var(--color-forest); }
+.popup__name { display: block; font-family: var(--font-heading); font-style: italic; font-weight: 500; font-size: var(--text-base); color: var(--color-forest); }
 .popup__warn { font-size: var(--text-sm); color: var(--color-danger); font-weight: 600; }
 .popup__id { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-ink-soft); word-break: break-all; }
 
