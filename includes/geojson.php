@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/taxa.php';
+require_once __DIR__ . '/season.php';
 
 // Public map data. 'disputed' is never exposed.
 const MAP_STATUSES  = ['verified', 'unverified'];
@@ -43,6 +43,14 @@ function geojson_filters(array $get): array
         }
         $where[]  = 'MONTH(o.event_date) = ?';
         $params[] = $m;
+    }
+
+    $season = $get['season'] ?? '';
+    if ($season !== '' && $season !== null) {
+        if (!is_string($season) || !isset(SEASONS[$season])) {
+            return ['', [], 'Invalid season.'];
+        }
+        $where[] = 'MONTH(o.event_date) IN (' . implode(', ', array_filter(range(1, 12), static fn(int $m): bool => season_of_month($m) === $season)) . ')';
     }
 
     $edib = (string)($get['edibility'] ?? '');

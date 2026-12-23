@@ -8,6 +8,8 @@
   var side = document.getElementById('map-side');
   var search = document.getElementById('f-search');
   var taxonSelect = document.getElementById('f-taxon');
+  var month = document.getElementById('f-month');
+  var season = form.elements.namedItem('season');
   var list = document.getElementById('map-suggest');
   var taxa = JSON.parse(el.dataset.taxa);
   var features = [];
@@ -184,6 +186,7 @@
       var field = form.elements.namedItem(key);
       if (field && field.options && Array.from(field.options).some(function (o) { return o.value === value; })) field.value = value;
     });
+    if (season.value) month.value = '';
     var part = location.hash.slice(1).split('/');
     var z = Number(part[0]), lat = Number(part[1]), lng = Number(part[2]);
     if (part.length !== 4 || !(z >= 1 && z <= 19 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return;
@@ -368,7 +371,13 @@
   search.addEventListener('blur', closeList);
   list.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep focus until the click lands
 
-  form.addEventListener('change', function (e) { if (e.target !== search) load(); });
+  form.addEventListener('change', function (e) {
+    if (e.target === search) return;
+    // A month and a season would contradict each other, so the last one chosen wins.
+    if (e.target === season && season.value) month.value = '';
+    if (e.target === month && month.value) season.value = '';
+    load();
+  });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var query = search.value.trim();

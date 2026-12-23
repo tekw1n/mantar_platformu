@@ -21,16 +21,15 @@ $wrong = array_filter($expected, static fn(string $season, string $day): bool =>
 check('season boundaries', $wrong === []);
 check('read in Istanbul time, not UTC', season_of($at('2026-02-28 22:00')) === 'spring');
 
-$now = $at('2026-10-10 12:00');
-check('selected: valid keys pass', season_selected('spring', $now) === 'spring' && season_selected('all', $now) === 'all');
+check('selected: valid keys pass', season_selected('spring') === 'spring' && season_selected('all') === 'all');
 foreach ([null, '', 'SPRING', 'monsoon', ['spring'], '"><script>'] as $bad) {
-    check('selected: junk means current season ' . json_encode($bad), season_selected($bad, $now) === 'autumn');
+    check('selected: junk means every season ' . json_encode($bad), season_selected($bad) === 'all');
 }
 
 check('set: merged, once, in order', season_set('autumn,summer,autumn,spring') === ['spring', 'summer', 'autumn']);
 check('set: no record', season_set(null) === [] && season_set('') === []);
 
-$ring = season_ring(['spring' => 2], 'spring', 'winter', 'http://x/mevsim.php?a="');
+$ring = season_ring(['spring' => 2], 'spring', 'winter', 'http://x/map.php?a="');
 check('ring is well-formed XML with the url escaped', @simplexml_load_string($ring) !== false);
 check('ring marks the selected quarter only', substr_count($ring, 'aria-current') === 1 && str_contains($ring, 'data-season="spring" aria-current="true"'));
 

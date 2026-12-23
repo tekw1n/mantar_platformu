@@ -151,9 +151,8 @@ require __DIR__ . '/includes/header.php';
         <li><a href="<?= e(BASE_URL) ?>/taxa.php"><strong>Tür kataloğu</strong><span>Türleri lamelli, gözenekli ve diğer gruplarıyla incele; 3D modellerde parçaları tek tek seç.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/teshis.php"><strong>Teşhis anahtarı</strong><span>Soruları yanıtla, aday türleri daralt. Kesin teşhis değildir.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/compare.php"><strong>Tür karşılaştırma</strong><span>Birbirine benzeyen iki türün özelliklerini yan yana gör.</span></a></li>
-        <li><a href="<?= e(BASE_URL) ?>/mevsim.php"><strong>Mevsim takvimi</strong><span>Hangi tür hangi mevsimde çıkıyor, halkadan seçip bak.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/sozluk.php"><strong>Terimler sözlüğü</strong><span>Volva, annulus, lamel: tanımları ve şemadaki yerleri.</span></a></li>
-        <li><a href="<?= e(BASE_URL) ?>/map.php"><strong>Gözlem haritası</strong><span>Mantarların nerede ve ne zaman görüldüğüne bak.</span></a></li>
+        <li><a href="<?= e(BASE_URL) ?>/map.php"><strong>Harita ve mevsim</strong><span>Mantarlar nerede görülmüş, hangi tür hangi mevsimde çıkıyor?</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/tarifler.php"><strong>Tarifler</strong><span>Yenilebilir türlerle yapılan yemekler; her birinin başında tehlikeli benzerleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/guides.php"><strong>Bilgi arşivi</strong><span>Güvenlik, taksonomi ve yetiştiricilik rehberleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/observe.php"><strong>Gözlem ekle</strong><span>Sahada gördüğün mantarı kaydet. Her kayıt doğrulanmamış başlar.</span></a></li>

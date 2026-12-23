@@ -28,6 +28,14 @@ check('filter: month bound', $e === null && $p === [6] && str_contains($w, 'MONT
 foreach ([['month' => '0'], ['month' => '13'], ['month' => 'abc'], ['month' => '6 OR 1']] as $bad) {
     check('filter: rejects ' . json_encode($bad), geojson_filters($bad)[2] !== null);
 }
+foreach (['spring' => '3, 4, 5', 'summer' => '6, 7, 8', 'autumn' => '9, 10, 11', 'winter' => '1, 2, 12'] as $s => $months) {
+    [$w, $p, $e] = geojson_filters(['season' => $s]);
+    check("filter: season $s is its three months", $e === null && $p === [] && str_ends_with($w, "MONTH(o.event_date) IN ($months)"));
+}
+check('filter: empty season means all', geojson_filters(['season' => '']) === geojson_filters([]));
+foreach ([['season' => 'all'], ['season' => 'monsoon'], ['season' => '1) OR (1=1'], ['season' => ['spring']]] as $bad) {
+    check('filter: rejects ' . json_encode($bad), geojson_filters($bad)[2] !== null);
+}
 check('feature: taxon_id is int or null', geojson_feature(['id' => '1', 'occurrence_id' => 'u', 'taxon_id' => '3', 'verification_status' => 'unverified', 'decimal_latitude' => '1', 'decimal_longitude' => '2', 'locality_name' => null, 'event_date' => '2026-11-01', 'scientific_name' => null, 'common_name_tr' => null, 'edibility' => null, 'photo' => null], '')['properties']['taxon_id'] === 3);
 check('sql: has limit and joins', str_contains(geojson_sql('1=1'), 'LIMIT ' . GEOJSON_LIMIT) && str_contains(geojson_sql('1=1'), "p.angle = 'cap_top'"));
 
