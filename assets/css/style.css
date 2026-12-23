@@ -359,7 +359,9 @@ button.map-side__row:hover .map-side__name { text-decoration: underline; }
 .chapters a:hover, .chapters a[aria-current="true"] { color: var(--color-forest); border-bottom-color: var(--color-forest); }
 
 /* Home: a story in chapters */
-.intro { padding-block: var(--space-8) var(--space-12); }
+.intro { display: grid; gap: var(--space-8); padding-block: var(--space-8) var(--space-12); }
+@media (min-width: 48rem) { .intro { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; } }
+@media (min-width: 64rem) { .intro { gap: var(--space-12); } }
 .intro h1 { font-size: var(--text-hero); line-height: 1.02; letter-spacing: -0.025em; max-width: 14ch; margin-bottom: var(--space-6); }
 .intro .lead { margin-bottom: var(--space-4); }
 .intro__facts { color: var(--color-ink-soft); font-size: var(--text-sm); margin: 0; }
@@ -485,11 +487,13 @@ button.map-side__row:hover .map-side__name { text-decoration: underline; }
 .log { list-style: none; margin: 0; padding: 0; }
 .log li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-6); padding-block: var(--space-3); border-bottom: var(--border-width) solid var(--color-divider); }
 .log span:last-child { color: var(--color-ink-soft); font-size: var(--text-sm); }
-.daily { display: grid; gap: var(--space-4); align-items: center; margin-bottom: var(--space-8); color: var(--color-ink); text-decoration: none; }
-@media (min-width: 48rem) { .daily { grid-template-columns: 20rem 1fr; gap: var(--space-8); } }
+.daily { display: block; color: var(--color-ink); background: var(--color-surface); border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card); overflow: hidden; text-decoration: none; }
 .daily img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .daily:hover .taxon-scientific-name { text-decoration: underline; }
 .daily .taxon-scientific-name { display: block; font-size: var(--text-2xl); line-height: 1.1; }
+.daily .danger-band { display: block; border: 0; border-radius: 0; font-size: var(--text-sm); }
+.daily__text { display: block; padding: var(--space-4); }
+.daily__sub { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); }
 
 /* Field-guide index (catalogue) */
 .guide-nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-8); padding: 0; list-style: none; }
