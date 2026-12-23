@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
 <div class="page-head">
     <span class="kicker">Saha araştırma paneli</span>
     <h1>Harita ve mevsim</h1>
-    <p class="lead">Kim, nerede, ne gördü? Yalnızca yeşil işaretçilerin türünü platform uzmanı doğruladı; diğer kayıtlara dayanarak mantar tüketmeyin. <a href="#takvim">Mevsim takvimi haritanın altında.</a></p>
+    <p class="lead">Kim, nerede, ne gördü? Yalnızca yeşil işaretçilerin türü uzman onaylıdır. Haritadaki hiçbir kayda dayanarak mantar tüketmeyin. <a href="#takvim">Mevsim takvimi haritanın altında.</a></p>
 </div>
 <section class="map-panel" aria-label="Harita paneli">
 <form class="filters" id="map-filters" aria-label="Harita filtreleri">

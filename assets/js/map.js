@@ -239,8 +239,9 @@
         cluster.clearLayers();
         provinces.clearLayers();
         features.forEach(function (f) {
-          var target = f.properties.status === 'province' ? provinces : cluster;
-          target.addLayer(L.marker(latLng(f), { icon: pin(f.properties.status), title: (f.properties.scientific_name || 'Tür belirtilmemiş') + ', ' + STATUS[f.properties.status].label })
+          var province = f.properties.status === 'province';
+          // On a phone the pins crowd together; province pins go under the counts.
+          (province ? provinces : cluster).addLayer(L.marker(latLng(f), { icon: pin(f.properties.status), zIndexOffset: province ? -1000 : 0, title: (f.properties.scientific_name || 'Tür belirtilmemiş') + ', ' + STATUS[f.properties.status].label })
             .bindPopup(function () { return popup(f.properties); }));
         });
         status.textContent = features.length + ' kayıt gösteriliyor.';
