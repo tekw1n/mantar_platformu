@@ -18,7 +18,8 @@ $recent = db()->query(
      ORDER BY o.verified_at DESC, o.id DESC LIMIT 6"
 )->fetchAll();
 
-$dailyTaxa = db()->query('SELECT id, scientific_name, common_name_tr, edibility, image_path, image_credit FROM taxa ORDER BY id')->fetchAll();
+// The card opens the page, so only species with a photo take a turn.
+$dailyTaxa = db()->query('SELECT id, scientific_name, common_name_tr, edibility, image_path, image_credit FROM taxa WHERE image_path IS NOT NULL ORDER BY id')->fetchAll();
 $daily = daily_taxon($dailyTaxa, new DateTimeImmutable('now', new DateTimeZone('Europe/Istanbul')));
 
 // Chapter 3 shows a real deadly pair from the records: an edible species and its most dangerous double.
@@ -41,9 +42,23 @@ $pageTitle = 'Ana sayfa';
 require __DIR__ . '/includes/header.php';
 ?>
 <header class="intro">
-    <h1>Mantarı tanımak, bakmayı öğrenmekle başlar</h1>
-    <p class="lead">Türkiye'nin mantarlarını yakından incele: nasıl yaşarlar, hangi parçalarına bakılır, hangileri birbirine karışır. Gördüklerini kaydet; uzman mikologlar doğrulasın.</p>
-    <p class="intro__facts">Arşivde <?= (int)$stats['taxa'] ?> tür, <?= (int)$stats['verified'] ?> onaylı ve <?= (int)$stats['pending'] ?> onay bekleyen gözlem var.</p>
+    <div>
+        <h1>Mantarı tanımak, bakmayı öğrenmekle başlar</h1>
+        <p class="lead">Türkiye'nin mantarlarını yakından incele: nasıl yaşarlar, hangi parçalarına bakılır, hangileri birbirine karışır. Gördüklerini kaydet; uzman mikologlar doğrulasın.</p>
+        <p class="intro__facts">Arşivde <?= (int)$stats['taxa'] ?> tür, <?= (int)$stats['verified'] ?> onaylı ve <?= (int)$stats['pending'] ?> onay bekleyen gözlem var.</p>
+    </div>
+    <?php if ($daily !== null): $dImg = taxon_image_path($daily['image_path']); [$dMod, $dText] = taxon_danger_label($daily['edibility'], lookalikes_of(db(), (int)$daily['id'])); ?>
+    <a class="daily" href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$daily['id'] ?>">
+        <img src="<?= e(BASE_URL . '/' . $dImg) ?>" alt="" width="640" height="480">
+        <span class="danger-band danger-band--<?= e($dMod) ?>"><?= e($dText) ?></span>
+        <span class="daily__text">
+            <span class="kicker">Günün mantarı</span>
+            <span class="taxon-scientific-name"><?= e($daily['scientific_name']) ?></span>
+            <span class="daily__sub"><?= e($daily['common_name_tr'] ?? '') ?> <?= edibility_mark($daily['edibility']) ?></span>
+            <?php if ($dImg !== TAXON_PLACEHOLDER && !empty($daily['image_credit'])): ?><span class="credit">Görsel: <?= e($daily['image_credit']) ?></span><?php endif; ?>
+        </span>
+    </a>
+    <?php endif; ?>
 </header>
 
 <nav class="chapters" aria-label="Bölümler">
@@ -125,17 +140,6 @@ require __DIR__ . '/includes/header.php';
 <section class="chapter reveal" id="kesfet" aria-labelledby="explore-h">
     <span class="chapter__num">Bölüm 4 · Keşfet</span>
     <h2 id="explore-h">Şimdi kendin incele</h2>
-    <?php if ($daily !== null): $dImg = taxon_image_path($daily['image_path']); ?>
-    <a class="daily" href="<?= e(BASE_URL) ?>/taxon_detail.php?id=<?= (int)$daily['id'] ?>">
-        <img src="<?= e(BASE_URL . '/' . $dImg) ?>" alt="" width="640" height="480" loading="lazy">
-        <span>
-            <span class="kicker">Günün mantarı</span>
-            <span class="taxon-scientific-name"><?= e($daily['scientific_name']) ?></span>
-            <?= edibility_mark($daily['edibility']) ?>
-            <?php if ($dImg !== TAXON_PLACEHOLDER && !empty($daily['image_credit'])): ?><span class="credit">Görsel: <?= e($daily['image_credit']) ?></span><?php endif; ?>
-        </span>
-    </a>
-    <?php endif; ?>
     <ul class="doors">
         <li><a href="<?= e(BASE_URL) ?>/taxa.php"><strong>Tür kataloğu</strong><span>Türleri lamelli, gözenekli ve diğer gruplarıyla incele; 3D modellerde parçaları tek tek seç.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/teshis.php"><strong>Teşhis anahtarı</strong><span>Soruları yanıtla, aday türleri daralt. Kesin teşhis değildir.</span></a></li>
