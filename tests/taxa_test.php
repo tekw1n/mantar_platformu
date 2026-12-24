@@ -138,6 +138,8 @@ $built = static fn(array $p): array => array_keys(array_filter($p, static fn(mix
 check('build: a species with a row carries proportions on its parts', $built(taxon_morph_params(['scientific_name' => 'Amanita caesarea'] + $full)) === ['cap', 'hymenophore', 'stipe', 'annulusInfo', 'volvaInfo']);
 check('build: any other species keeps the generic model', $built(taxon_morph_params(['scientific_name' => 'Fungus novus'] + $full)) === [] && $built(taxon_morph_params([])) === []);
 check('build: proportions never add a part or a trait the record lacks', ($b = taxon_morph_params(['scientific_name' => 'Amanita caesarea'])) && $b['annulusInfo']['presence'] === 'unknown' && $b['volvaInfo']['presence'] === 'unknown');
+check('build: a record edited to another body type drops the row', $built(taxon_morph_params(['scientific_name' => 'Morchella esculenta'] + $full)) === []
+    && $built(taxon_morph_params(['scientific_name' => 'Morchella esculenta', 'cap_features' => 'Petek biçimli', 'stipe_volva_features' => 'Beyaz sap'])) === ['cap', 'stipe']);
 $seed = (string)file_get_contents(__DIR__ . '/../database/seed.sql'); // a typo in a key would silently bring the generic model back
 check('build: every row names a seeded species', array_filter(array_keys(MORPH_BUILDS), static fn(string $n): bool => !str_contains($seed, "'$n'")) === []);
 check('build: girth points rise from 0 to 1 with positive radii', (static function (): bool {

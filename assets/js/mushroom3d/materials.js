@@ -311,7 +311,7 @@ export function createMaterials(rand, q, noise) {
   }
 
   /** Skin of a refined cap, on the disc map of buildCap: colour runs from the centre to the edge. */
-  function capSkin({ colors, surface, pattern, groove: grooveHex = '#F4DC94', scale, disc = 0, rough }, margin, moist) {
+  function capSkin({ colors, surface, pattern, groove: grooveHex = '#F4DC94', scale = '#6E4527', disc = 0, rough }, margin, moist) {
     const fibrous = surface === 'fibrous', dark = scale && bytes(scale);
     const [inner, middle, edge] = colors.map(bytes);
     const pale = bytes(grooveHex);
@@ -359,7 +359,7 @@ export function createMaterials(rand, q, noise) {
   }
 
   /** Refined stalk or sac: fibres along the height, paler top, soil on the foot, optional recorded pattern. */
-  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1, shade: shadeHex, mark, pale = 0.3 }, pattern) {
+  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1, shade: shadeHex, mark = '#7A5232', pale = 0.3 }, pattern) {
     const net = pattern === 'reticulate', snake = pattern === 'snakeskin', dark = mark && bytes(mark);
     const base = bytes(hex), dirt = bytes('#7A6248'), white = bytes('#FBF5E6');
     const shade = shadeHex ? bytes(shadeHex) : base.map((b, i) => b * [0.8, 0.72, 0.6][i]);

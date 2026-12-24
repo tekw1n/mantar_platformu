@@ -230,7 +230,7 @@ export function buildCap(spec, ctx) {
 
   const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion', build: build && { ...build, surface: spec.surface, pattern: spec.pattern }, margin: spec.margin }));
   mesh.name = 'part:pileus';
-  if (build?.warts) mesh.add(new THREE.Mesh(buildWarts(build.warts, (s, th) => surface(s, th, false), rand), materials.veil(spec.veil)));
+  if (build?.warts && spec.veil) mesh.add(new THREE.Mesh(buildWarts(build.warts, (s, th) => surface(s, th, false), rand), materials.veil(spec.veil)));
   return {
     mesh,
     sampleInner: (s, th, out) => surface(s, th, true, out),

@@ -488,7 +488,7 @@ function taxon_morph_flat(array $taxon): array
 
 /**
  * Proportions of the refined 3D models, in cap radii (cap radius = 1; morel: free scale). Estimated by eye from the species
- * photos, because the record holds no measurements. They set size, finish and display colours (these replace the colours read
+ * photos, the record and general knowledge of the species, because the record holds no measurements. They set size, finish and display colours (these replace the colours read
  * from the text, except the volva's, so they must agree with the record). Which parts exist and their type still come from the
  * stored text. A species without a row keeps the generic schematic model.
  * radii: [height 0..1, radius] control points from the ground up. profile: [radius, height] of the cap skin from the centre to
@@ -556,7 +556,7 @@ const MORPH_BUILDS = [
         'stipe'       => ['length' => 0.9, 'radii' => [[0, 0.17], [0.12, 0.2], [0.6, 0.19], [1, 0.21]], 'color' => '#E9A05A', 'mark' => '#B9581E', 'fibres' => 0.4, 'pale' => 0],
     ],
     'Pleurotus ostreatus' => [
-        'cap'         => ['profile' => [[0, 0.08], [0.3, 0.1], [0.65, 0.07], [0.92, -0.02], [1, -0.08], [0.99, -0.11]], 'under' => [[0, -0.16], [0.3, -0.1], [0.7, -0.01], [1, 0]],
+        'cap'         => ['profile' => [[0, 0.1], [0.3, 0.1], [0.65, 0.07], [0.92, -0.02], [1, -0.08], [0.99, -0.11]], 'under' => [[0, -0.16], [0.3, -0.1], [0.7, -0.01], [1, 0]],
                           'colors' => ['#5A4C42', '#75655A', '#978675'], 'flesh' => '#F8F2E6'],
         'hymenophore' => ['depth' => 0.12, 'color' => '#FBF6EA', 'light' => 1.25],
         'stipe'       => ['length' => 0.62, 'radii' => [[0, 0.08], [0.1, 0.14], [0.5, 0.16], [1, 0.21]], 'color' => '#EFE9DB', 'shade' => '#CBC2B0'],
@@ -740,7 +740,10 @@ function taxon_morph_params(array $taxon): array
         'parts'       => $parts,
         'seed'        => crc32((string)($taxon['scientific_name'] ?? '')) & 0x7fffffff,
     ];
-    foreach (MORPH_BUILDS[$taxon['scientific_name'] ?? ''] ?? [] as $part => $build) {
+    // an edited record can change the body type: a row made for another type has no values for it, so the generic model returns
+    $row  = MORPH_BUILDS[$taxon['scientific_name'] ?? ''] ?? [];
+    $need = ['morchelloid' => 'cells', 'gyromitroid' => 'radius', 'hypogeous' => 'gleba'][$type] ?? 'flesh';
+    foreach (isset($row['cap'][$need]) ? $row : [] as $part => $build) {
         $params[['annulus' => 'annulusInfo', 'volva' => 'volvaInfo'][$part] ?? $part]['build'] = $build;
     }
     return $params;

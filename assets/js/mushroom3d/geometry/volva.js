@@ -56,7 +56,7 @@ function buildBands(spec, ctx, stipe) {
 export function buildVolva(spec, ctx, stipe) {
   if (spec.form === 'ringed') return buildBands(spec, ctx, stipe);
   const { rand, harmonics, noise, q, materials } = ctx;
-  const { build } = spec;
+  const build = spec.build?.radii && spec.build; // a row for a ringed bulb holds no sac
   const f = build ? { H: build.height, lobes: 0 } : FORMS[spec.form] ?? FORMS.irregular;
   const nu = build ? q.volU * 2 : q.volU, nv = build ? q.volV * 2 : q.volV, cols = nu + 1;
   const r0 = stipe.radiusAt(0);
