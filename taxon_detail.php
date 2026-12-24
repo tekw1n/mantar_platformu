@@ -95,7 +95,7 @@ require __DIR__ . '/includes/header.php';
 <?php if ($morph['hasData']): ?>
 <section class="monograph-section morph3d" id="anatomi" aria-labelledby="morph3d-h">
     <h2 id="morph3d-h">İnteraktif Mantar Anatomisi</h2>
-    <p id="morph3d-lede" class="field__help">Temsili 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı bir modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.<?= isset(MORPH_BUILDS[$t['scientific_name']]) ? ' Bu türde oranlar ve renk geçişleri tür fotoğraflarına bakılarak tahmin edilmiştir.' : '' ?></p>
+    <p id="morph3d-lede" class="field__help">Temsili 3D morfoloji görselleştirmesi: Kayıtlı morfolojik açıklamalara dayalı bir modeldir, tek başına teşhis aracı değildir. Boyutlar normalize edilmiştir; kayıtlarda bulunmayan ölçüler veya anatomik parçalar gösterilmez.<?= isset(MORPH_BUILDS[$t['scientific_name']]) ? ' Bu türde oranlar ve renkler tür fotoğraflarına bakılarak tahmin edilmiştir.' : '' ?></p>
     <?php if ($glb !== null): // shown by the viewer only once this model has really loaded ?>
     <p id="morph3d-credit" class="field__help" hidden>Hazır 3D model: <?= e($glb['author']) ?>, <a href="<?= e($glb['license_url']) ?>" rel="license noopener noreferrer" target="_blank"><?= e($glb['license']) ?></a> (<a href="<?= e($glb['source']) ?>" rel="noopener noreferrer" target="_blank">kaynak</a>). Türü kontrol eden: <?= e($glb['verified_by']) ?>. Model kayıtlı açıklamalardan üretilmemiştir ve tek başına teşhis aracı değildir.</p>
     <?php endif; ?>

@@ -488,8 +488,9 @@ function taxon_morph_flat(array $taxon): array
 
 /**
  * Proportions of the refined 3D models, in cap radii (cap radius = 1; morel: free scale). Estimated by eye from the species
- * photos, because the record holds no measurements. They set only size and finish: which parts exist, their type and the
- * colour words still come from the stored text. A species without a row keeps the generic schematic model.
+ * photos, because the record holds no measurements. They set size, finish and display colours (these replace the colours read
+ * from the text, except the volva's, so they must agree with the record). Which parts exist and their type still come from the
+ * stored text. A species without a row keeps the generic schematic model.
  * radii: [height 0..1, radius] control points from the ground up.
  */
 const MORPH_BUILDS = [
@@ -517,7 +518,7 @@ const MORPH_BUILDS = [
  * structured parts. The structured veil data lives in annulusInfo / volvaInfo because the flat boolean annulus / volva keys
  * must keep working. Presence is three-valued (present / absent / unknown); unknown never produces a part.
  * Nothing is invented: measurements do not exist in the data, shapes come from keywords in the stored text.
- * Only the proportions in MORPH_BUILDS (key 'build' of a part) are estimated, from the species photos.
+ * Only the proportions in MORPH_BUILDS (key 'build' of a part) and their display colours are estimated, from the species photos.
  */
 function taxon_morph_params(array $taxon): array
 {

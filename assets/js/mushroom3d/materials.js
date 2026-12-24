@@ -335,7 +335,8 @@ export function createMaterials(rand, q, noise) {
     const lines = grid(320, 64, around((c, y, n) => noise.fbm(c * 9, y * 2.6, n * 9, 3)));
     const patches = grid(48, 48, around((c, y, n) => noise.fbm(c * 1.6, y * 1.9 + 5, n * 1.6, 2)));
     const bumps = grid(160, 128, around((c, y, n) => noise.fbm(c * 5, y * 14, n * 5, 2)));
-    const NX = 62, NY = 22, jitter = net && Float32Array.from({ length: NX * NY * 2 }, () => 0.15 + 0.7 * rand());
+    const NX = q.low ? 42 : 62, NY = q.low ? 15 : 22, // enough texels per cell on the small phone texture
+       jitter = net && Float32Array.from({ length: NX * NY * 2 }, () => 0.15 + 0.7 * rand());
     return paint(S, 1.1, (u, v, px) => {
       const fibre = lines(u, v), patch = patches(u, v), bump = bumps(u, v), grain = speck(u, v);
       px[0] = base[0]; px[1] = base[1]; px[2] = base[2];

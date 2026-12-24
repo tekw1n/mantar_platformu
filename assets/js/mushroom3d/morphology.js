@@ -38,7 +38,7 @@ export function buildMushroom(spec, ctx) {
 
   if (type === 'morchelloid') {
     const capBase = spec.stipe.build?.length ?? 0.9;
-    const stipe = spec.stipe.present ? buildStipe({ ...spec.stipe, form: 'hollow' }, ctx, { length: capBase + 0.05, topFlare: 0.1 }) : null;
+    const stipe = spec.stipe.present ? buildStipe({ ...spec.stipe, form: 'hollow' }, ctx, { length: capBase + (spec.stipe.build ? 0.02 : 0.05), topFlare: spec.stipe.build ? 0 : 0.1 }) : null;
     const morel = buildMorelCap(spec.cap, ctx, stipe ? stipe.radiusAt(1) : 0.12);
     const top = stipe ? stipe.centerAt(1) : new THREE.Vector3();
     morel.mesh.position.set(top.x, capBase, top.z);
