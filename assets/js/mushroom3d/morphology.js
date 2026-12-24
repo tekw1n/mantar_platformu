@@ -37,7 +37,7 @@ export function buildMushroom(spec, ctx) {
   }
 
   if (type === 'morchelloid') {
-    const capBase = 0.9;
+    const capBase = spec.stipe.build?.length ?? 0.9;
     const stipe = spec.stipe.present ? buildStipe({ ...spec.stipe, form: 'hollow' }, ctx, { length: capBase + 0.05, topFlare: 0.1 }) : null;
     const morel = buildMorelCap(spec.cap, ctx, stipe ? stipe.radiusAt(1) : 0.12);
     const top = stipe ? stipe.centerAt(1) : new THREE.Vector3();
@@ -60,7 +60,7 @@ export function buildMushroom(spec, ctx) {
   }
 
   // agaricoid / boletoid / chanterelloid share the cap + stalk skeleton
-  const capBase = { agaricoid: 1.0, boletoid: 0.82, chanterelloid: 0.72 }[type] * ({ tapering: 1.12, stout: 0.92 }[spec.stipe.form] ?? 1)
+  const capBase = spec.stipe.build?.length ?? { agaricoid: 1.0, boletoid: 0.82, chanterelloid: 0.72 }[type] * ({ tapering: 1.12, stout: 0.92 }[spec.stipe.form] ?? 1)
     * (spec.stipe.position === 'lateral' ? 0.55 : 1); // side stalks are short
   const cap = buildCap(spec.cap, ctx);
   const L = capBase + cap.innerCenterY + 0.04;
@@ -79,7 +79,7 @@ export function buildMushroom(spec, ctx) {
 
   if (stipe) {
     add('stipe', stipe.mesh);
-    if (spec.annulusInfo.presence === 'present') add('annulus', buildAnnulus(spec.annulusInfo, ctx, stipe, capBase * 0.74).mesh);
+    if (spec.annulusInfo.presence === 'present') add('annulus', buildAnnulus(spec.annulusInfo, ctx, stipe, capBase * (spec.annulusInfo.build?.height ?? 0.74)).mesh);
     if (spec.volvaInfo.presence === 'present') add('volva', buildVolva(spec.volvaInfo, ctx, stipe).mesh);
   }
   return { group, parts };

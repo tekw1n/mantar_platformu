@@ -2,6 +2,7 @@
 // or 'ringed': no free sac, only concentric warty bands on the bulb (Amanita muscaria type).
 import * as THREE from 'three';
 import { fixSeams } from './cap.js';
+import { spline } from './stipe.js';
 import { applyAO } from '../ao.js';
 
 const FORMS = {
@@ -10,6 +11,8 @@ const FORMS = {
   lobed: { H: 0.32, bulge: 1.8, rim: 1.5, lobes: 4 },
   irregular: { H: 0.3, bulge: 1.85, rim: 1.5, lobes: 0 },
 };
+
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function buildBands(spec, ctx, stipe) {
   const { noise, q, materials } = ctx;
@@ -52,22 +55,32 @@ function buildBands(spec, ctx, stipe) {
 export function buildVolva(spec, ctx, stipe) {
   if (spec.form === 'ringed') return buildBands(spec, ctx, stipe);
   const { rand, harmonics, noise, q, materials } = ctx;
-  const f = FORMS[spec.form] ?? FORMS.irregular;
-  const nu = q.volU, nv = q.volV, cols = nu + 1;
+  const { build } = spec;
+  const f = build ? { H: build.height, lobes: 0 } : FORMS[spec.form] ?? FORMS.irregular;
+  const nu = build ? q.volU * 2 : q.volU, nv = build ? q.volV * 2 : q.volV, cols = nu + 1;
   const r0 = stipe.radiusAt(0);
   const lobePhase = rand() * 6.2832;
-  const rim = f.lobes ? ((th) => 0.22 * Math.sin(f.lobes * th + lobePhase)) : harmonics(rand, 3, 6, spec.form === 'irregular' ? 0.2 : 0.05);
+  // a refined sac opened in a few deep tears; the pieces between them stay whole
+  const tears = Array.from({ length: build?.tears ?? 0 }, (_, i) => ({ at: ((i + 0.6 * rand()) / build.tears) * 6.2832, deep: 0.2 + 0.25 * rand(), wide: 0.16 + 0.2 * rand() }));
+  const torn = (th) => tears.reduce((d, t) => {
+    const a = Math.abs(((th - t.at + 9.4248) % 6.2832 + 6.2832) % 6.2832 - Math.PI);
+    return d - t.deep * Math.exp(-Math.pow(a / t.wide, 1.4));
+  }, 0);
+  const rim = build ? torn : f.lobes ? ((th) => 0.22 * Math.sin(f.lobes * th + lobePhase)) : harmonics(rand, 3, 6, spec.form === 'irregular' ? 0.2 : 0.05);
   const wob = harmonics(rand, 2, 3, 0.05);
-  const outerR = (u) => r0 * (1.02 + (f.bulge - 1.02) * Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62) - (f.bulge - f.rim) * Math.max(0, u - 0.55) / 0.45);
+  const sac = build && spline(build.radii);
+  const outerR = (u) => (build ? sac(u) : r0 * (1.02 + (f.bulge - 1.02) * Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62) - (f.bulge - f.rim) * Math.max(0, u - 0.55) / 0.45));
   const c = stipe.centerAt(0);
   const pos = [], uv = [], idx = [];
   // t: 0..1 along the inner wall; it narrows from the rim down onto the stalk
   const ring = (th, u, inner, t) => {
     const H = f.H * (1 + rim(th) + 0.22 * noise.fbm(Math.cos(th) * 3, 63, Math.sin(th) * 3, 2)); // torn rim
-    const rO = outerR(u) * (1 + wob(th)) * (stipe.surfaceRadius(0, th) / r0);
+    const crumple = build ? 1 + 0.16 * noise.fbm(Math.cos(th) * 1.8, 80 + H * u * 3.5, Math.sin(th) * 1.8, 3) * smooth(0, 0.2, u) : 1;
+    const rO = outerR(u) * (1 + wob(th)) * (stipe.surfaceRadius(0, th) / r0) * crumple;
     const onStalk = stipe.surfaceRadius(Math.min(1, (H * u) / stipe.length), th) * 1.02;
     const r = inner ? (rO - 0.03 + 0.022 * u) * (1 - t) + onStalk * t : rO; // wall thins towards the rim
-    return [c.x + r * Math.cos(th), H * u, c.z + r * Math.sin(th)];
+    const y = build && !inner ? H * u - 0.07 * (1 - smooth(0, 0.16, u)) : H * u; // a refined sac closes under the foot of the stalk
+    return [c.x + r * Math.cos(th), y, c.z + r * Math.sin(th)];
   };
   for (let b = 0; b < 2; b++) {
     for (let i = 0; i <= nv; i++) {
@@ -104,7 +117,7 @@ export function buildVolva(spec, ctx, stipe) {
     const v = Math.floor((k % per) / cols) / nv;
     return k < per ? 0.75 + 0.25 * v : 1 - 0.5 * v;
   });
-  const mesh = new THREE.Mesh(geo, materials.volva(spec.color));
+  const mesh = new THREE.Mesh(geo, materials.volva(spec.color, build));
   mesh.name = 'part:volva';
   return { mesh };
 }

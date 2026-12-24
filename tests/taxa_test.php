@@ -132,6 +132,26 @@ check('morph: hostile input stays inside the closed vocabulary (type, shape, sta
     }
     return true;
 })());
+// --- refined proportions (MORPH_BUILDS) ---
+$full = ['cap_features' => 'Turuncu, çizgili şapka', 'gill_pore_features' => 'Lameller sarı, serbest.', 'stipe_volva_features' => 'Sap sarı, halkalı; dipte torba biçimli volva.'];
+$built = static fn(array $p): array => array_keys(array_filter($p, static fn(mixed $v): bool => is_array($v) && isset($v['build'])));
+check('build: a species with a row carries proportions on its parts', $built(taxon_morph_params(['scientific_name' => 'Amanita caesarea'] + $full)) === ['cap', 'hymenophore', 'stipe', 'annulusInfo', 'volvaInfo']);
+check('build: any other species keeps the generic model', $built(taxon_morph_params(['scientific_name' => 'Amanita phalloides'] + $full)) === [] && $built(taxon_morph_params([])) === []);
+check('build: proportions never add a part or a trait the record lacks', ($b = taxon_morph_params(['scientific_name' => 'Amanita caesarea'])) && $b['annulusInfo']['presence'] === 'unknown' && $b['volvaInfo']['presence'] === 'unknown');
+check('build: girth points rise from 0 to 1 with positive radii', (static function (): bool {
+    foreach (MORPH_BUILDS as $parts) {
+        foreach (array_filter(array_column($parts, 'radii')) as $r) {
+            $t = array_column($r, 0);
+            $sorted = array_unique($t);
+            sort($sorted);
+            if ($t !== $sorted || (float)$t[0] !== 0.0 || (float)end($t) !== 1.0 || min(array_column($r, 1)) <= 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+})());
+
 $json = taxon_morph_json(['scientific_name' => '</script><b>', 'cap_features' => 'Kırmızı <b>&"\'', 'gill_pore_features' => null, 'stipe_volva_features' => null], sys_get_temp_dir());
 check('morph json: valid JSON', is_array(json_decode($json, true)) && json_decode($json, true)['capColor'] === '#B03A2E');
 check('morph json: no raw < > & or apostrophe', !preg_match("/[<>&']/", $json));

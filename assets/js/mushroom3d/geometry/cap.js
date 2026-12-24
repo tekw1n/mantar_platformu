@@ -32,9 +32,27 @@ export function fixSeams(geometry, cols, rows, base, poleNormal) {
   if (poleNormal) for (let j = 0; j <= cols; j++) n.setXYZ(base + j, poleNormal[0], poleNormal[1], poleNormal[2]);
 }
 
+/**
+ * Meridian of a refined cap (spec.build). Outside: a superellipse arc that runs past the widest point, so the edge rolls in
+ * and the rows are evenly spaced along the skin. Flesh side: its own, flatter curve, which leaves real flesh at the centre.
+ * Returns [radius, height]; on the flesh side the radius stays proportional to s, as gills and pores expect.
+ */
+function buildMeridian({ height, roll, fullness, hollow }) {
+  const e = 2 / fullness;
+  const arc = (s) => {
+    const a = s * roll * Math.PI / 180, c = Math.cos(a);
+    return [Math.pow(Math.sin(a), e), height * Math.sign(c) * Math.pow(Math.abs(c), e)];
+  };
+  const [rimR, rimY] = arc(1);
+  return (s, inner) => (inner ? [s * rimR * 0.985, rimY + hollow * (1 - Math.pow(s, 2.2))] : arc(s));
+}
+
 export function buildCap(spec, ctx) {
   const { rand, harmonics, noise, q, materials } = ctx;
-  const nu = q.capU, nv = q.capV;
+  const { build } = spec;
+  const nu = build ? q.capU * 2 : q.capU, nv = build ? q.capV * 2 : q.capV;
+  const nvIn = q.capV; // rows of the flesh side
+  const meridian = build && buildMeridian(build);
   const asym = harmonics(rand, 3, 3, 0.05);
   const lift = harmonics(rand, 2, 2, 0.06);
   const irr = spec.shape === 'irregular' ? harmonics(rand, 4, 5, 0.2) : () => 0;
@@ -63,7 +81,7 @@ export function buildCap(spec, ctx) {
 
   // Lumps, a lopsided outline and a ragged edge. One value per (s, theta) for BOTH surfaces, so the thin flesh never
   // self-intersects and everything hung on sampleInner follows. Frequencies stay low: capU is only 40 on compact devices.
-  const lump = spec.shape === 'flat' || spec.shape === 'shell' ? 0.028 : 0.062; // flat caps are low: keep the profile readable
+  const lump = build ? 0.1 : spec.shape === 'flat' || spec.shape === 'shell' ? 0.028 : 0.062; // flat caps are low: keep the profile readable
   // a visibly wavy edge is a diagnostic trait: only species recorded as such get the full amount
   const wavyEdge = spec.margin === 'wavy' || spec.margin === 'irregular';
   const ragged = wavyEdge ? 0.04 : 0.01;
@@ -79,6 +97,14 @@ export function buildCap(spec, ctx) {
 
   /** Point on the outer (inner=false) or flesh-side (inner=true) surface. s in [0,1] centre -> rim. */
   function surface(s, th, inner, out = new THREE.Vector3()) {
+    if (build) {
+      const [mr, my] = meridian(s, inner);
+      const o = organic(s, th);
+      const c = Math.cos(th), n = Math.sin(th);
+      const sag = 0.1 * noise.fbm(c * 0.9, 37.1, n * 0.9, 2) * s * s; // one side hangs lower: no turned-on-a-lathe rim
+      const rr = mr * (1 + 0.5 * asym(th) * s) * o.r;
+      return out.set(rr * c, my * (1 + lift(th) * 0.5 * s) + o.y + sag, rr * n);
+    }
     const [dr, dy] = margin(th);
     let r = R * s * (1 + asym(th) * s + dr * s * s * s);
     let y = heightProfile(spec.shape, s, irr(th)) * (1 + lift(th) * 0.5 * s) + dy * s * s * s;
@@ -99,16 +125,20 @@ export function buildCap(spec, ctx) {
 
   const cols = nu + 1;
   const per = (nv + 1) * cols;
-  const pos = new Float32Array(per * 2 * 3);
-  const uv = new Float32Array(per * 2 * 2);
+  const total = per + (nvIn + 1) * cols;
+  const pos = new Float32Array(total * 3);
+  const uv = new Float32Array(total * 2);
   const p = new THREE.Vector3();
   for (let b = 0; b < 2; b++) {
-    for (let i = 0; i <= nv; i++) {
+    const rows = b ? nvIn : nv;
+    for (let i = 0; i <= rows; i++) {
       for (let j = 0; j <= nu; j++) {
         const k = b * per + i * cols + j;
-        surface(i / nv, (j / nu) * Math.PI * 2, b === 1, p);
+        const s = i / rows, th = (j / nu) * Math.PI * 2;
+        surface(s, th, b === 1, p);
         pos.set([p.x, p.y, p.z], k * 3);
-        uv.set([j / nu, i / nv], k * 2);
+        // refined caps use a disc map (centre of the texture = centre of the cap): no pinched pole, no seam
+        uv.set(build ? [0.5 + 0.5 * s * Math.cos(th), 0.5 + 0.5 * s * Math.sin(th)] : [j / nu, s], k * 2);
       }
     }
   }
@@ -117,12 +147,13 @@ export function buildCap(spec, ctx) {
     for (let j = 0; j < nu; j++) {
       const a = i * cols + j, b = a + 1, c = a + cols, d = c + 1;
       outer.push(a, b, c, b, d, c);
+      if (i >= nvIn) continue;
       const A = per + a, B = per + b, C = per + c, D = per + d;
       rest.push(A, C, B, B, C, D);
     }
   }
   for (let j = 0; j < nu; j++) { // rim band, facing outwards
-    const o0 = nv * cols + j, o1 = o0 + 1, n0 = per + o0, n1 = per + o1;
+    const o0 = nv * cols + j, o1 = o0 + 1, n0 = per + nvIn * cols + j, n1 = n0 + 1;
     rest.push(o0, o1, n0, o1, n1, n0);
   }
   const geo = new THREE.BufferGeometry();
@@ -133,12 +164,12 @@ export function buildCap(spec, ctx) {
   geo.addGroup(outer.length, rest.length, 1);
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, 0, [0, 1, 0]);
-  fixSeams(geo, nu, nv, per, [0, -1, 0]);
+  fixSeams(geo, nu, nvIn, per, [0, -1, 0]);
 
   // underside: darkest around the stalk, open at the rim
-  applyAO(geo, (k) => (k < per ? 1 : 0.55 + 0.45 * Math.pow(Math.floor((k - per) / cols) / nv, 2)));
+  applyAO(geo, (k) => (k < per ? 1 : (build ? 0.75 : 0.55) + (build ? 0.25 : 0.45) * Math.pow(Math.floor((k - per) / cols) / nvIn, 2)));
 
-  const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion' }));
+  const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion', build, margin: spec.margin }));
   mesh.name = 'part:pileus';
   return {
     mesh,

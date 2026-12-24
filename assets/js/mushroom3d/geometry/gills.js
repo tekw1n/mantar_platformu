@@ -16,9 +16,10 @@ function depth(attachment, u) {
 /** capPos: position of the cap group (blades are built in cap-local space). */
 export function buildGills(spec, ctx, cap, stipe, capPos) {
   const { hymenium: rand, q, materials } = ctx;
-  const N = q.gills, M = q.gillSteps;
-  const D = 0.13;
-  const base = new THREE.Color(spec.color);
+  const N = spec.build ? Math.max(144, q.gills) : q.gills, M = q.gillSteps;
+  const { build } = spec;
+  const D = build?.depth ?? 0.13;
+  const base = new THREE.Color(build?.color ?? spec.color);
   const pos = [], col = [], idx = [];
   const T = new THREE.Vector3();
   const tint = new THREE.Color();
@@ -40,9 +41,9 @@ export function buildGills(spec, ctx, cap, stipe, capPos) {
     for (const { top, bot, open, tone } of stations) {
       pos.push(top.x - tx * W_ROOT, top.y, top.z - tz * W_ROOT, top.x + tx * W_ROOT, top.y, top.z + tz * W_ROOT,
         bot.x - tx * W_EDGE, bot.y, bot.z - tz * W_EDGE, bot.x + tx * W_EDGE, bot.y, bot.z + tz * W_EDGE);
-      tint.copy(base).multiplyScalar(0.6 + 0.15 * open); // blade root: deep in the crevice
+      tint.copy(base).multiplyScalar((build ? 0.72 : 0.6) + 0.15 * open); // blade root: deep in the crevice
       col.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
-      tint.copy(base).multiplyScalar(tone * (0.75 + 0.25 * open));
+      tint.copy(base).multiplyScalar(tone * (build ? 0.9 + 0.1 * open : 0.75 + 0.25 * open));
       col.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
     }
     const n = stations.length - 1;
@@ -70,7 +71,8 @@ export function buildGills(spec, ctx, cap, stipe, capPos) {
       const s = sa + (sb - sa) * u;
       cap.sampleInner(s, th, T);
       T.y += 0.012; // sink the blade into the flesh: no gap
-      const d = D * depth(spec.attachment, u) * (frac > 0.5 ? 0.85 : 1);
+      const d = D * depth(spec.attachment, u) * (frac > 0.5 ? 0.85 : 1)
+        * (build ? 1 - 0.8 * Math.pow(Math.max(0, (s - 0.7) / 0.27), 2) : 1); // refined blades run out into the thin edge
       stations.push({ top: T.clone(), bot: new THREE.Vector3(T.x, T.y - d, T.z), open: Math.min(1, Math.max(0, (s - 0.08) / 0.89)), tone });
     }
     if (spec.attachment === 'decurrent' && stipe && frac === 0) { // long blades run down the stalk and fade out

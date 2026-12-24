@@ -487,10 +487,37 @@ function taxon_morph_flat(array $taxon): array
 }
 
 /**
+ * Proportions of the refined 3D models, in cap radii (cap radius = 1; morel: free scale). Estimated by eye from the species
+ * photos, because the record holds no measurements. They set only size and finish: which parts exist, their type and the
+ * colour words still come from the stored text. A species without a row keeps the generic schematic model.
+ * radii: [height 0..1, radius] control points from the ground up.
+ */
+const MORPH_BUILDS = [
+    'Amanita caesarea' => [
+        // roll: degrees the skin runs over the edge (90 = widest point); fullness 2 = ellipse; hollow: depth of the underside
+        'cap'         => ['height' => 0.7, 'roll' => 100, 'fullness' => 2.0, 'hollow' => 0.42, 'colors' => ['#C23A12', '#D9541A', '#E8962A'], 'flesh' => '#FFE7A6'],
+        'hymenophore' => ['depth' => 0.15, 'color' => '#FFD56A'],
+        'stipe'       => ['length' => 1.75, 'radii' => [[0, 0.08], [0.05, 0.19], [0.2, 0.23], [0.55, 0.2], [1, 0.165]], 'color' => '#FFD26A', 'fibres' => 0.6],
+        'annulus'     => ['reach' => 0.07, 'drop' => 0.34, 'height' => 0.86, 'color' => '#FFCF6A'],
+        'volva'       => ['height' => 0.6, 'radii' => [[0, 0.01], [0.06, 0.22], [0.18, 0.33], [0.45, 0.36], [0.8, 0.315], [1, 0.345]], 'tears' => 3],
+    ],
+    'Boletus edulis' => [
+        'cap'         => ['height' => 0.5, 'roll' => 112, 'fullness' => 2.0, 'hollow' => 0.04, 'colors' => ['#6E3D1C', '#8A5229', '#C29562'], 'flesh' => '#FFF4DE'],
+        'hymenophore' => ['depth' => 0.16, 'color' => '#FFF2D6'],
+        'stipe'       => ['length' => 1.35, 'radii' => [[0, 0.1], [0.03, 0.27], [0.1, 0.37], [0.3, 0.415], [0.65, 0.345], [1, 0.28]], 'color' => '#E2C7A0', 'fibres' => 0.6],
+    ],
+    'Morchella esculenta' => [
+        'cap'         => ['height' => 1.12, 'radius' => 0.5, 'cells' => 125, 'depth' => 0.1, 'colors' => ['#3E2511', '#8A5C2E', '#C99B60']],
+        'stipe'       => ['length' => 0.72, 'radii' => [[0, 0.33], [0.2, 0.285], [0.6, 0.235], [1, 0.25]], 'color' => '#F1E2C4', 'fibres' => 0.35],
+    ],
+];
+
+/**
  * Full anatomy description for the 3D viewer: the flat keys of taxon_morph_flat() (kept for compatibility) plus
  * structured parts. The structured veil data lives in annulusInfo / volvaInfo because the flat boolean annulus / volva keys
  * must keep working. Presence is three-valued (present / absent / unknown); unknown never produces a part.
  * Nothing is invented: measurements do not exist in the data, shapes come from keywords in the stored text.
+ * Only the proportions in MORPH_BUILDS (key 'build' of a part) are estimated, from the species photos.
  */
 function taxon_morph_params(array $taxon): array
 {
@@ -619,7 +646,7 @@ function taxon_morph_params(array $taxon): array
         $parts[] = ['id' => $id, 'label' => MORPH_PARTS[$id], 'text' => $txt($text), 'defaults' => $assumed($defaults[$id])];
     }
 
-    return $flat + [
+    $params = $flat + [
         'fruitingBodyType' => $type,
         'cap'         => ['present' => !$hypogeous, 'shape' => $shape, 'color' => $capHex, 'surface' => $surface, 'margin' => $margin, 'pattern' => $capPattern, 'veil' => $veil],
         'hymenophore' => ['type' => $hType, 'attachment' => $attach, 'color' => morph_color($gill, $hType === 'false_gills' ? $capHex : '#E6DCC8')], // ridges are cap tissue: no colour word -> cap colour
@@ -630,6 +657,10 @@ function taxon_morph_params(array $taxon): array
         'parts'       => $parts,
         'seed'        => crc32((string)($taxon['scientific_name'] ?? '')) & 0x7fffffff,
     ];
+    foreach (MORPH_BUILDS[$taxon['scientific_name'] ?? ''] ?? [] as $part => $build) {
+        $params[['annulus' => 'annulusInfo', 'volva' => 'volvaInfo'][$part] ?? $part]['build'] = $build;
+    }
+    return $params;
 }
 
 /**
