@@ -27,7 +27,7 @@ export function buildPores(spec, ctx, cap, stipe, capPos) {
     cap.sampleInner(s, th + 0.02, B).sub(P);
     n.crossVectors(B, A).normalize();
     if (n.y > 0) n.negate();
-    const d = DEPTH * (0.45 + 0.55 * smooth(s0, s0 + 0.2, s)) * (1 - 0.65 * smooth(0.75, 0.97, s));
+    const d = (spec.build?.depth ?? DEPTH) * (0.45 + 0.55 * smooth(s0, s0 + 0.2, s)) * (spec.build ? 1 - 0.95 * smooth(0.6, 0.97, s) : 1 - 0.65 * smooth(0.75, 0.97, s)); // refined: bulges, then curves up into the edge
     return P.addScaledVector(n, 0.004 + d * depth).clone();
   }
 
@@ -66,7 +66,7 @@ export function buildPores(spec, ctx, cap, stipe, capPos) {
   geo.computeVertexNormals();
   fixSeams(geo, nu, nv, surface, null);
   applyAO(geo, (k) => ao[k]);
-  const mesh = new THREE.Mesh(geo, materials.pores(spec.color));
+  const mesh = new THREE.Mesh(geo, materials.pores(spec.build?.color ?? spec.color, Boolean(spec.build)));
   mesh.name = 'part:pores';
   return { mesh };
 }

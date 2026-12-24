@@ -14,10 +14,25 @@ const FORMS = {
 };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** Smooth curve through [x, y] control points with rising x (cubic Hermite, slopes from the neighbours). */
+export function spline(pts) {
+  const slope = pts.map((_, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    return (b[1] - a[1]) / (b[0] - a[0]);
+  });
+  return (x) => {
+    let i = 0;
+    while (i < pts.length - 2 && x > pts[i + 1][0]) i++;
+    const h = pts[i + 1][0] - pts[i][0], t = Math.min(1, Math.max(0, (x - pts[i][0]) / h)), t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * pts[i][1] + (t3 - 2 * t2 + t) * h * slope[i] + (3 * t2 - 2 * t3) * pts[i + 1][1] + (t3 - t2) * h * slope[i + 1];
+  };
+}
+
 /** opts: { length, topFlare }. y runs 0 (ground) .. length (inside the cap flesh). */
 export function buildStipe(spec, ctx, opts) {
   const { rand, harmonics, noise, q, materials } = ctx;
-  const nu = q.stipeU, nv = q.stipeV, L = opts.length;
+  const { build } = spec;
+  const nu = build ? q.stipeU * 2 : q.stipeU, nv = build ? q.stipeV * 2 : q.stipeV, L = opts.length;
   const r0 = 0.12 * spec.thickness;
   const form = FORMS[spec.form] ?? FORMS.cylindrical;
   const ang = rand() * Math.PI * 2;
@@ -26,7 +41,8 @@ export function buildStipe(spec, ctx, opts) {
   const ph = rand() * 6.2832;
 
   const swell = ['bulbous', 'tapering', 'hollow'].includes(spec.form) ? 0 : 0.18; // natural thickening at the foot
-  const radiusAt = (t) => r0 * form(t) * (1 + swell * Math.exp(-Math.pow(t / 0.16, 2))) * (1 + opts.topFlare * Math.pow(smooth(0.8, 1, t), 2));
+  const girth = build && spline(build.radii);
+  const radiusAt = (t) => (build ? girth(t) : r0 * form(t) * (1 + swell * Math.exp(-Math.pow(t / 0.16, 2)))) * (1 + opts.topFlare * Math.pow(smooth(0.8, 1, t), 2));
   const centerAt = (t, out = new THREE.Vector3()) => {
     const d = bend * Math.sin(Math.PI * 0.8 * t);
     return out.set(Math.cos(ang) * d, t * L, Math.sin(ang) * d);
@@ -101,7 +117,7 @@ export function buildStipe(spec, ctx, opts) {
     return (1 - 0.45 * smooth(0.7, 1, t)) * (0.8 + 0.2 * smooth(0, 0.12, t));
   });
 
-  const mesh = new THREE.Mesh(geo, materials.stipe(spec.color, spec.pattern));
+  const mesh = new THREE.Mesh(geo, materials.stipe(spec.color, spec.pattern, build && { ...build, height: L }));
   mesh.name = 'part:stipe';
   return {
     mesh,

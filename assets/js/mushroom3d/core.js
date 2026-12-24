@@ -50,14 +50,14 @@ export function disposeObject(root) {
   });
 }
 
-export function createViewer(stage, { reduced, q, governor, onSlow }) {
+export function createViewer(stage, { reduced, q, governor, onSlow, softShadow = false }) {
   const renderer = new THREE.WebGLRenderer({ antialias: !q.low, alpha: true, powerPreference: 'high-performance' }); // throws without WebGL
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.86;
   renderer.localClippingEnabled = true; // used by the hypogeous cut-away window
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = softShadow ? THREE.VSMShadowMap : THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // model and key light never move: draw the shadow only when refreshShadow() asks
   renderer.domElement.className = 'morph3d__canvas';
   stage.appendChild(renderer.domElement);
@@ -86,6 +86,7 @@ export function createViewer(stage, { reduced, q, governor, onSlow }) {
   key.shadow.mapSize.set(q.shadow, q.shadow);
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.03;
+  if (softShadow) { key.shadow.radius = q.shadow / 120; key.shadow.blurSamples = 16; } // same softness on both map sizes
   const rim = new THREE.DirectionalLight(0xffffff, 0.6);
   rim.position.set(-1, 3, -4);
   const under = new THREE.DirectionalLight(0xfff0dc, 1.0); // the room is dim from below: keep gills and pores readable

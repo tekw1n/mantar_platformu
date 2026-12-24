@@ -247,6 +247,116 @@ export function createMaterials(rand, q, noise) {
     g.globalAlpha = hg.globalAlpha = 1;
   }
 
+  /**
+   * Refined skins: one pixel pass. fn(x, y, px) gets texture coordinates in 0..1 (y up) and fills px with
+   * [r, g, b, height, roughness], all 0..255. Returns ready texture slots.
+   */
+  function paint(size, strength, fn) {
+    const c = canvas(size), h = canvas(size);
+    const g = c.getContext('2d'), hg = h.getContext('2d');
+    const img = g.createImageData(size, size), relief = hg.createImageData(size, size);
+    const px = [0, 0, 0, 128, 200];
+    for (let j = 0, k = 0; j < size; j++) {
+      for (let i = 0; i < size; i++, k += 4) {
+        fn((i + 0.5) / size, 1 - (j + 0.5) / size, px);
+        img.data[k] = px[0]; img.data[k + 1] = px[1]; img.data[k + 2] = px[2]; img.data[k + 3] = 255;
+        relief.data[k] = px[3]; relief.data[k + 1] = px[4]; relief.data[k + 3] = 255; // red: height, green: roughness (three.js reads green)
+      }
+    }
+    g.putImageData(img, 0, 0);
+    hg.putImageData(relief, 0, 0);
+    const slots = { map: texture(c, true), roughnessMap: texture(h, false), normalMap: normalMap(h, strength, {}) };
+    Object.values(slots).forEach((t) => { t.wrapT = THREE.ClampToEdgeWrapping; }); // the pale top must not bleed into the foot
+    return { ...slots, roughness: 1 };
+  }
+  /** fn(u, v) sampled on a coarse grid and read back smoothly: noise per pixel would take a second. */
+  function grid(nu, nv, fn) {
+    const cols = nu + 1, a = new Float32Array(cols * (nv + 1));
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) a[j * cols + i] = fn(i / nu, j / nv);
+    return (u, v) => {
+      const x = u * nu, y = v * nv, i = Math.min(nu - 1, x | 0), j = Math.min(nv - 1, y | 0), fx = x - i, fy = y - j, k = j * cols + i;
+      return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fy) + (a[k + cols] * (1 - fx) + a[k + cols + 1] * fx) * fy;
+    };
+  }
+  const bytes = (hex) => { const n = new THREE.Color(hex).getHex(THREE.SRGBColorSpace); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const mix = (px, to, t) => { for (let n = 0; n < 3; n++) px[n] += (to[n] - px[n]) * t; };
+  const speck = (x, y) => (Math.imul((x * 4096 | 0) * 73856093 ^ (y * 4096 | 0) * 19349663, 0x27d4eb2d) >>> 24) / 255 - 0.5;
+
+  /** Skin of a refined cap, on the disc map of buildCap: colour runs from the centre to the edge. */
+  function capSkin({ colors }, margin, moist) {
+    const [inner, middle, edge] = colors.map(bytes);
+    const pale = bytes('#F4DC94');
+    const patches = grid(48, 48, (u, v) => noise.fbm(u * 3.6, 3.3, v * 3.6, 3));
+    const dents = grid(160, 160, (u, v) => noise.fbm(u * 18, 1.7, v * 18, 2));
+    // polar fields: first coordinate = angle, second = distance from the centre
+    const fibres = grid(720, 8, (a, s) => noise.noise(Math.cos(a * 6.2832) * 34, s * 3, Math.sin(a * 6.2832) * 34));
+    const drift = grid(180, 1, (a) => noise.noise(Math.cos(a * 6.2832) * 6, 8.1, Math.sin(a * 6.2832) * 6));
+    return paint(S * 2, 0.9, (u, v, px) => {
+      const x = u * 2 - 1, y = v * 2 - 1, s = Math.min(1, Math.sqrt(x * x + y * y)), turn = Math.atan2(y, x) / 6.2832 + 0.5;
+      const patch = patches(u, v), dent = dents(u, v);
+      const fibre = (moist ? 0.4 : 1) * fibres(turn, s) * ramp(0.35, 0.95, s); // fine lines in the skin, only near the edge
+      const grain = speck(u, v);
+      const at = s + 0.16 * patch + 0.03 * fibre;
+      px[0] = inner[0]; px[1] = inner[1]; px[2] = inner[2];
+      mix(px, middle, ramp(0.1, 0.62, at));
+      mix(px, edge, ramp(moist ? 0.68 : 0.62, moist ? 0.94 : 1.02, at));
+      px[3] = 128 + 12 * fibre + 3 * grain + (moist ? 26 : 9) * dent;
+      px[4] = (moist ? 122 : 112) + 50 * patch + 22 * dent;
+      if (margin === 'striate') { // fine grooves on the outermost skin; the pale flesh shows through them
+        const groove = Math.pow(0.5 + 0.5 * Math.cos(turn * 6.2832 * 104 + 6 * drift(turn, 0)), 2);
+        const reach = ramp(0.86 + 0.06 * drift(turn, 0), 1, s);
+        mix(px, pale, 0.75 * groove * reach);
+        px[3] -= 90 * groove * reach;
+      }
+      const tone = 1 + 0.04 * fibre + 0.035 * grain + 0.1 * patch + 0.06 * dent;
+      px[0] *= tone; px[1] *= tone; px[2] *= tone;
+    });
+  }
+
+  /** Distance to the border between the two nearest cells of a jittered nx * ny grid that wraps in x and y. */
+  function cellEdge(gx, gy, nx, ny, jitter) {
+    let d1 = 9, d2 = 9;
+    for (let j = -1; j <= 1; j++) {
+      for (let i = -1; i <= 1; i++) {
+        const cx = Math.floor(gx) + i, cy = Math.floor(gy) + j, id = ((cy + ny) % ny) * nx + ((cx + nx) % nx);
+        const dx = gx - cx - jitter[id * 2], dy = gy - cy - jitter[id * 2 + 1], d = dx * dx + dy * dy;
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      }
+    }
+    return Math.sqrt(d2) - Math.sqrt(d1);
+  }
+
+  /** Refined stalk or sac: fibres along the height, paler top, soil on the foot, optional raised net. */
+  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1 }, net) {
+    const base = bytes(hex), dirt = bytes('#7A6248'), white = bytes('#FBF5E6');
+    const shade = base.map((b, i) => b * [0.8, 0.72, 0.6][i]);
+    const around = (f) => (u, v) => f(Math.cos(u * 6.2832), v * height, Math.sin(u * 6.2832));
+    const lines = grid(320, 64, around((c, y, n) => noise.fbm(c * 9, y * 2.6, n * 9, 3)));
+    const patches = grid(48, 48, around((c, y, n) => noise.fbm(c * 1.6, y * 1.9 + 5, n * 1.6, 2)));
+    const bumps = grid(160, 128, around((c, y, n) => noise.fbm(c * 5, y * 14, n * 5, 2)));
+    const NX = q.low ? 42 : 62, NY = q.low ? 15 : 22, // enough texels per cell on the small phone texture
+       jitter = net && Float32Array.from({ length: NX * NY * 2 }, () => 0.15 + 0.7 * rand());
+    return paint(S, 1.1, (u, v, px) => {
+      const fibre = lines(u, v), patch = patches(u, v), bump = bumps(u, v), grain = speck(u, v);
+      px[0] = base[0]; px[1] = base[1]; px[2] = base[2];
+      mix(px, shade, Math.min(0.8, Math.max(0, 0.22 + 0.55 * fibre * fibres + 0.5 * patch)));
+      mix(px, white, 0.3 * ramp(0.7, 1, v));
+      px[3] = 128 + 60 * fibre * fibres + 16 * grain + 80 * bump * (1.2 - fibres);
+      px[4] = 205 + 30 * patch;
+      if (net) { // pale raised mesh with tall cells, strongest under the cap
+        const wall = 1 - ramp(0.02, 0.26, cellEdge(u * NX, v * NY + 0.5 * patch, NX, NY, jitter));
+        const reach = ramp(0.22, 0.75, v + 0.12 * patch);
+        mix(px, shade, 0.2 * (1 - wall) * reach);
+        mix(px, white, 0.7 * wall * reach);
+        px[3] += 80 * wall * reach;
+      }
+      mix(px, dirt, soil * ramp(0.24, 0, v - 0.14 * fibre - 0.1 * patch));
+      const tone = 1 + 0.05 * grain;
+      px[0] *= tone; px[1] *= tone; px[2] *= tone;
+    });
+  }
+
   /** Tileable Voronoi pores: dark openings, pale walls. Fixed hash, so it takes nothing from the seeded stream. */
   function poreMaps(hex, size = 256, cells = 32) {
     const c = canvas(size), h = canvas(size);
@@ -310,7 +420,14 @@ export function createMaterials(rand, q, noise) {
 
   return {
     /** [outer textured, inner flesh] for the two material groups of the cap. */
-    cap(hex, surface, { pattern = 'none', veil = null, toast = false } = {}) {
+    cap(hex, surface, { pattern = 'none', veil = null, toast = false, build = null, margin } = {}) {
+      if (build) {
+        const moist = surface === 'moist';
+        const slots = { ...capSkin(build, margin, moist), side: THREE.DoubleSide, vertexColors: true };
+        const skin = track(moist ? new THREE.MeshPhysicalMaterial({ ...slots, clearcoat: 0.12, clearcoatRoughness: 0.4 }) : new THREE.MeshStandardMaterial(slots));
+        const under = soften(track(new THREE.MeshStandardMaterial({ color: build.flesh, roughness: 0.8, side: THREE.DoubleSide, vertexColors: true })));
+        return [soften(skin), under];
+      }
       const decorated = veil || pattern !== 'none';
       // coarse scales sit on a pale ground, otherwise they vanish into their own colour
       const ground = pattern === 'coarse' ? css(new THREE.Color(hex).lerp(new THREE.Color('#e6d6b8'), 0.65)) : hex;
@@ -329,7 +446,8 @@ export function createMaterials(rand, q, noise) {
       const flesh = soften(track(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color('#f3ead8'), 0.7), roughness: 0.85, side: THREE.DoubleSide, vertexColors: true })));
       return [outer, flesh];
     },
-    stipe(hex, pattern = 'none') {
+    stipe(hex, pattern = 'none', build = null) {
+      if (build) return soften(track(new THREE.MeshStandardMaterial({ ...stalkSkin(build.color, build, pattern === 'reticulate'), side: THREE.DoubleSide, vertexColors: true })));
       // a pale net needs a darker ground to be readable; patterned stalks must not repeat along the height
       const ground = pattern === 'reticulate' ? css(new THREE.Color(hex).lerp(new THREE.Color('#a87a48'), 0.55)) : hex;
       const maps = surfaceMaps(ground, 'fibrous', Math.min(S, 256), pattern === 'none' ? 2 : 1);
@@ -347,15 +465,18 @@ export function createMaterials(rand, q, noise) {
     vertexColored(rough = 0.75, flat = false) {
       return soften(track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide, flatShading: flat })));
     },
-    pores(hex) {
+    pores(hex, bright = false) {
       const { map, bump } = poreMaps(hex);
       const normal = normalMap(bump.image, 1.4, { wrapV: true }, 2, 2);
-      return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
+      const m = track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughness: 0.85, side: THREE.DoubleSide, vertexColors: true }));
+      if (bright) m.color.setScalar(1.3); // the stage is dim from below: recorded white pores must not read as grey
+      return bright ? soften(m) : m;
     },
     veil(hex) {
       return soften(track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide, vertexColors: true })));
     },
-    volva(hex) {
+    volva(hex, build = null) {
+      if (build) return soften(track(new THREE.MeshStandardMaterial({ ...stalkSkin(hex, { ...build, soil: 0.6, fibres: 0.5 }), side: THREE.DoubleSide, vertexColors: true })));
       const maps = surfaceMaps(hex, 'pruinose', Math.min(S, 256));
       mottle(maps, false);
       const { map, bump } = maps;
