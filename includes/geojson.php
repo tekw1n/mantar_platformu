@@ -182,6 +182,7 @@ function geojson_province_feature(array $r): array
     $unconfirmed = $r['reported_name'] !== null;
     return geojson_external_feature($r, 'province-' . (int)$r['id'], 'province', ($unconfirmed ? ['scientific_name' => $r['reported_name'], 'common_name_tr' => null] : []) + [
         'species_unconfirmed' => $unconfirmed,
+        'province'            => $r['province'], // the map shades this province
         'locality_name'       => $r['province'] . ' (il geneli)',
         'seasons'             => implode(', ', array_map(static fn(string $s): string => SEASONS[$s], season_set($r['seasons']))),
         'source_name'         => $r['source_name'],
