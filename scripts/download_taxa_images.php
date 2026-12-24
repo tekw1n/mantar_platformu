@@ -3,6 +3,7 @@ declare(strict_types=1);
 // Fetch one open-licence photo per taxon from Wikimedia Commons into assets/img/taxa/<slug>.jpg.
 //   /opt/lampp/bin/php scripts/download_taxa_images.php [--force]
 //   /opt/lampp/bin/php scripts/download_taxa_images.php --recipes   (hand-picked dish photos into assets/img/recipes/)
+//   /opt/lampp/bin/php scripts/download_taxa_images.php --picked    (hand-picked species photos, TAXON_FILES)
 // Re-running skips taxa whose image_path points at a valid file. Local DB only (config/config.php).
 
 if (PHP_SAPI !== 'cli') {
@@ -26,6 +27,11 @@ const RECIPE_FILES = [
     'Morchella esculenta' => 'File:Omelette aux morilles et pensées 01.jpg',
     'Armillaria mellea' => 'File:Honey mushrooms cooked.jpg',
     'Terfezia boudieri' => 'File:Trueffel Wuesten (4).JPG',
+];
+// The search below ranks by name and size only. These two were chosen by eye because its pick hid the traits that identify the species.
+const TAXON_FILES = [
+    'Amanita muscaria' => 'File:Fliegenpilz fly agaric Amanita muscaria.JPG',
+    'Cantharellus cibarius' => 'File:2007-07-14 Cantharellus cibarius cropped.jpg',
 ];
 const MAX_WIDTH = 800;
 ini_set('memory_limit', '512M');
@@ -98,15 +104,15 @@ function save_jpeg(string $bytes, string $dest): bool
     return $ok;
 }
 
-/** Dish photos were chosen by eye, so the exact Commons file is named here; licence, host and size are still checked. */
-function download_recipe_photos(string $dir): bool
+/** These photos were chosen by eye, so the exact Commons file is named here; licence, host and size are still checked. */
+function download_picked_photos(array $files, string $rel, PDOStatement $upd): bool
 {
+    $dir = __DIR__ . '/../' . $rel;
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
     }
-    $upd = db()->prepare("UPDATE taxa SET recipe_image_path = ?, recipe_image_credit = ? WHERE scientific_name = ? AND edibility = 'edible'");
     $ok  = true;
-    foreach (RECIPE_FILES as $name => $title) {
+    foreach ($files as $name => $title) {
         $slug = taxon_slug($name);
         $body = http_get('https://commons.wikimedia.org/w/api.php?' . http_build_query([
             'action' => 'query', 'format' => 'json', 'titles' => $title, 'prop' => 'imageinfo', 'iiprop' => 'url|extmetadata|size|mime',
@@ -123,7 +129,7 @@ function download_recipe_photos(string $dir): bool
             $ok = false;
             continue;
         }
-        $upd->execute(["assets/img/recipes/$slug.jpg", commons_credit(commons_clean_artist((string)($ii['extmetadata']['Artist']['value'] ?? '')), $lic), $name]);
+        $upd->execute(["$rel/$slug.jpg", commons_credit(commons_clean_artist((string)($ii['extmetadata']['Artist']['value'] ?? '')), $lic), $name]);
         echo "OK    $name  $lic  $title\n";
         usleep(2_000_000);
     }
@@ -131,7 +137,10 @@ function download_recipe_photos(string $dir): bool
 }
 
 if (in_array('--recipes', $argv, true)) {
-    exit(download_recipe_photos(__DIR__ . '/../assets/img/recipes') ? 0 : 1);
+    exit(download_picked_photos(RECIPE_FILES, 'assets/img/recipes', db()->prepare("UPDATE taxa SET recipe_image_path = ?, recipe_image_credit = ? WHERE scientific_name = ? AND edibility = 'edible'")) ? 0 : 1);
+}
+if (in_array('--picked', $argv, true)) {
+    exit(download_picked_photos(TAXON_FILES, 'assets/img/taxa', db()->prepare('UPDATE taxa SET image_path = ?, image_credit = ? WHERE scientific_name = ?')) ? 0 : 1);
 }
 
 if (!is_dir($dir)) {
@@ -146,7 +155,7 @@ foreach (db()->query('SELECT id, scientific_name, image_path FROM taxa ORDER BY 
     $rel  = "assets/img/taxa/$slug.jpg";
     $dest = "$dir/$slug.jpg";
 
-    if (!$force && $t['image_path'] === $rel && is_file($dest) && @getimagesize($dest) !== false) {
+    if ((!$force || isset(TAXON_FILES[$name])) && $t['image_path'] === $rel && is_file($dest) && @getimagesize($dest) !== false) {
         echo "SKIP  $name (already present)\n";
         continue;
     }

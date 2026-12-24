@@ -210,9 +210,9 @@ INSERT INTO observations (occurrence_id, user_id, taxon_id, scientific_name, dec
 -- Taxon photos from Wikimedia Commons (scripts/download_taxa_images.php); idempotent.
 UPDATE taxa SET image_path = 'assets/img/taxa/amanita-caesarea.jpg', image_credit = 'Lazaregagnidze — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita caesarea';
 UPDATE taxa SET image_path = 'assets/img/taxa/amanita-phalloides.jpg', image_credit = 'George Chernilevsky — CC BY 4.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita phalloides';
-UPDATE taxa SET image_path = 'assets/img/taxa/amanita-muscaria.jpg', image_credit = 'Reinhold Möller Ermell — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita muscaria';
+UPDATE taxa SET image_path = 'assets/img/taxa/amanita-muscaria.jpg', image_credit = 'Holger Krisp — CC BY 3.0 — Wikimedia Commons' WHERE scientific_name = 'Amanita muscaria';
 UPDATE taxa SET image_path = 'assets/img/taxa/boletus-edulis.jpg', image_credit = 'George Chernilevsky — CC BY 4.0 — Wikimedia Commons' WHERE scientific_name = 'Boletus edulis';
-UPDATE taxa SET image_path = 'assets/img/taxa/cantharellus-cibarius.jpg', image_credit = 'George Chernilevsky — Public domain — Wikimedia Commons' WHERE scientific_name = 'Cantharellus cibarius';
+UPDATE taxa SET image_path = 'assets/img/taxa/cantharellus-cibarius.jpg', image_credit = 'Andreas Kunze — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Cantharellus cibarius';
 UPDATE taxa SET image_path = 'assets/img/taxa/omphalotus-olearius.jpg', image_credit = 'Björn S... — CC BY-SA 2.0 — Wikimedia Commons' WHERE scientific_name = 'Omphalotus olearius';
 UPDATE taxa SET image_path = 'assets/img/taxa/agaricus-campestris.jpg', image_credit = 'Nissimnanach — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Agaricus campestris';
 UPDATE taxa SET image_path = 'assets/img/taxa/agaricus-xanthodermus.jpg', image_credit = 'Tomasz Sobczak — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Agaricus xanthodermus';
