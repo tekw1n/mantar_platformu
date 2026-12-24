@@ -26,6 +26,9 @@ Pişirme: Kuzugöbeği çiğ yenmez. Önce 5 dakika kaynar suda haşlayıp suyun
 Uyarılar: Çiğ veya az pişmiş kuzugöbeği sindirim sorunlarına yol açabilir; asla çiğ tüketmeyin. Gyromitra esculenta gibi ölümcül zehirli sahte kuzugöbekleriyle karıştırılabilir; beyin gibi kıvrımlı, içi pamuksu olanları kesinlikle yemeyin ve türü uzmana doğrulatın. Alkolle birlikte tüketmeyin.
 Servis: Yeşil salatayla sıcak servis edin.' WHERE scientific_name = 'Morchella esculenta' AND edibility = 'edible';
 
+-- White gills are the mark of the deadly Amanita species, so the recipe must not accept them.
+UPDATE taxa SET recipe_notes = REPLACE(recipe_notes, 'Yalnızca beyaz, pembe veya çikolata', 'Yalnızca pembe veya çikolata') WHERE scientific_name = 'Agaricus campestris' AND edibility = 'edible';
+
 -- Photos from Wikimedia Commons (scripts/download_taxa_images.php --recipes). A subject means the photo shows the ingredient, not the dish.
 UPDATE taxa SET recipe_image_path = 'assets/img/recipes/amanita-caesarea.jpg', recipe_image_credit = 'Yaqui — CC BY-SA 3.0 — Wikimedia Commons', recipe_image_subject = 'Sultan mantarı' WHERE scientific_name = 'Amanita caesarea' AND edibility = 'edible';
 UPDATE taxa SET recipe_image_path = 'assets/img/recipes/boletus-edulis.jpg', recipe_image_credit = 'McPig — CC BY 2.0 — Wikimedia Commons', recipe_image_subject = NULL WHERE scientific_name = 'Boletus edulis' AND edibility = 'edible';

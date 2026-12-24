@@ -462,6 +462,7 @@ if ($pdo !== null) {
         && str_ends_with((string)$r['recipe_image_credit'], ' — Wikimedia Commons'), true));
     // No open-licence photo of the cooked dish exists for these three, so an unlabelled photo would mislead.
     check('db: ingredient photos are labelled', (int)$pdo->query("SELECT COUNT(*) FROM taxa WHERE scientific_name IN ('Amanita caesarea', 'Agaricus campestris', 'Terfezia boudieri') AND recipe_image_path IS NOT NULL AND COALESCE(recipe_image_subject, '') = ''")->fetchColumn() === 0);
+    check('db: the field mushroom recipe does not accept white gills', (int)$pdo->query("SELECT COUNT(*) FROM taxa WHERE scientific_name = 'Agaricus campestris' AND recipe_notes LIKE '%Yalnızca beyaz%'")->fetchColumn() === 0);
     check('db: raw-eating warning present for Morchella and Armillaria', (static function () use ($pdo) {
         $st = $pdo->query("SELECT recipe_notes FROM taxa WHERE scientific_name IN ('Morchella esculenta', 'Armillaria mellea')")->fetchAll(PDO::FETCH_COLUMN);
         return count($st) === 2 && array_reduce($st, static fn($c, $n) => $c && mb_stripos($n, 'çiğ') !== false && mb_stripos($n, 'pişir') !== false, true);

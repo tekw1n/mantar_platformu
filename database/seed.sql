@@ -242,7 +242,7 @@ Pişirme: Kuru tavada mantarları orta ateşte 5 dakika pişirerek suyunu buharl
 Uyarılar: Mantarı çiğ yemeyin. Omphalotus olearius gibi zehirli turuncu mantarlarla karıştırılabilir; gerçek lamel yerine çatallı kıvrımlar, sapa inen yapı ve kayısı kokusu uzman tarafından doğrulanmalıdır.
 Servis: Frenk soğanı serpip taze ekmekle sıcak servis edin.' WHERE scientific_name = 'Cantharellus cibarius' AND edibility = 'edible';
 UPDATE taxa SET recipe_title = 'Çayır mantarı ızgara', recipe_notes = 'Malzemeler: 300 g çayır mantarı, 2 yemek kaşığı zeytinyağı, 1 diş ezilmiş sarımsak, tuz, karabiber, limon suyu, maydanoz.
-Hazırlık: Mantarların zarını ve sap dibini temizleyin. Yalnızca beyaz, pembe veya çikolata kahvesi lamelli, sıkılınca sararmayan örnekleri kullanın. Yıkamak yerine nemli bezle silin.
+Hazırlık: Mantarların zarını ve sap dibini temizleyin. Yalnızca pembe veya çikolata kahvesi lamelli, sıkılınca sararmayan örnekleri kullanın. Yıkamak yerine nemli bezle silin.
 Pişirme: Mantarları zeytinyağı, sarımsak ve tuzla harmanlayın. Önceden ısıtılmış tavada veya ızgarada her yüzünü 4-5 dakika, tamamen yumuşayana ve suyunu salıp çekene kadar pişirin.
 Uyarılar: Çiğ tüketmeyin. Sıkılınca sararan ve fenol kokan Agaricus xanthodermus ile, beyaz lamelli ölümcül Amanita türleriyle karıştırılabilir; lamel rengi ve volva kontrolü uzman tarafından yapılmalıdır.
 Servis: Limon ve doğranmış maydanozla ılık servis edin.' WHERE scientific_name = 'Agaricus campestris' AND edibility = 'edible';
