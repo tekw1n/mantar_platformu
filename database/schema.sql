@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS taxa (
     recipe_notes         TEXT NULL,
     recipe_image_path    VARCHAR(255) NULL,
     recipe_image_credit  VARCHAR(255) NULL,
+    recipe_image_subject VARCHAR(120) NULL, -- set when the photo shows the ingredient, not the dish
     created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_taxa_scientific_name (scientific_name),

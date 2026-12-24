@@ -645,6 +645,13 @@ function taxon_morph_json(array $taxon, ?string $modelDir = null): string
     return $json;
 }
 
+/** Photo line of a recipe. A photo of the ingredient says so, or it would pass for the dish. */
+function recipe_photo_caption(array $taxon): string
+{
+    $subject = trim((string)($taxon['recipe_image_subject'] ?? ''));
+    return ($subject !== '' ? "Malzeme: $subject. " : '') . 'Fotoğraf: ' . trim((string)($taxon['recipe_image_credit'] ?? ''));
+}
+
 /** Culinary card gate: strictly edible, with both recipe fields filled. Anything else renders no recipe data at all. */
 function taxon_can_show_recipe(array $taxon): bool
 {

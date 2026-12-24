@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Pure helpers for Wikimedia Commons image selection (no network). Used by scripts/download_taxa_images.php.
 
-const COMMONS_MAX_BYTES  = 10 * 1024 * 1024;
+const COMMONS_MAX_BYTES  = 12 * 1024 * 1024;
 const COMMONS_MAX_PIXELS = 25_000_000;
 const COMMONS_BAD_TITLE  = '/\b(map|distribution|range|icon|logo|drawing|illustration|diagram|spore|spores|microscop\w*|plate|herbarium|stamp|painting|sketch|cartoon|svg)\b/i';
 

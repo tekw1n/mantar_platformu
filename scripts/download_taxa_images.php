@@ -14,16 +14,18 @@ require_once __DIR__ . '/../includes/taxa.php';
 
 const UA = 'MycologyFieldAtlas/1.0 (https://github.com/tekw1n/mantar_platformu)';
 const RECIPE_UA = 'MushroomDishPhotoFetcher/1.0';
-// Terfezia boudieri has no open-licence dish photo on Commons, so its recipe stays without one.
+// Amanita caesarea, Agaricus campestris and Terfezia boudieri have no open-licence dish photo of the right species on Commons:
+// they show the mushroom itself, and taxa.recipe_image_subject says so on the page.
 const RECIPE_FILES = [
-    'Amanita caesarea' => 'File:Fried eggs mushrooms.jpg',
+    'Amanita caesarea' => 'File:Oronges.jpg',
     'Boletus edulis' => 'File:Linguine with porcini mushrooms - Flickr - McPig.jpg',
-    'Cantharellus cibarius' => 'File:Omelette aux girolles 0001.jpg',
-    'Agaricus campestris' => 'File:Champiñones al ajillo (Madrid).jpg',
-    'Lactarius deliciosus' => 'File:Lactarius deliciosus cooked.JPG',
-    'Pleurotus ostreatus' => 'File:Neutaribokkeum (stir-fried oyster mushrooms).jpg',
-    'Morchella esculenta' => 'File:Entrecôte à la crème et aux morilles (Le Café Français) février 2023.jpg',
-    'Armillaria mellea' => 'File:Famiole cottura.jpg',
+    'Cantharellus cibarius' => 'File:Omelette aux girolles 0002.jpg',
+    'Agaricus campestris' => 'File:2010-08-07 Agaricus campestris cropped.jpg',
+    'Lactarius deliciosus' => 'File:Frying red pine mushrooms in a pan (54064465568).jpg',
+    'Pleurotus ostreatus' => 'File:Neutari-bokkeum.jpg',
+    'Morchella esculenta' => 'File:Omelette aux morilles et pensées 01.jpg',
+    'Armillaria mellea' => 'File:Honey mushrooms cooked.jpg',
+    'Terfezia boudieri' => 'File:Trueffel Wuesten (4).JPG',
 ];
 const MAX_WIDTH = 800;
 ini_set('memory_limit', '512M');

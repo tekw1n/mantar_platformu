@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 
-const RECIPE_COLS = 'id, scientific_name, common_name_tr, edibility, recipe_title, recipe_notes, recipe_image_path, recipe_image_credit';
+const RECIPE_COLS = 'id, scientific_name, common_name_tr, edibility, recipe_title, recipe_notes, recipe_image_path, recipe_image_credit, recipe_image_subject';
 
 if (isset($_GET['id'])) {
     $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
@@ -37,8 +37,8 @@ if (isset($_GET['id'])) {
     </div>
     <?php if ($img !== null): ?>
     <figure class="dish__photo">
-        <img src="<?= e(BASE_URL . '/' . $img) ?>" alt="" width="800" height="600">
-        <figcaption>Temsilî görsel; bu tarifin kendi fotoğrafı değildir. <?= e($t['recipe_image_credit'] ?? '') ?></figcaption>
+        <img src="<?= e(BASE_URL . '/' . $img . '?v=' . (int)@filemtime(__DIR__ . '/' . $img)) ?>" alt="<?= e($t['recipe_image_subject'] ?? $t['recipe_title']) ?>" width="800" height="600">
+        <figcaption><?= e(recipe_photo_caption($t)) ?></figcaption>
     </figure>
     <?php endif; ?>
     <section class="dish__recipe" aria-labelledby="recipe-h">
@@ -63,12 +63,12 @@ require __DIR__ . '/includes/header.php';
 <ul class="dishes">
     <?php foreach ($recipes as $t): $img = recipe_image_path($t['recipe_image_path']); [$mod, $text] = taxon_danger_label($t['edibility'], lookalikes_of(db(), (int)$t['id'])); ?>
     <li><a class="dish-card" href="<?= e(BASE_URL) ?>/tarifler.php?id=<?= (int)$t['id'] ?>">
-        <?php if ($img !== null): ?><img src="<?= e(BASE_URL . '/' . $img) ?>" alt="" width="640" height="480" loading="lazy"><?php endif; ?>
+        <?php if ($img !== null): ?><img src="<?= e(BASE_URL . '/' . $img . '?v=' . (int)@filemtime(__DIR__ . '/' . $img)) ?>" alt="" width="640" height="480" loading="lazy"><?php endif; ?>
         <span class="danger-band danger-band--<?= e($mod) ?>"><?= e($text) ?></span>
         <span class="dish-card__text">
             <strong><?= e($t['recipe_title']) ?></strong>
             <span><span class="taxon-scientific-name"><?= e($t['scientific_name']) ?></span> <?= e($t['common_name_tr'] ?? '') ?></span>
-            <?php if ($img !== null): ?><span class="credit">Temsilî görsel: <?= e($t['recipe_image_credit'] ?? '') ?></span><?php endif; ?>
+            <?php if ($img !== null): ?><span class="credit"><?= e(recipe_photo_caption($t)) ?></span><?php endif; ?>
         </span>
     </a></li>
     <?php endforeach; ?>

@@ -239,6 +239,9 @@ foreach ([null, '', '../../etc/passwd', 'https://evil.example/x.jpg', 'assets/im
     check('recipe photo: ' . json_encode($bad) . ' -> none', recipe_image_path($bad) === null);
 }
 
+check('recipe photo: a dish photo has only the credit', recipe_photo_caption(['recipe_image_subject' => null, 'recipe_image_credit' => 'A — CC0']) === 'Fotoğraf: A — CC0');
+check('recipe photo: an ingredient photo is labelled', recipe_photo_caption(['recipe_image_subject' => 'Sultan mantarı', 'recipe_image_credit' => 'A — CC0']) === 'Malzeme: Sultan mantarı. Fotoğraf: A — CC0');
+
 // --- look-alike section (pure): shared by the species and recipe pages ---
 $lrow = ['id' => 9, 'scientific_name' => '<b>Evil</b>', 'common_name_tr' => '"x"', 'edibility' => 'deadly', 'risk_level' => 'deadly', 'distinguishing_features' => '<script>1</script>'];
 check('look-alikes: an edible species without records still warns', str_contains(lookalikes_section(['id' => 1, 'edibility' => 'edible'], []), 'Kayıtlı benzer tür yok'));
@@ -457,6 +460,8 @@ if ($pdo !== null) {
     check('db: every recipe photo is trusted, exists, is credited and belongs to an edible taxon', array_reduce($photos, static fn($c, $r) => $c && $r['edibility'] === 'edible'
         && recipe_image_path($r['recipe_image_path']) === 'assets/img/recipes/' . taxon_slug($r['scientific_name']) . '.jpg' && is_file(__DIR__ . '/../' . $r['recipe_image_path'])
         && str_ends_with((string)$r['recipe_image_credit'], ' — Wikimedia Commons'), true));
+    // No open-licence photo of the cooked dish exists for these three, so an unlabelled photo would mislead.
+    check('db: ingredient photos are labelled', (int)$pdo->query("SELECT COUNT(*) FROM taxa WHERE scientific_name IN ('Amanita caesarea', 'Agaricus campestris', 'Terfezia boudieri') AND recipe_image_path IS NOT NULL AND COALESCE(recipe_image_subject, '') = ''")->fetchColumn() === 0);
     check('db: raw-eating warning present for Morchella and Armillaria', (static function () use ($pdo) {
         $st = $pdo->query("SELECT recipe_notes FROM taxa WHERE scientific_name IN ('Morchella esculenta', 'Armillaria mellea')")->fetchAll(PDO::FETCH_COLUMN);
         return count($st) === 2 && array_reduce($st, static fn($c, $n) => $c && mb_stripos($n, 'çiğ') !== false && mb_stripos($n, 'pişir') !== false, true);
