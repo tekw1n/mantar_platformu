@@ -573,9 +573,9 @@ const MORPH_BUILDS = [
         'annulus'     => ['height' => 0.8, 'color' => '#F1E8D6'],
     ],
     'Lepiota brunneoincarnata' => [
-        'cap'         => ['height' => 0.42, 'roll' => 97, 'fullness' => 2.0, 'hollow' => 0.24, 'colors' => ['#955B49', '#BC8772', '#DBB7A3'], 'flesh' => '#F5EAE0', 'scale' => '#74402F', 'disc' => 0.2, 'rough' => 180],
+        'cap'         => ['height' => 0.42, 'roll' => 97, 'fullness' => 2.0, 'hollow' => 0.24, 'colors' => ['#744536', '#9C6A55', '#BC917A'], 'flesh' => '#F5EAE0', 'scale' => '#4E2A1F', 'disc' => 0.2, 'rough' => 180],
         'hymenophore' => ['depth' => 0.14, 'color' => '#FFFCF2', 'light' => 1.3],
-        'stipe'       => ['length' => 1.4, 'radii' => [[0, 0.06], [0.04, 0.11], [0.3, 0.105], [1, 0.09]], 'color' => '#EAD8CB'],
+        'stipe'       => ['length' => 1.4, 'radii' => [[0, 0.06], [0.04, 0.11], [0.3, 0.105], [1, 0.09]], 'color' => '#E6D3BF'],
         'annulus'     => ['height' => 0.6, 'color' => '#E9D9CC'],
     ],
     'Armillaria mellea' => [
