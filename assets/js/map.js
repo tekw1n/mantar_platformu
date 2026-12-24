@@ -35,7 +35,12 @@
     layer = e.layer === layers.topo ? 'topo' : 'osm';
     writeUrl();
   });
-  var cluster = L.markerClusterGroup();
+  // One neutral look for every count: the plugin's own small clusters are green, and green here means expert-verified.
+  var cluster = L.markerClusterGroup({
+    iconCreateFunction: function (c) {
+      return L.divIcon({ className: '', html: '<span class="map-cluster">' + c.getChildCount() + '</span>', iconSize: [40, 40] });
+    }
+  });
   map.addLayer(cluster);
   // Province markers stand on the province centre, so they must not merge into a count next to real positions.
   var provinces = L.layerGroup().addTo(map);
