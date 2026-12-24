@@ -251,7 +251,7 @@ export function createMaterials(rand, q, noise) {
    * Refined skins: one pixel pass. fn(x, y, px) gets texture coordinates in 0..1 (y up) and fills px with
    * [r, g, b, height, roughness], all 0..255. Returns ready texture slots.
    */
-  function paint(size, strength, fn) {
+  function paint(size, strength, fn, draw = null) { // draw(g, hg): shapes on top of the finished pixels
     const c = canvas(size), h = canvas(size);
     const g = c.getContext('2d'), hg = h.getContext('2d');
     const img = g.createImageData(size, size), relief = hg.createImageData(size, size);
@@ -265,6 +265,7 @@ export function createMaterials(rand, q, noise) {
     }
     g.putImageData(img, 0, 0);
     hg.putImageData(relief, 0, 0);
+    if (draw) draw(g, hg);
     const slots = { map: texture(c, true), roughnessMap: texture(h, false), normalMap: normalMap(h, strength, {}) };
     Object.values(slots).forEach((t) => { t.wrapT = THREE.ClampToEdgeWrapping; }); // the pale top must not bleed into the foot
     return { ...slots, roughness: 1 };
@@ -283,10 +284,37 @@ export function createMaterials(rand, q, noise) {
   const mix = (px, to, t) => { for (let n = 0; n < 3; n++) px[n] += (to[n] - px[n]) * t; };
   const speck = (x, y) => (Math.imul((x * 4096 | 0) * 73856093 ^ (y * 4096 | 0) * 19349663, 0x27d4eb2d) >>> 24) / 255 - 0.5;
 
+  /** One irregular scale: colour on g, height and roughness on hg. stretch > 1: longer across the angle a. */
+  function fleck([g, hg], x, y, r, a, stretch, color, alpha, height, jag = 0.65) {
+    const n = 13, k = Array.from({ length: n }, () => 1 + jag * (rand() - 0.6));
+    [[g, color, alpha], [hg, `rgb(${height},205,0)`, Math.min(1, alpha + 0.1)]].forEach(([ctx, fill, al]) => {
+      ctx.globalAlpha = al; ctx.fillStyle = fill; ctx.beginPath();
+      k.forEach((q2, i) => {
+        const b = (i / n) * 6.2832, p = Math.cos(b) * r * q2, t = Math.sin(b) * r * q2 * stretch;
+        ctx.lineTo(x + p * Math.cos(a) - t * Math.sin(a), y + p * Math.sin(a) + t * Math.cos(a));
+      });
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+  }
+  // recorded scale patterns: [count, from s, to s, size, crowding towards the centre, opacity]
+  const SCALES = { coarse: [900, 0.14, 0.97, 0.02, 1.45, 0.8], scales: [3200, 0.08, 1, 0.0105, 1.15, 0.6], central: [420, 0, 0.62, 0.0085, 1.3, 0.8], light: [420, 0.1, 0.95, 0.017, 0.9, 0.16] };
+  function capScales(ctxs, size, pattern, hex) {
+    const [count, from, to, r, crowd, alpha] = SCALES[pattern];
+    const dark = new THREE.Color(hex), tone = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      const s = from + (to - from) * Math.pow(rand(), crowd), a = rand() * 6.2832, near = 1 - s;
+      tone.copy(dark).offsetHSL(0, 0, 0.07 * (rand() - 0.4));
+      fleck(ctxs, size / 2 * (1 + s * Math.cos(a)), size / 2 * (1 + s * Math.sin(a)), size / 2 * r * (0.55 + 0.9 * rand()) * (pattern === 'coarse' ? 0.8 + 0.5 * s : 1),
+        a, 1 + 0.9 * rand(), css(tone), alpha * (0.65 + 0.35 * near), 168);
+    }
+  }
+
   /** Skin of a refined cap, on the disc map of buildCap: colour runs from the centre to the edge. */
-  function capSkin({ colors }, margin, moist) {
+  function capSkin({ colors, surface, pattern, groove: grooveHex = '#F4DC94', scale, disc = 0, rough }, margin, moist) {
+    const fibrous = surface === 'fibrous', dark = scale && bytes(scale);
     const [inner, middle, edge] = colors.map(bytes);
-    const pale = bytes('#F4DC94');
+    const pale = bytes(grooveHex);
     const patches = grid(48, 48, (u, v) => noise.fbm(u * 3.6, 3.3, v * 3.6, 3));
     const dents = grid(160, 160, (u, v) => noise.fbm(u * 18, 1.7, v * 18, 2));
     // polar fields: first coordinate = angle, second = distance from the centre
@@ -295,14 +323,17 @@ export function createMaterials(rand, q, noise) {
     return paint(S * 2, 0.9, (u, v, px) => {
       const x = u * 2 - 1, y = v * 2 - 1, s = Math.min(1, Math.sqrt(x * x + y * y)), turn = Math.atan2(y, x) / 6.2832 + 0.5;
       const patch = patches(u, v), dent = dents(u, v);
-      const fibre = (moist ? 0.4 : 1) * fibres(turn, s) * ramp(0.35, 0.95, s); // fine lines in the skin, only near the edge
+      const fibre = (moist ? 0.4 : 1) * fibres(turn, s) * ramp(fibrous ? 0.02 : 0.35, fibrous ? 0.4 : 0.95, s); // fine lines in the skin, only near the edge
       const grain = speck(u, v);
       const at = s + 0.16 * patch + 0.03 * fibre;
       px[0] = inner[0]; px[1] = inner[1]; px[2] = inner[2];
       mix(px, middle, ramp(0.1, 0.62, at));
       mix(px, edge, ramp(moist ? 0.68 : 0.62, moist ? 0.94 : 1.02, at));
+      if (fibrous) mix(px, inner, Math.max(0, fibre) * 0.75); // dark threads grown into the skin
+      if (pattern === 'zonate') mix(px, inner, 0.6 * ramp(0.1, 0.8, Math.sin(s * 40 + 2.5 * patch + 1.2 * drift(turn, 0))) * ramp(0.1, 0.3, s));
+      if (disc) mix(px, dark, 0.92 * (1 - ramp(disc * 0.7, disc * 1.25, s + 0.05 * dent + 0.03 * drift(turn, 0)))); // unbroken dark centre
       px[3] = 128 + 12 * fibre + 3 * grain + (moist ? 26 : 9) * dent;
-      px[4] = (moist ? 122 : 112) + 50 * patch + 22 * dent;
+      px[4] = (rough ?? (moist ? 122 : 112)) + 50 * patch + 22 * dent;
       if (margin === 'striate') { // fine grooves on the outermost skin; the pale flesh shows through them
         const groove = Math.pow(0.5 + 0.5 * Math.cos(turn * 6.2832 * 104 + 6 * drift(turn, 0)), 2);
         const reach = ramp(0.86 + 0.06 * drift(turn, 0), 1, s);
@@ -311,7 +342,7 @@ export function createMaterials(rand, q, noise) {
       }
       const tone = 1 + 0.04 * fibre + 0.035 * grain + 0.1 * patch + 0.06 * dent;
       px[0] *= tone; px[1] *= tone; px[2] *= tone;
-    });
+    }, SCALES[pattern] && ((...ctxs) => capScales(ctxs, S * 2, pattern, scale)));
   }
 
   /** Distance to the border between the two nearest cells of a jittered nx * ny grid that wraps in x and y. */
@@ -327,21 +358,24 @@ export function createMaterials(rand, q, noise) {
     return Math.sqrt(d2) - Math.sqrt(d1);
   }
 
-  /** Refined stalk or sac: fibres along the height, paler top, soil on the foot, optional raised net. */
-  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1 }, net) {
+  /** Refined stalk or sac: fibres along the height, paler top, soil on the foot, optional recorded pattern. */
+  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1, shade: shadeHex, mark, pale = 0.3 }, pattern) {
+    const net = pattern === 'reticulate', snake = pattern === 'snakeskin', dark = mark && bytes(mark);
     const base = bytes(hex), dirt = bytes('#7A6248'), white = bytes('#FBF5E6');
-    const shade = base.map((b, i) => b * [0.8, 0.72, 0.6][i]);
+    const shade = shadeHex ? bytes(shadeHex) : base.map((b, i) => b * [0.8, 0.72, 0.6][i]);
     const around = (f) => (u, v) => f(Math.cos(u * 6.2832), v * height, Math.sin(u * 6.2832));
     const lines = grid(320, 64, around((c, y, n) => noise.fbm(c * 9, y * 2.6, n * 9, 3)));
     const patches = grid(48, 48, around((c, y, n) => noise.fbm(c * 1.6, y * 1.9 + 5, n * 1.6, 2)));
     const bumps = grid(160, 128, around((c, y, n) => noise.fbm(c * 5, y * 14, n * 5, 2)));
     const NX = q.low ? 42 : 62, NY = q.low ? 15 : 22, // enough texels per cell on the small phone texture
        jitter = net && Float32Array.from({ length: NX * NY * 2 }, () => 0.15 + 0.7 * rand());
+    // snakeskin: the brown skin of the young stalk, torn into ragged cross bands as it grew
+    const tears = snake && grid(160, 200, around((c, y, n) => 1.1 * noise.fbm(c * 2.6, y * 5, n * 2.6, 3)));
     return paint(S, 1.1, (u, v, px) => {
       const fibre = lines(u, v), patch = patches(u, v), bump = bumps(u, v), grain = speck(u, v);
       px[0] = base[0]; px[1] = base[1]; px[2] = base[2];
       mix(px, shade, Math.min(0.8, Math.max(0, 0.22 + 0.55 * fibre * fibres + 0.5 * patch)));
-      mix(px, white, 0.3 * ramp(0.7, 1, v));
+      mix(px, white, pale * ramp(0.7, 1, v));
       px[3] = 128 + 60 * fibre * fibres + 16 * grain + 80 * bump * (1.2 - fibres);
       px[4] = 205 + 30 * patch;
       if (net) { // pale raised mesh with tall cells, strongest under the cap
@@ -351,10 +385,17 @@ export function createMaterials(rand, q, noise) {
         mix(px, white, 0.7 * wall * reach);
         px[3] += 80 * wall * reach;
       }
+      if (snake) {
+        const band = ramp(-0.15, 0.3, Math.sin(6.2832 * (v * height * 12 + tears(u, v))) + 1.3 * bump);
+        mix(px, dark, 0.62 * band);
+        px[3] += 45 * band;
+      }
       mix(px, dirt, soil * ramp(0.24, 0, v - 0.14 * fibre - 0.1 * patch));
       const tone = 1 + 0.05 * grain;
       px[0] *= tone; px[1] *= tone; px[2] *= tone;
-    });
+    }, pattern === 'pitted' && ((...ctxs) => {
+      for (let i = 0; i < 60; i++) fleck(ctxs, S * (0.04 + 0.92 * rand()), S * (0.12 + 0.8 * rand()), S * (0.014 + 0.016 * rand()), 0, 1.35, mark, 0.75, 60, 0.2);
+    }));
   }
 
   /** Tileable Voronoi pores: dark openings, pale walls. Fixed hash, so it takes nothing from the seeded stream. */
@@ -447,7 +488,7 @@ export function createMaterials(rand, q, noise) {
       return [outer, flesh];
     },
     stipe(hex, pattern = 'none', build = null) {
-      if (build) return soften(track(new THREE.MeshStandardMaterial({ ...stalkSkin(build.color, build, pattern === 'reticulate'), side: THREE.DoubleSide, vertexColors: true })));
+      if (build) return soften(track(new THREE.MeshStandardMaterial({ ...stalkSkin(build.color, build, pattern), side: THREE.DoubleSide, vertexColors: true })));
       // a pale net needs a darker ground to be readable; patterned stalks must not repeat along the height
       const ground = pattern === 'reticulate' ? css(new THREE.Color(hex).lerp(new THREE.Color('#a87a48'), 0.55)) : hex;
       const maps = surfaceMaps(ground, 'fibrous', Math.min(S, 256), pattern === 'none' ? 2 : 1);
@@ -476,21 +517,49 @@ export function createMaterials(rand, q, noise) {
       return soften(track(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.62, side: THREE.DoubleSide, vertexColors: true })));
     },
     volva(hex, build = null) {
-      if (build) return soften(track(new THREE.MeshStandardMaterial({ ...stalkSkin(hex, { ...build, soil: 0.6, fibres: 0.5 }), side: THREE.DoubleSide, vertexColors: true })));
+      if (build) return soften(track(new THREE.MeshStandardMaterial({ ...stalkSkin(hex, { soil: 0.6, fibres: 0.5, ...build }), side: THREE.DoubleSide, vertexColors: true })));
       const maps = surfaceMaps(hex, 'pruinose', Math.min(S, 256));
       mottle(maps, false);
       const { map, bump } = maps;
       const normal = normalMap(bump.image, 0.8, { grain: 14 });
       return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide, vertexColors: true }));
     },
-    peridium(hex, surface) {
+    peridium(hex, surface, build = null) {
+      if (build) { // sampled on the globe itself: no pinched poles
+        const [low, high] = build.colors.map(bytes), soil = bytes('#8A6B4A');
+        const globe = (f) => (u, v) => { const a = u * 6.2832, b = v * Math.PI, r = Math.sin(b); return f(Math.cos(a) * r, Math.cos(b), Math.sin(a) * r); };
+        const patches = grid(96, 48, globe((x, y, z) => noise.fbm(x * 2.2, y * 2.2, z * 2.2, 3)));
+        const grit = grid(320, 200, globe((x, y, z) => noise.fbm(x * 15, y * 15, z * 15, 3)));
+        const cracks = grid(320, 200, globe((x, y, z) => Math.abs(noise.fbm(x * 3.4 + 7, y * 3.4, z * 3.4, 2))));
+        return soften(track(new THREE.MeshStandardMaterial({ ...paint(S, 1.6, (u, v, px) => {
+          const p = patches(u, v), g = grit(u, v), crack = 1 - ramp(0, 0.035, cracks(u, v));
+          for (let n = 0; n < 3; n++) px[n] = low[n];
+          mix(px, high, ramp(-0.5, 0.5, p + 0.5 * g));
+          mix(px, soil, 0.5 * ramp(0.1, 0.5, g - 0.6 * p) + 0.45 * crack);
+          px[3] = 128 + 70 * g - 60 * crack;
+          px[4] = 225;
+        }), side: THREE.DoubleSide })));
+      }
       const maps = surfaceMaps(hex, surface);
       mottle(maps, false);
       const { map, bump } = maps;
       const normal = normalMap(bump.image, 1.2, { grain: 14 });
       return track(new THREE.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: bump, roughness: 1, side: THREE.DoubleSide }));
     },
-    gleba(hex, span) {
+    gleba(hex, span, build = null) {
+      if (build) { // fleshy pockets between thin pale veins
+        const [flesh, pocket, vein] = build.gleba.map(bytes), n = 13;
+        const jitter = Float32Array.from({ length: n * n * 2 }, () => 0.15 + 0.7 * rand());
+        const warp = grid(96, 96, (u, v) => noise.fbm(u * 7, v * 7, 4.2, 3)), warp2 = grid(96, 96, (u, v) => noise.fbm(u * 7 + 30, v * 7, 4.2, 3));
+        return track(new THREE.MeshStandardMaterial({ ...paint(S, 0.8, (u, v, px) => {
+          const a = warp(u, v), b = warp2(u, v), e = cellEdge(1 + (u * 0.84 + 0.1 * a) * n, 1 + (v * 0.84 + 0.1 * b) * n, n, n, jitter);
+          for (let k = 0; k < 3; k++) px[k] = flesh[k];
+          mix(px, pocket, ramp(0.12, 0.5, e + 0.7 * a) * 0.6);
+          mix(px, vein, 0.85 * (1 - ramp(0.01, 0.12, e)));
+          px[3] = 128 + 20 * b;
+          px[4] = 190;
+        }), side: THREE.DoubleSide }));
+      }
       return track(new THREE.MeshStandardMaterial({ map: marbleMaps(hex, span), roughness: 0.8, side: THREE.DoubleSide }));
     },
     dispose() {

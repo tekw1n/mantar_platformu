@@ -16,7 +16,8 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 
 function buildBands(spec, ctx, stipe) {
   const { noise, q, materials } = ctx;
-  const nu = q.volU, nv = 4, cols = nu + 1, per = (nv + 1) * cols, bands = 3;
+  const { from = 0.035, step = 0.06 } = spec.build ?? {}; // where on the bulb the bands sit
+  const nu = spec.build ? q.volU * 2 : q.volU, nv = 4, cols = nu + 1, per = (nv + 1) * cols, bands = 3;
   const c = stipe.centerAt(0);
   const pos = [], uv = [], idx = [];
   for (let b = 0; b < bands; b++) {
@@ -26,7 +27,7 @@ function buildBands(spec, ctx, stipe) {
         const th = (j / nu) * Math.PI * 2;
         const cs = Math.cos(th), sn = Math.sin(th);
         const n = noise.fbm(cs * 3, 57 + b * 9, sn * 3, 2);
-        const y = 0.035 + b * 0.06 + (u - 0.5) * 0.036 + 0.02 * n;
+        const y = from + b * step + (u - 0.5) * 0.036 + 0.02 * n;
         const lift = Math.sin(u * Math.PI) * (0.032 - 0.006 * b) * (1 + 1.6 * noise.fbm(cs * 5, b * 3 + u, sn * 5, 1));
         const r = stipe.surfaceRadius(Math.max(0, y) / stipe.length, th) - 0.003 + Math.max(0, lift);
         pos.push(c.x + r * cs, y, c.z + r * sn);

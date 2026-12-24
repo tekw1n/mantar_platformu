@@ -13,13 +13,24 @@ function depth(attachment, u) {
   return 0.25 + 0.75 * Math.sin(u * Math.PI * 0.9 + 0.1);
 }
 
+/** Radius s at which the underside meets the stalk in direction th (a few steps: the height there sets the girth). */
+export function jointAt(cap, stipe, capPos, th, gap) {
+  const p = new THREE.Vector3();
+  let s = 0.15;
+  for (let i = 0; i < 4; i++) {
+    const y = cap.sampleInner(Math.min(0.9, s), th, p).y + capPos.y;
+    s = (stipe.surfaceRadius(Math.min(1, Math.max(0, y / stipe.length)), th) + gap) / cap.reach(th);
+  }
+  return s;
+}
+
 /** capPos: position of the cap group (blades are built in cap-local space). */
 export function buildGills(spec, ctx, cap, stipe, capPos) {
   const { hymenium: rand, q, materials } = ctx;
-  const N = spec.build ? Math.max(144, q.gills) : q.gills, M = q.gillSteps;
+  const N = spec.build ? Math.max(cap.reach(0) > 1.1 ? 230 : 144, q.gills) : q.gills, M = q.gillSteps;
   const { build } = spec;
   const D = build?.depth ?? 0.13;
-  const base = new THREE.Color(build?.color ?? spec.color);
+  const base = new THREE.Color(build?.color ?? spec.color).multiplyScalar(build?.light ?? 1); // light: white gills must not read as grey from below
   const pos = [], col = [], idx = [];
   const T = new THREE.Vector3();
   const tint = new THREE.Color();
@@ -27,6 +38,7 @@ export function buildGills(spec, ctx, cap, stipe, capPos) {
   /** Where a long blade starts (cap radius s) so that it meets the stalk the way the text says. */
   function startAt(th) {
     if (!stipe) return START[spec.attachment] ?? START.unknown;
+    if (cap.steep) return jointAt(cap, stipe, capPos, th, GAP[spec.attachment] ?? GAP.unknown);
     const y = cap.sampleInner(0.15, th, T).y + capPos.y;
     return (stipe.surfaceRadius(Math.min(1, y / stipe.length), th) + (GAP[spec.attachment] ?? GAP.unknown)) / cap.reach(th);
   }
@@ -72,6 +84,7 @@ export function buildGills(spec, ctx, cap, stipe, capPos) {
       cap.sampleInner(s, th, T);
       T.y += 0.012; // sink the blade into the flesh: no gap
       const d = D * depth(spec.attachment, u) * (frac > 0.5 ? 0.85 : 1)
+        * (build && spec.attachment === 'decurrent' && frac ? Math.min(1, 0.08 + 4 * u) : 1) // short blades rise out of the flesh, no blunt ends
         * (build ? 1 - 0.8 * Math.pow(Math.max(0, (s - 0.7) / 0.27), 2) : 1); // refined blades run out into the thin edge
       stations.push({ top: T.clone(), bot: new THREE.Vector3(T.x, T.y - d, T.z), open: Math.min(1, Math.max(0, (s - 0.08) / 0.89)), tone });
     }

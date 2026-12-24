@@ -48,7 +48,7 @@ export function buildMushroom(spec, ctx) {
   }
 
   if (type === 'gyromitroid') {
-    const headY = 0.95;
+    const headY = spec.stipe.build?.length ?? 0.95;
     const stipe = spec.stipe.present ? buildStipe(spec.stipe, ctx, { length: headY + 0.2, topFlare: 0.14 }) : null;
     const top = stipe ? stipe.centerAt(1) : new THREE.Vector3();
     const headPos = new THREE.Vector3(top.x, headY, top.z);
@@ -63,8 +63,10 @@ export function buildMushroom(spec, ctx) {
   const capBase = spec.stipe.build?.length ?? { agaricoid: 1.0, boletoid: 0.82, chanterelloid: 0.72 }[type] * ({ tapering: 1.12, stout: 0.92 }[spec.stipe.form] ?? 1)
     * (spec.stipe.position === 'lateral' ? 0.55 : 1); // side stalks are short
   const cap = buildCap(spec.cap, ctx);
-  const L = capBase + cap.innerCenterY + 0.04;
-  const stipe = spec.stipe.present ? buildStipe(spec.stipe, ctx, { length: L, topFlare: type === 'chanterelloid' ? 0.7 : 0.14 }) : null;
+  // steep undersides (funnels) leave the stalk above their lowest point: reach up to where flesh and stalk really meet
+  const joint = spec.cap.build?.under && Math.max(...[0, 1, 2, 3, 4, 5].map((k) => cap.sampleInner(Math.min(0.9, spec.stipe.build.radii.at(-1)[1] / cap.reach(k)), k).y));
+  const L = capBase + (joint ?? cap.innerCenterY) + 0.04;
+  const stipe = spec.stipe.present ? buildStipe(spec.stipe, ctx, { length: L, topFlare: type === 'chanterelloid' ? (spec.stipe.build ? 0 : 0.7) : 0.14 }) : null;
   const top = stipe ? stipe.centerAt(1) : new THREE.Vector3();
   const capGroup = new THREE.Group();
   capGroup.position.set(top.x, capBase, top.z);
