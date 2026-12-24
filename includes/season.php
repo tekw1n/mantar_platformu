@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__ . '/taxa.php';
 
+const MONTHS = [1 => 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
 /** Meteorological season of an instant, read in Turkish local time: March–May is spring, and so on. */
 function season_of(DateTimeInterface $now): string
 {

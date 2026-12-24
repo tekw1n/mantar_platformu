@@ -1,4 +1,4 @@
-// Season links (above the map and on the ring) are plain GET links; with JS they set the hidden season filter instead of
+// Season links (under the month chart and on the ring) are plain GET links; with JS they set the hidden season filter instead of
 // reloading. map.js listens to the same form: it filters the markers and writes the address.
 (() => {
   const form = document.getElementById('map-filters');

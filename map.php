@@ -21,17 +21,24 @@ $footExtra .= '<script src="' . e(BASE_URL) . '/assets/js/map.js?v=' . (int)@fil
 $pageTitle = 'Harita ve mevsim';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="page-head">
-    <span class="kicker">Saha araştırma paneli</span>
+<div class="page-head page-head--map">
     <h1>Harita ve mevsim</h1>
-    <p class="lead">Kim, nerede, ne gördü? Yalnızca yeşil işaretçilerin türü uzman onaylıdır. Haritadaki hiçbir kayda dayanarak mantar tüketmeyin. <a href="#takvim">Mevsim takvimi haritanın altında.</a></p>
+    <p class="lead">Yalnızca yeşil işaretlerin türü uzman onaylıdır. Haritadaki hiçbir kayda dayanarak mantar tüketmeyin.</p>
 </div>
 <section class="map-panel" aria-label="Harita paneli">
 <form class="filters" id="map-filters" aria-label="Harita filtreleri">
-    <?php // Hidden: the season links and the ring set it (season.js); map.js reads it like any other filter. ?>
-    <select name="season" autocomplete="off" hidden>
+    <?php // Hidden: the month chart, the season links, the search and the side panel set these; map.js reads them like any other filter. ?>
+    <select name="season" autocomplete="off" aria-label="Mevsim" hidden>
         <option value=""></option>
         <?php foreach (SEASONS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
+    </select>
+    <select name="month" autocomplete="off" aria-label="Ay" hidden>
+        <option value=""></option>
+        <?php foreach (MONTHS as $m => $label): ?><option value="<?= (int)$m ?>"><?= e($label) ?></option><?php endforeach; ?>
+    </select>
+    <select name="taxon_id" autocomplete="off" aria-label="Tür" hidden>
+        <option value=""></option>
+        <?php foreach ($taxa as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e($t['scientific_name']) ?></option><?php endforeach; ?>
     </select>
     <div class="field map-search">
         <label for="f-search">Tür veya yer ara</label>
@@ -42,58 +49,67 @@ require __DIR__ . '/includes/header.php';
             </div>
             <button class="btn btn--primary" type="submit">Ara</button>
             <button class="btn btn--ghost" type="button" id="map-locate">Konumuma git</button>
+            <button class="btn btn--ghost" type="button" id="map-more" aria-expanded="false" aria-controls="map-more-fields">Filtreler</button>
         </div>
     </div>
-    <div class="field">
-        <label for="f-status">Kayıt türü</label>
-        <select id="f-status" name="status">
-            <option value="">Tümü</option>
-            <option value="verified">Uzman onaylı</option>
-            <option value="unverified">Doğrulanmamış</option>
-            <option value="gbif">GBIF kaydı</option>
-            <option value="province">İl düzeyinde kayıt</option>
-        </select>
-    </div>
-    <div class="field">
-        <label for="f-edibility">Yenilebilirlik (uzman onaylı türler)</label>
-        <select id="f-edibility" name="edibility">
-            <option value="">Tümü</option>
-            <?php foreach (EDIBILITY as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?>
-        </select>
-    </div>
-    <div class="field">
-        <label for="f-taxon">Tür</label>
-        <select id="f-taxon" name="taxon_id">
-            <option value="">Tümü</option>
-            <?php foreach ($taxa as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e($t['scientific_name']) ?></option><?php endforeach; ?>
-        </select>
-    </div>
-    <div class="field">
-        <label for="f-month">Ay</label>
-        <select id="f-month" name="month">
-            <option value="">Tümü</option>
-            <?php foreach (['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'] as $i => $label): ?><option value="<?= $i + 1 ?>"><?= e($label) ?></option><?php endforeach; ?>
-        </select>
+    <div class="map-more" id="map-more-fields" hidden>
+        <div class="field">
+            <label for="f-status">Kayıt türü</label>
+            <select id="f-status" name="status">
+                <option value="">Tümü</option>
+                <option value="verified">Uzman onaylı</option>
+                <option value="unverified">Doğrulanmamış</option>
+                <option value="gbif">GBIF kaydı</option>
+                <option value="province">İl düzeyinde kayıt</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="f-edibility">Yenilebilirlik (uzman onaylı türler)</label>
+            <select id="f-edibility" name="edibility">
+                <option value="">Tümü</option>
+                <?php foreach (EDIBILITY as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?>
+            </select>
+        </div>
     </div>
 </form>
-<ul class="season__chips" aria-label="Mevsim seç">
-    <?php foreach (['all' => 'Tümü'] + SEASONS as $key => $label): ?>
-        <li><a href="<?= e($key === 'all' ? $url : "$url?season=$key") ?>" data-season="<?= e($key) ?>"<?= $key === $selected ? ' aria-current="true"' : '' ?>><?= e($label) ?></a></li>
-    <?php endforeach; ?>
-</ul>
-<p class="field__help" id="map-status" role="status" aria-live="polite"></p>
+<div class="map-bar">
+    <p id="map-status" tabindex="-1" role="status" aria-live="polite"></p>
+    <ul class="map-active" id="map-active" aria-label="Açık filtreler"></ul>
+</div>
+<?php // Hatch of the province areas; map.js points the shapes at it. ?>
+<svg class="map-hatch" aria-hidden="true" focusable="false" width="0" height="0"><defs><pattern id="map-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7"/></pattern></defs></svg>
 <div class="map-layout">
 <div id="map" class="map" role="application" aria-label="Gözlem haritası"
      data-api="<?= e(BASE_URL) ?>/api/observations_geojson.php"
+     data-provinces="<?= e(BASE_URL) ?>/assets/data/tr-provinces.json?v=<?= (int)@filemtime(__DIR__ . '/assets/data/tr-provinces.json') ?>"
      data-edibility="<?= e(json_encode(EDIBILITY, JSON_UNESCAPED_UNICODE)) ?>"
      data-taxa="<?= e(json_encode(array_map(static fn(array $t) => ['id' => (int)$t['id'], 'sci' => $t['scientific_name'], 'tr' => $t['common_name_tr'] ?? ''], $taxa), JSON_UNESCAPED_UNICODE)) ?>"></div>
+<section class="months" aria-labelledby="months-h">
+    <h2 id="months-h">Hangi ayda kaç kayıt var?</h2>
+    <div class="months__chart" id="map-months">
+        <?php foreach (SEASONS as $key => $label): ?>
+        <div class="months__season" data-season-group="<?= e($key) ?>">
+            <?php foreach ([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2] as $m): if (season_of_month($m) !== $key) continue; // from March, so winter stays in one piece ?>
+            <button class="months__month" type="button" data-month="<?= $m ?>" aria-pressed="false">
+                <span class="months__count"></span>
+                <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="100" width="10" height="0"/></svg>
+                <abbr title="<?= e(MONTHS[$m]) ?>"><?= e(mb_substr(MONTHS[$m], 0, 3)) ?></abbr>
+            </button>
+            <?php endforeach; ?>
+            <a class="months__name" href="<?= e("$url?season=$key") ?>" data-season="<?= e($key) ?>"<?= $key === $selected ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <p class="months__note">Bir aya veya mevsime tıklayınca harita süzülür. Sayılar gözlemci yoğunluğunu da yansıtır; tarihi olmayan il kayıtları sayılmaz. <a href="#takvim">Türlerin mevsim takvimi</a></p>
+</section>
 <aside class="map-side" id="map-side" aria-label="Tür ve yer özeti"></aside>
 </div>
 <ul class="map-legend" aria-label="İşaretlerin anlamı">
     <li><span class="pin pin--verified" aria-hidden="true">✓</span> Uzman onaylı gözlem</li>
+    <li><span class="map-legend__scale" aria-hidden="true"><span class="map-cell map-cell--1">1</span><span class="map-cell map-cell--2">2+</span><span class="map-cell map-cell--3">5+</span><span class="map-cell map-cell--4">20+</span></span> Karedeki onaylanmamış kayıt sayısı; yakınlaşınca tek tek görünür</li>
     <li><span class="pin pin--unverified" aria-hidden="true">?</span> Doğrulanmamış gözlem</li>
     <li><span class="pin pin--gbif" aria-hidden="true">G</span> <span><a href="https://www.gbif.org/">GBIF.org</a> kaydı; gözlemci ve lisans işaretin penceresinde</span></li>
-    <li><span class="pin pin--province" aria-hidden="true">İl</span> Türün o ilde bulunduğunu yazan kaynak; işaret il merkezinde</li>
+    <li><svg class="map-legend__province" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" fill="url(#map-hatch)"/></svg> Kaynağın türü bütün il için yazdığı yer</li>
 </ul>
 </section>
 

@@ -49,4 +49,9 @@ $esk = array_values(array_filter($fetch(['status' => 'province']), static fn(arr
 check('db: Eskişehir is found under Terfezia boudieri but not named so', count($esk) === 1 && $esk[0]['species_unconfirmed'] && $esk[0]['scientific_name'] === 'Terfezia sp.'
     && $esk[0]['taxon_id'] === (int)$pdo->query("SELECT id FROM taxa WHERE scientific_name = 'Terfezia boudieri'")->fetchColumn());
 
+// The map shades provinces by name, so a record without a shape would not be drawn.
+$shapes = array_column(array_column(json_decode((string)file_get_contents(__DIR__ . '/../assets/data/tr-provinces.json'), true)['features'] ?? [], 'properties'), 'name');
+check('province shapes: 81 different names', count($shapes) === 81 && count(array_unique($shapes)) === 81);
+check('db: every province record has a shape', array_diff($pdo->query('SELECT DISTINCT province FROM province_records')->fetchAll(PDO::FETCH_COLUMN), $shapes) === []);
+
 exit($fails ? 1 : 0);
