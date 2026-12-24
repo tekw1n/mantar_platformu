@@ -488,10 +488,11 @@ function taxon_morph_flat(array $taxon): array
 
 /**
  * Proportions of the refined 3D models, in cap radii (cap radius = 1; morel: free scale). Estimated by eye from the species
- * photos, because the record holds no measurements. They set size, finish and display colours (these replace the colours read
+ * photos, the record and general knowledge of the species, because the record holds no measurements. They set size, finish and display colours (these replace the colours read
  * from the text, except the volva's, so they must agree with the record). Which parts exist and their type still come from the
  * stored text. A species without a row keeps the generic schematic model.
- * radii: [height 0..1, radius] control points from the ground up.
+ * radii: [height 0..1, radius] control points from the ground up. profile: [radius, height] of the cap skin from the centre to
+ * the edge (funnels, umbos); under: [radius, height below the edge] of its flesh side.
  */
 const MORPH_BUILDS = [
     'Amanita caesarea' => [
@@ -510,6 +511,87 @@ const MORPH_BUILDS = [
     'Morchella esculenta' => [
         'cap'         => ['height' => 1.12, 'radius' => 0.5, 'cells' => 125, 'depth' => 0.1, 'colors' => ['#3E2511', '#8A5C2E', '#C99B60']],
         'stipe'       => ['length' => 0.72, 'radii' => [[0, 0.33], [0.2, 0.285], [0.6, 0.235], [1, 0.25]], 'color' => '#F1E2C4', 'fibres' => 0.35],
+    ],
+    'Amanita phalloides' => [ // stalk, ring, gills and sac stay a neutral white: yellow there means Amanita caesarea
+        'cap'         => ['height' => 0.68, 'roll' => 98, 'fullness' => 2.0, 'hollow' => 0.4, 'colors' => ['#56582C', '#87874A', '#BDBC88'], 'flesh' => '#F7F6EE'],
+        'hymenophore' => ['depth' => 0.15, 'color' => '#FFFEF8', 'light' => 1.3],
+        'stipe'       => ['length' => 1.75, 'radii' => [[0, 0.08], [0.05, 0.18], [0.18, 0.2], [0.5, 0.16], [1, 0.135]], 'color' => '#F6F5EF', 'shade' => '#CFCEC6', 'fibres' => 0.6, 'soil' => 0.2],
+        'annulus'     => ['reach' => 0.09, 'drop' => 0.3, 'height' => 0.86, 'color' => '#F8F7F1'],
+        'volva'       => ['height' => 0.55, 'radii' => [[0, 0.01], [0.06, 0.21], [0.18, 0.31], [0.45, 0.33], [0.8, 0.29], [1, 0.33]], 'tears' => 4, 'shade' => '#CFCDC4', 'soil' => 0.15],
+    ],
+    'Amanita muscaria' => [
+        'cap'         => ['height' => 0.56, 'roll' => 99, 'fullness' => 2.0, 'hollow' => 0.3, 'colors' => ['#A8120F', '#C31C12', '#D9421A'], 'flesh' => '#F8F4EA', 'warts' => 150],
+        'hymenophore' => ['depth' => 0.15, 'color' => '#FFFEF6', 'light' => 1.3],
+        'stipe'       => ['length' => 1.55, 'radii' => [[0, 0.1], [0.03, 0.22], [0.11, 0.31], [0.24, 0.25], [0.5, 0.185], [1, 0.155]], 'color' => '#F5F2E8', 'shade' => '#CECABD', 'fibres' => 0.6, 'soil' => 0.25],
+        'annulus'     => ['reach' => 0.11, 'drop' => 0.3, 'height' => 0.86, 'color' => '#F8F5EA'],
+        'volva'       => ['from' => 0.2, 'step' => 0.08],
+    ],
+    'Cantharellus cibarius' => [
+        'cap'         => ['profile' => [[0, -0.2], [0.2, -0.13], [0.5, 0.1], [0.8, 0.26], [0.95, 0.28], [1, 0.23], [0.985, 0.19]], 'under' => [[0, -0.66], [0.3, -0.52], [0.6, -0.25], [0.85, -0.07], [1, 0]],
+                          'colors' => ['#D98E10', '#E8A11C', '#F0B537'], 'flesh' => '#EDAA2C', 'rough' => 165],
+        'hymenophore' => ['color' => '#F2B338'],
+        'stipe'       => ['length' => 1.0, 'radii' => [[0, 0.07], [0.05, 0.14], [0.2, 0.18], [0.6, 0.22], [1, 0.33]], 'color' => '#EDAF38', 'fibres' => 0.5, 'pale' => 0],
+    ],
+    'Omphalotus olearius' => [
+        'cap'         => ['profile' => [[0, -0.24], [0.15, -0.19], [0.45, 0.04], [0.8, 0.22], [0.96, 0.25], [1, 0.2], [0.985, 0.16]], 'under' => [[0, -0.62], [0.2, -0.52], [0.5, -0.29], [0.8, -0.08], [1, 0]],
+                          'colors' => ['#C2571A', '#DB721C', '#EC9230'], 'flesh' => '#F0A040'],
+        'hymenophore' => ['depth' => 0.1, 'color' => '#F7A93E'],
+        'stipe'       => ['length' => 1.3, 'radii' => [[0, 0.05], [0.05, 0.1], [0.3, 0.14], [1, 0.19]], 'color' => '#DD8B34', 'pale' => 0],
+    ],
+    'Agaricus campestris' => [
+        'cap'         => ['height' => 0.34, 'roll' => 101, 'fullness' => 2.1, 'hollow' => 0.17, 'colors' => ['#EAE3D4', '#EEE9DE', '#EDE7DA'], 'flesh' => '#EBCDC3', 'scale' => '#A98F70', 'rough' => 185],
+        'hymenophore' => ['depth' => 0.13, 'color' => '#EDB6AC'],
+        'stipe'       => ['length' => 0.95, 'radii' => [[0, 0.09], [0.06, 0.17], [0.3, 0.185], [1, 0.165]], 'color' => '#F2EEE5', 'shade' => '#CFC8BA', 'fibres' => 0.6],
+        'annulus'     => ['reach' => 0.055, 'drop' => 0.12, 'height' => 0.74, 'color' => '#F5F1E8'],
+    ],
+    'Agaricus xanthodermus' => [
+        'cap'         => ['height' => 0.58, 'roll' => 101, 'fullness' => 2.45, 'hollow' => 0.34, 'colors' => ['#E3DED2', '#EEEBE2', '#ECE8DE'], 'flesh' => '#F1DDD3', 'rough' => 170],
+        'hymenophore' => ['depth' => 0.13, 'color' => '#F0CBC0'],
+        'stipe'       => ['length' => 1.45, 'radii' => [[0, 0.1], [0.05, 0.19], [0.14, 0.2], [0.35, 0.155], [1, 0.14]], 'color' => '#F0ECE1', 'shade' => '#CEC8B8', 'fibres' => 0.5],
+    ],
+    'Lactarius deliciosus' => [
+        'cap'         => ['profile' => [[0, -0.1], [0.2, -0.07], [0.5, 0.06], [0.8, 0.19], [0.95, 0.22], [1, 0.17], [0.985, 0.12]], 'under' => [[0, -0.44], [0.25, -0.37], [0.6, -0.17], [1, 0]],
+                          'colors' => ['#C4601F', '#DD8436', '#E5A25E'], 'flesh' => '#EFA456'],
+        'hymenophore' => ['depth' => 0.1, 'color' => '#F09A48'],
+        'stipe'       => ['length' => 0.9, 'radii' => [[0, 0.17], [0.12, 0.2], [0.6, 0.19], [1, 0.21]], 'color' => '#E9A05A', 'mark' => '#B9581E', 'fibres' => 0.4, 'pale' => 0],
+    ],
+    'Pleurotus ostreatus' => [
+        'cap'         => ['profile' => [[0, 0.1], [0.3, 0.1], [0.65, 0.07], [0.92, -0.02], [1, -0.08], [0.99, -0.11]], 'under' => [[0, -0.16], [0.3, -0.1], [0.7, -0.01], [1, 0]],
+                          'colors' => ['#5A4C42', '#75655A', '#978675'], 'flesh' => '#F8F2E6'],
+        'hymenophore' => ['depth' => 0.12, 'color' => '#FBF6EA', 'light' => 1.25],
+        'stipe'       => ['length' => 0.62, 'radii' => [[0, 0.08], [0.1, 0.14], [0.5, 0.16], [1, 0.21]], 'color' => '#EFE9DB', 'shade' => '#CBC2B0'],
+    ],
+    'Gyromitra esculenta' => [
+        'cap'         => ['radius' => 0.7, 'height' => 0.56, 'colors' => ['#260D09', '#652A1C', '#8C4430']],
+        'stipe'       => ['length' => 0.85, 'radii' => [[0, 0.12], [0.05, 0.22], [0.3, 0.23], [1, 0.2]], 'color' => '#E9DDCB', 'fibres' => 0.3],
+    ],
+    'Macrolepiota procera' => [
+        'cap'         => ['profile' => [[0, 0.46], [0.1, 0.43], [0.2, 0.33], [0.45, 0.24], [0.75, 0.1], [0.94, -0.06], [1, -0.14], [0.985, -0.17]], 'under' => [[0, 0.28], [0.5, 0.23], [0.85, 0.08], [1, 0]],
+                          'colors' => ['#CDB48C', '#DAC5A1', '#E6D6BA'], 'flesh' => '#F6EFE0', 'scale' => '#64401F', 'disc' => 0.15, 'rough' => 185],
+        'hymenophore' => ['depth' => 0.15, 'color' => '#FFFCF1', 'light' => 1.3],
+        'stipe'       => ['length' => 2.2, 'radii' => [[0, 0.05], [0.03, 0.14], [0.08, 0.165], [0.18, 0.1], [1, 0.08]], 'color' => '#EADCC2', 'mark' => '#805C3C', 'fibres' => 0.4],
+        'annulus'     => ['height' => 0.8, 'color' => '#F1E8D6'],
+    ],
+    'Lepiota brunneoincarnata' => [
+        'cap'         => ['height' => 0.42, 'roll' => 97, 'fullness' => 2.0, 'hollow' => 0.24, 'colors' => ['#744536', '#9C6A55', '#BC917A'], 'flesh' => '#F5EAE0', 'scale' => '#4E2A1F', 'disc' => 0.2, 'rough' => 180],
+        'hymenophore' => ['depth' => 0.14, 'color' => '#FFFCF2', 'light' => 1.3],
+        'stipe'       => ['length' => 1.4, 'radii' => [[0, 0.06], [0.04, 0.11], [0.3, 0.105], [1, 0.09]], 'color' => '#E6D3BF'],
+        'annulus'     => ['height' => 0.6, 'color' => '#E9D9CC'],
+    ],
+    'Armillaria mellea' => [
+        'cap'         => ['height' => 0.42, 'roll' => 101, 'fullness' => 2.0, 'hollow' => 0.24, 'colors' => ['#85551B', '#B47F32', '#CFA052'], 'flesh' => '#FFF6E4', 'groove' => '#EFD493', 'scale' => '#4A2F12'],
+        'hymenophore' => ['depth' => 0.12, 'color' => '#FFF9EA', 'light' => 1.3],
+        'stipe'       => ['length' => 1.8, 'radii' => [[0, 0.07], [0.04, 0.14], [0.2, 0.13], [0.6, 0.1], [1, 0.105]], 'color' => '#E2CFA8'],
+        'annulus'     => ['reach' => 0.07, 'drop' => 0.13, 'height' => 0.84, 'color' => '#F3E9CF'],
+    ],
+    'Galerina marginata' => [
+        'cap'         => ['height' => 0.42, 'roll' => 97, 'fullness' => 2.0, 'hollow' => 0.24, 'colors' => ['#844A1D', '#A3662B', '#BE8947'], 'flesh' => '#C59465', 'groove' => '#8F5522'],
+        'hymenophore' => ['depth' => 0.14, 'color' => '#C08C5C'],
+        'stipe'       => ['length' => 1.6, 'radii' => [[0, 0.05], [0.04, 0.09], [0.5, 0.075], [1, 0.075]], 'color' => '#CBB189', 'pale' => 0],
+        'annulus'     => ['height' => 0.72, 'color' => '#D9C6A2'],
+    ],
+    'Terfezia boudieri' => [ // no species photo: estimated from the record's text only
+        'cap'         => ['colors' => ['#96754F', '#BFA078'], 'gleba' => ['#E6D0B2', '#C9A488', '#F6EBDA']],
     ],
 ];
 
@@ -658,7 +740,10 @@ function taxon_morph_params(array $taxon): array
         'parts'       => $parts,
         'seed'        => crc32((string)($taxon['scientific_name'] ?? '')) & 0x7fffffff,
     ];
-    foreach (MORPH_BUILDS[$taxon['scientific_name'] ?? ''] ?? [] as $part => $build) {
+    // an edited record can change the body type: a row made for another type has no values for it, so the generic model returns
+    $row  = MORPH_BUILDS[$taxon['scientific_name'] ?? ''] ?? [];
+    $need = ['morchelloid' => 'cells', 'gyromitroid' => 'radius', 'hypogeous' => 'gleba'][$type] ?? 'flesh';
+    foreach (isset($row['cap'][$need]) ? $row : [] as $part => $build) {
         $params[['annulus' => 'annulusInfo', 'volva' => 'volvaInfo'][$part] ?? $part]['build'] = $build;
     }
     return $params;

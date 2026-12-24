@@ -1,6 +1,7 @@
 // Parametric pileus: outer skin + inner flesh surface + rim band, seeded asymmetry, five-plus form profiles, margin styles.
 import * as THREE from 'three';
 import { applyAO } from '../ao.js';
+import { spline } from './stipe.js';
 
 const R = 1; // normalised cap radius (the model is schematic: no real sizes exist in the data)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -37,7 +38,15 @@ export function fixSeams(geometry, cols, rows, base, poleNormal) {
  * and the rows are evenly spaced along the skin. Flesh side: its own, flatter curve, which leaves real flesh at the centre.
  * Returns [radius, height]; on the flesh side the radius stays proportional to s, as gills and pores expect.
  */
-function buildMeridian({ height, roll, fullness, hollow }) {
+function buildMeridian({ height, roll, fullness, hollow, profile, under }) {
+  if (profile) { // funnels, umbos, shells: [radius, height] points from the centre to the edge, spaced by their real distance
+    const at = [0];
+    profile.slice(1).forEach(([r, y], i) => at.push(at[i] + Math.hypot(r - profile[i][0], y - profile[i][1])));
+    const along = (k) => spline(profile.map((p, i) => [at[i] / at[at.length - 1], p[k]]));
+    const rOut = along(0), yOut = along(1), yIn = spline(under); // under: height below the edge, by radius
+    const [endR, endY] = profile[profile.length - 1];
+    return (s, inner) => (inner ? [s * endR * 0.985, endY + yIn(s)] : [rOut(s), yOut(s)]);
+  }
   const e = 2 / fullness;
   const arc = (s) => {
     const a = s * roll * Math.PI / 180, c = Math.cos(a);
@@ -45,6 +54,54 @@ function buildMeridian({ height, roll, fullness, hollow }) {
   };
   const [rimR, rimY] = arc(1);
   return (s, inner) => (inner ? [s * rimR * 0.985, rimY + hollow * (1 - Math.pow(s, 2.2))] : arc(s));
+}
+
+/** Veil warts as real low lumps on the skin, so they show on the silhouette. at(s, th): point on the skin. */
+function buildWarts(count, at, rand) {
+  const spots = [];
+  while (spots.length < count) { // the farthest of a few tries: spread out, but not in rings
+    let best = null, far = -1;
+    for (let k = 0; k < 6; k++) {
+      const s = 0.9 * Math.pow(rand(), 0.62), th = rand() * 6.2832, x = s * Math.cos(th), y = s * Math.sin(th);
+      const near = spots.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.y - y)), 9);
+      if (near > far) { far = near; best = { s, th, x, y }; }
+    }
+    spots.push(best);
+  }
+  const pos = [], idx = [], K = 9;
+  const n = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), v = new THREE.Vector3();
+  for (const { s, th } of spots) {
+    const p = at(s, th);
+    t1.copy(at(Math.min(1, s + 0.02), th)).sub(p).normalize();
+    n.crossVectors(at(s, th + 0.05 / Math.max(0.1, s)).sub(p), t1).normalize();
+    if (n.x * Math.cos(th) * s + n.z * Math.sin(th) * s + n.y * (1 - s) < 0) n.negate(); // outwards, also where the edge rolls under
+    t2.crossVectors(n, t1);
+    const r = (0.014 + 0.042 * rand() * rand() + 0.008) * (1.25 - 0.6 * s), h = 0.014 + 0.018 * rand(), base = pos.length / 3;
+    const jag = Array.from({ length: K }, () => 0.72 + 0.5 * rand());
+    [[1.1, -0.006], [0.95, h * 0.6], [0.55, h]].forEach(([k, up]) => {
+      for (let j = 0; j < K; j++) {
+        const a = (j / K) * 6.2832, q2 = r * k * jag[j];
+        v.copy(p).addScaledVector(t1, Math.cos(a) * q2).addScaledVector(t2, Math.sin(a) * q2).addScaledVector(n, up);
+        pos.push(v.x, v.y, v.z);
+      }
+    });
+    v.copy(p).addScaledVector(n, h * 1.05);
+    pos.push(v.x, v.y, v.z);
+    for (let j = 0; j < K; j++) {
+      const j1 = (j + 1) % K;
+      for (let ring = 0; ring < 2; ring++) {
+        const a = base + ring * K + j, b = base + ring * K + j1;
+        idx.push(a, b, a + K, b, b + K, a + K);
+      }
+      idx.push(base + 2 * K + j, base + 2 * K + j1, base + 3 * K);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  applyAO(geo, (k) => (k % (3 * K + 1) < K ? 0.7 : 1));
+  return geo;
 }
 
 export function buildCap(spec, ctx) {
@@ -61,7 +118,7 @@ export function buildCap(spec, ctx) {
   const wob = harmonics(rand, 3, 9, 0.05);
   const phReg = rand() * 6.2832;
   // oyster / fan outline: the stalk stays at s = 0, the blade of the cap reaches far to one side only
-  const reach = spec.shape === 'shell' ? (th) => 0.22 + 1.2 * Math.pow((1 + Math.cos(th)) / 2, 0.8) : () => 1;
+  const reach = spec.shape === 'shell' ? (th) => (build ? 0.34 : 0.22) + (build ? 1.08 : 1.2) * Math.pow((1 + Math.cos(th)) / 2, 0.8) : () => 1;
   const margin = (th) => {
     switch (spec.margin) {
       case 'smooth': case 'incurved': return [0, 0];
@@ -103,7 +160,9 @@ export function buildCap(spec, ctx) {
       const c = Math.cos(th), n = Math.sin(th);
       const sag = 0.1 * noise.fbm(c * 0.9, 37.1, n * 0.9, 2) * s * s; // one side hangs lower: no turned-on-a-lathe rim
       const rr = mr * (1 + 0.5 * asym(th) * s) * o.r;
-      return out.set(rr * c, my * (1 + lift(th) * 0.5 * s) + o.y + sag, rr * n);
+      const [dr, dy] = wavyEdge ? margin(th) : [0, 0];
+      const w = s * s * s, far = reach(th) * (1 + dr * w);
+      return out.set(rr * far * c, my * (1 + lift(th) * 0.5 * s) + o.y + sag + dy * w, rr * far * n);
     }
     const [dr, dy] = margin(th);
     let r = R * s * (1 + asym(th) * s + dr * s * s * s);
@@ -169,13 +228,15 @@ export function buildCap(spec, ctx) {
   // underside: darkest around the stalk, open at the rim
   applyAO(geo, (k) => (k < per ? 1 : (build ? 0.75 : 0.55) + (build ? 0.25 : 0.45) * Math.pow(Math.floor((k - per) / cols) / nvIn, 2)));
 
-  const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion', build, margin: spec.margin }));
+  const mesh = new THREE.Mesh(geo, materials.cap(spec.color, spec.surface, { pattern: spec.pattern, veil: spec.veil, toast: spec.shape === 'cushion', build: build && { ...build, surface: spec.surface, pattern: spec.pattern }, margin: spec.margin }));
   mesh.name = 'part:pileus';
+  if (build?.warts && spec.veil) mesh.add(new THREE.Mesh(buildWarts(build.warts, (s, th) => surface(s, th, false), rand), materials.veil(spec.veil)));
   return {
     mesh,
     sampleInner: (s, th, out) => surface(s, th, true, out),
     /** World radius of s = 1 in direction th, for parts that start at a world distance from the stalk. */
     reach,
+    steep: Boolean(build?.under),
     innerCenterY: surface(0, 0, true).y,
   };
 }
