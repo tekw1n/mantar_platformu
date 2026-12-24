@@ -30,6 +30,7 @@ Import the SQL files first, then upload the PHP files: the new pages read the ne
 2. `20261223_external_record_tables.sql`: tables for GBIF and province records.
 3. `20261223_gbif_occurrences.sql`: GBIF records in Türkiye. It replaces all rows of its table.
 4. `20261223_province_records.sql`: provinces with a published source.
+5. `20261224_recipe_photos.sql`: new recipe photos, their ingredient label and three rewritten recipes. If you import file 1 again, import this one again after it.
 
 Then upload the changed files, including `assets/img/recipes/`. `mevsim.php` stays on the server: it redirects old links to the map.
 
