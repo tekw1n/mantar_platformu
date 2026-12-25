@@ -34,6 +34,7 @@ Import the SQL files first, then upload the PHP files: the new pages read the ne
 6. `20261224_taxa_photos.sql`: new photos of two species.
 7. `20261225_cultivated_taxa.sql`: five cultivated species, their look-alikes, and the Omphalotus warning for the oyster mushroom. Adds missing rows only. An edible species is skipped while its dangerous double is not in the catalogue.
 8. `20261225_gbif_occurrences.sql`: GBIF records again, now with the new species. Import it after file 7; it replaces file 3.
+9. `20261225_growing_guide_values.sql`: corrects the values in two oyster growing guides. Replaces the exact old phrases only.
 
 Then upload the changed files, including `assets/img/taxa/`, `assets/img/recipes/` and `assets/data/`. `mevsim.php` stays on the server: it redirects old links to the map.
 
