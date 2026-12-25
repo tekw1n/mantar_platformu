@@ -29,9 +29,15 @@ const RECIPE_FILES = [
     'Terfezia boudieri' => 'File:Trueffel Wuesten (4).JPG',
 ];
 // The search below ranks by name and size only. These two were chosen by eye because its pick hid the traits that identify the species.
+// The cultivated species below were also chosen by eye, among files whose title or category names the species.
 const TAXON_FILES = [
     'Amanita muscaria' => 'File:Fliegenpilz fly agaric Amanita muscaria.JPG',
     'Cantharellus cibarius' => 'File:2007-07-14 Cantharellus cibarius cropped.jpg',
+    'Agaricus bisporus' => 'File:Agaricus bisporus 1.jpg',
+    'Lentinula edodes' => 'File:Shiitake Lentinula edodes.jpg',
+    'Hericium erinaceus' => 'File:2006-11-03 Hericium erinaceus crop.jpg',
+    'Cyclocybe aegerita' => 'File:Agrocybe aegerita. Galicia (Spain).jpg',
+    'Flammulina filiformis' => 'File:Flammulina filiformis 252492058.jpg',
 ];
 const MAX_WIDTH = 800;
 ini_set('memory_limit', '512M');

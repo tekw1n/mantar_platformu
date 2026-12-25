@@ -16,6 +16,8 @@ const GBIF_KEYS = [
     'Cantharellus cibarius' => 5249504, 'Omphalotus olearius' => 2538088, 'Agaricus campestris' => 5243458, 'Agaricus xanthodermus' => 5243412,
     'Lactarius deliciosus' => 5248629, 'Pleurotus ostreatus' => 2526530, 'Morchella esculenta' => 2594602, 'Gyromitra esculenta' => 5258510,
     'Macrolepiota procera' => 8914748, 'Lepiota brunneoincarnata' => 2535390, 'Armillaria mellea' => 2536891, 'Galerina marginata' => 8118872,
+    'Agaricus bisporus' => 5243447, 'Lentinula edodes' => 2537743, 'Hericium erinaceus' => 5248508, 'Cyclocybe aegerita' => 7941167,
+    'Flammulina filiformis' => 10418172,
 ];
 
 /** SQL literal. The file is loaded without PDO, so values are quoted here: numbers as they are, text escaped. */

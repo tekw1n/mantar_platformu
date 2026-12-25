@@ -2,7 +2,7 @@
 # Dev only: tools/page_check.sh [ids]. Needs the local Apache site and headless Firefox (snap).
 set -eu
 cd "$(dirname "$0")/.."
-ids=${1:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17}
+ids=${1:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22}
 mkdir -p tools/shots
 for id in $(echo "$ids" | tr ',' ' '); do rm -f "tools/shots/page-$id-stats.txt"; done
 /opt/lampp/bin/php -S 127.0.0.1:8765 tools/shot_server.php >/dev/null 2>&1 &

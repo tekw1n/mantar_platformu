@@ -53,6 +53,7 @@ $ids = static fn(array $a): array => array_column(key_candidates($real, $a), 'sc
 $found = $ids(['yuzey' => 'lamel', 'halka' => 'var', 'volva' => 'var', 'spor' => 'acik', 'mevsim' => 'autumn']);
 check('db: the deadly pair stays together', in_array('Amanita caesarea', $found, true) && in_array('Amanita phalloides', $found, true));
 $caesarea = (int)db()->query("SELECT id FROM taxa WHERE scientific_name = 'Amanita caesarea'")->fetchColumn();
+check('db: hanging teeth lead to Hericium only', $ids(['yuzey' => 'dis']) === ['Hericium erinaceus']);
 check('db: warnings name the deadly double even when only one side is a candidate', in_array('Amanita phalloides', array_column(key_warnings(db(), [$caesarea]), 'scientific_name'), true));
 check('db: no candidates, no warnings', key_warnings(db(), []) === []);
 

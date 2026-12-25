@@ -11,7 +11,7 @@ const KEY_SKIP = 'bilmiyorum';
  */
 const KEY_QUESTIONS = [
     'yuzey'  => ['Şapkanın altında ne var?', 'Lameller tek tek ayrılabilen yapraklardır. Yalancı lamel, etten ayrılmayan damar gibi kıvrımdır.',
-        ['lamel' => 'Lamel', 'gozenek' => 'Gözenek', 'yalanci' => 'Yalancı lamel', 'petek' => 'Petek gibi yüzey', 'beyin' => 'Beyin gibi kıvrımlı yüzey', 'gleba' => 'Kapalı, iç doku (toprak altı)']],
+        ['lamel' => 'Lamel', 'gozenek' => 'Gözenek', 'yalanci' => 'Yalancı lamel', 'petek' => 'Petek gibi yüzey', 'beyin' => 'Beyin gibi kıvrımlı yüzey', 'dis' => 'Aşağı sarkan dişler', 'gleba' => 'Kapalı, iç doku (toprak altı)']],
     'halka'  => ['Sapta halka var mı?', 'Halka düşmüş ya da yenmiş olabilir. Emin değilsen "Bilmiyorum" de.', ['var' => 'Var', 'yok' => 'Yok']],
     'volva'  => ['Sapın dibinde kese (volva) var mı?', 'Kese toprağa gömülü olabilir. "Yok" demeden önce sapı dibinden kazarak çıkarmış olmalısın; emin değilsen "Bilmiyorum" de.', ['var' => 'Var', 'yok' => 'Yok']],
     'spor'   => ['Spor izi ne renk?', 'Şapkayı kâğıda koyup üstünü kapla ve birkaç saat beklet. İz almadıysan "Bilmiyorum" de.',
@@ -21,7 +21,7 @@ const KEY_QUESTIONS = [
 ];
 
 /** answer value => the trait value compare_traits() reads from the record */
-const KEY_SURFACE = ['lamel' => 'Lamel', 'gozenek' => 'Gözenek', 'yalanci' => 'Yalancı lamel', 'petek' => 'Petek gibi yüzey', 'beyin' => 'Beyin gibi kıvrımlı yüzey', 'gleba' => 'İç doku (gleba)'];
+const KEY_SURFACE = ['lamel' => 'Lamel', 'gozenek' => 'Gözenek', 'yalanci' => 'Yalancı lamel', 'petek' => 'Petek gibi yüzey', 'beyin' => 'Beyin gibi kıvrımlı yüzey', 'dis' => 'Sarkık dişler', 'gleba' => 'İç doku (gleba)'];
 
 /** Colour families named by a spore print text; "Beyaz-leylak grisi" is in two. Empty = cannot tell. */
 function key_spore_families(?string $text): array

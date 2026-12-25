@@ -22,6 +22,7 @@ const TAXON_GROUPS = [
     'chanterelloid' => ['Yalancı lamelliler', 'Alttaki damarlar ayrı yapraklar değildir; şapka etinin kıvrımlarıdır.'],
     'morchelloid'   => ['Kuzugöbekleri', 'Sporlar petek gibi çukurlardan oluşan dış yüzeyde oluşur.'],
     'gyromitroid'   => ['Beyin biçimliler', 'Şapka beyin gibi kıvrımlıdır; lamel ve gözenek yoktur.'],
+    'hydnoid'       => ['Dişliler', 'Lamel ve gözenek yoktur; sporlar aşağı sarkan dişlerin yüzeyinde oluşur.'],
     'hypogeous'     => ['Toprak altı mantarları', 'Meyve gövdesi toprağın altında gelişir; sap ve şapka yoktur.'],
 ];
 
@@ -436,7 +437,7 @@ const MORPH_VOLVA_RE = '/volva|torba biçimli|(?<!\p{L})(kese(?!il)|çanak)/u';
 const MORPH_PARTS = [
     'pileus' => 'Şapka (Pileus)', 'lamellae' => 'Lamel (Lamellae)', 'pores' => 'Por (Pores)', 'false_gills' => 'Yalancı lamel (False gills)',
     'stipe' => 'Sap (Stipe)', 'annulus' => 'Halka (Annulus)', 'volva' => 'Çanak (Volva)', 'alveoli' => 'Petek yüzey (Alveoli)',
-    'peridium' => 'Dış kabuk (Peridium)', 'gleba' => 'İç doku (Gleba)',
+    'peridium' => 'Dış kabuk (Peridium)', 'gleba' => 'İç doku (Gleba)', 'body' => 'Gövde (Basidiocarp)', 'spines' => 'Dişler (Spines)',
 ];
 
 /**
@@ -593,6 +594,32 @@ const MORPH_BUILDS = [
     'Terfezia boudieri' => [ // no species photo: estimated from the record's text only
         'cap'         => ['colors' => ['#96754F', '#BFA078'], 'gleba' => ['#E6D0B2', '#C9A488', '#F6EBDA']],
     ],
+    'Agaricus bisporus' => [
+        'cap'         => ['height' => 0.52, 'roll' => 108, 'fullness' => 2.2, 'hollow' => 0.24, 'colors' => ['#E6D8BE', '#EFE6D3', '#EDE3CF'], 'flesh' => '#E9D3C4', 'scale' => '#B49A74', 'rough' => 185],
+        'hymenophore' => ['depth' => 0.14, 'color' => '#C79384'],
+        'stipe'       => ['length' => 0.72, 'radii' => [[0, 0.12], [0.06, 0.23], [0.3, 0.23], [1, 0.21]], 'color' => '#F1EBDF', 'shade' => '#CFC6B4', 'fibres' => 0.6],
+        'annulus'     => ['reach' => 0.05, 'drop' => 0.1, 'height' => 0.72, 'color' => '#F3EDE0'],
+    ],
+    'Lentinula edodes' => [
+        'cap'         => ['height' => 0.36, 'roll' => 104, 'fullness' => 2.1, 'hollow' => 0.2, 'colors' => ['#6B4426', '#85583A', '#A87C57'], 'flesh' => '#F3E8D3', 'scale' => '#D9C2A0', 'rough' => 190],
+        'hymenophore' => ['depth' => 0.13, 'color' => '#F2E7D2', 'light' => 1.2],
+        'stipe'       => ['length' => 0.8, 'radii' => [[0, 0.09], [0.06, 0.13], [0.5, 0.125], [1, 0.14]], 'color' => '#DCC5A3', 'shade' => '#A98A64'],
+    ],
+    'Hericium erinaceus' => [
+        // spine: longest tooth; radius / height: half axes of the body; colors: body, root and tip of a tooth
+        'cap'         => ['radius' => 0.6, 'height' => 0.52, 'spine' => 0.62, 'colors' => ['#D8BF8C', '#B8955A', '#F3E0B4']],
+    ],
+    'Cyclocybe aegerita' => [
+        'cap'         => ['height' => 0.38, 'roll' => 101, 'fullness' => 2.0, 'hollow' => 0.22, 'colors' => ['#6E4220', '#A8733C', '#D6AF76'], 'flesh' => '#F1E4CB'],
+        'hymenophore' => ['depth' => 0.13, 'color' => '#C7A987'],
+        'stipe'       => ['length' => 1.55, 'radii' => [[0, 0.07], [0.05, 0.13], [0.5, 0.13], [1, 0.14]], 'color' => '#EFE6D2', 'shade' => '#B99C74'],
+        'annulus'     => ['reach' => 0.08, 'drop' => 0.15, 'height' => 0.8, 'color' => '#E4D2B2'],
+    ],
+    'Flammulina filiformis' => [
+        'cap'         => ['height' => 0.3, 'roll' => 98, 'fullness' => 2.0, 'hollow' => 0.16, 'colors' => ['#A85F1C', '#CB852F', '#E3AF5C'], 'flesh' => '#F7EBCB'],
+        'hymenophore' => ['depth' => 0.15, 'color' => '#F6EDD6', 'light' => 1.2],
+        'stipe'       => ['length' => 1.7, 'radii' => [[0, 0.06], [0.05, 0.085], [0.5, 0.08], [1, 0.095]], 'color' => '#E2BC74', 'shade' => '#B98240', 'foot' => '#3E2212'],
+    ],
 ];
 
 /**
@@ -616,7 +643,9 @@ function taxon_morph_params(array $taxon): array
     $falseGills = !$hypogeous && !$morel && preg_match('/gerçek\s+lamel(ler)?\s+yok/u', $gill) && preg_match('/kıvrım|sırt|çatal/u', $gill);
     // brain-like folds and neither gills nor pores (Gyromitra): an ascomycete, not a gilled mushroom
     $brain = !$hypogeous && !$morel && preg_match('/beyin/u', $cap) && preg_match('/(lamel|gözenek)[^;.]*yok/u', $gill);
-    $type = $hypogeous ? 'hypogeous' : ($morel ? 'morchelloid' : ($brain ? 'gyromitroid' : ($falseGills ? 'chanterelloid' : ($flat['hymenophoreType'] === 'pores' ? 'boletoid' : 'agaricoid'))));
+    // hanging teeth on a body without a cap (Hericium). A capped tooth fungus (Hydnum) is not this shape
+    $toothed = !$hypogeous && !$morel && !$brain && preg_match('/şapkasız|şapka\s+yok/u', $cap) && preg_match('/sarkık\s+diş/u', $gill);
+    $type = $hypogeous ? 'hypogeous' : ($morel ? 'morchelloid' : ($brain ? 'gyromitroid' : ($toothed ? 'hydnoid' : ($falseGills ? 'chanterelloid' : ($flat['hymenophoreType'] === 'pores' ? 'boletoid' : 'agaricoid')))));
 
     // cap
     $shape = $flat['capShape'];
@@ -653,7 +682,7 @@ function taxon_morph_params(array $taxon): array
         : (preg_match('/yılan\s+derisi/u', $stipe) ? 'snakeskin' : (preg_match('/çukurcuk/u', $stipe) ? 'pitted' : 'none'));
 
     // hymenophore
-    $hType = $hypogeous ? ($gill !== '' ? 'gleba' : 'unknown') : ($morel ? 'alveoli' : ($falseGills ? 'false_gills' : $flat['hymenophoreType']));
+    $hType = $hypogeous ? ($gill !== '' ? 'gleba' : 'unknown') : ($morel ? 'alveoli' : ($toothed ? 'spines' : ($falseGills ? 'false_gills' : $flat['hymenophoreType'])));
     $attach = 'unknown';
     if (in_array($hType, ['gills', 'false_gills'], true)) {
         $attach = preg_match('/serbest/u', $gill) ? 'free' : (preg_match('/iner|inen/u', $gill) ? 'decurrent'
@@ -686,6 +715,8 @@ function taxon_morph_params(array $taxon): array
         $ids = ['peridium' => $raw['cap'], 'gleba' => $raw['gill']];
     } elseif ($type === 'morchelloid') {
         $ids = ['alveoli' => $raw['cap'], 'stipe' => $raw['stipe']];
+    } elseif ($type === 'hydnoid') {
+        $ids = ['body' => $raw['cap'], 'spines' => $raw['gill']];
     } else {
         $ids['pileus'] = $raw['cap'];
         $hId = ['gills' => 'lamellae', 'pores' => 'pores', 'false_gills' => 'false_gills'][$hType] ?? null;
@@ -714,6 +745,7 @@ function taxon_morph_params(array $taxon): array
             'yüzey' => $surface === 'smooth' && !preg_match('/pürüzsüz/u', $cap),
         ]),
         'lamellae' => $hymen, 'pores' => $hymen, 'false_gills' => $hymen,
+        'body' => ['renk' => $noColor($cap)], 'spines' => ['renk' => $noColor($gill)],
         'alveoli' => ['renk' => $noColor($cap)], 'peridium' => ['renk' => $noColor($cap), 'yüzey' => $surface === 'smooth' && !preg_match('/pürüzsüz/u', $cap)], 'gleba' => ['renk' => $noColor($gill)],
         'stipe' => [
             'renk' => !preg_match('/şapkayla\s+aynı\s+renk/u', $stipe) && $noColor($stem),
@@ -731,7 +763,7 @@ function taxon_morph_params(array $taxon): array
 
     $params = $flat + [
         'fruitingBodyType' => $type,
-        'cap'         => ['present' => !$hypogeous, 'shape' => $shape, 'color' => $capHex, 'surface' => $surface, 'margin' => $margin, 'pattern' => $capPattern, 'veil' => $veil],
+        'cap'         => ['present' => !$hypogeous && !$toothed, 'shape' => $shape, 'color' => $capHex, 'surface' => $surface, 'margin' => $margin, 'pattern' => $capPattern, 'veil' => $veil],
         'hymenophore' => ['type' => $hType, 'attachment' => $attach, 'color' => morph_color($gill, $hType === 'false_gills' ? $capHex : '#E6DCC8')], // ridges are cap tissue: no colour word -> cap colour
         'stipe'       => ['present' => $stipePresent, 'position' => $position, 'form' => $form, 'thickness' => $flat['stipeThickness'],
                           'curvature' => preg_match('/eğri|bükülü|kıvrık\s+sap/u', $stipe) ? 0.12 : 0.0, 'color' => $stipeColor, 'pattern' => $stipePattern],
@@ -742,7 +774,7 @@ function taxon_morph_params(array $taxon): array
     ];
     // an edited record can change the body type: a row made for another type has no values for it, so the generic model returns
     $row  = MORPH_BUILDS[$taxon['scientific_name'] ?? ''] ?? [];
-    $need = ['morchelloid' => 'cells', 'gyromitroid' => 'radius', 'hypogeous' => 'gleba'][$type] ?? 'flesh';
+    $need = ['morchelloid' => 'cells', 'gyromitroid' => 'radius', 'hydnoid' => 'spine', 'hypogeous' => 'gleba'][$type] ?? 'flesh';
     foreach (isset($row['cap'][$need]) ? $row : [] as $part => $build) {
         $params[['annulus' => 'annulusInfo', 'volva' => 'volvaInfo'][$part] ?? $part]['build'] = $build;
     }

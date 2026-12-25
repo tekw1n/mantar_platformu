@@ -49,6 +49,6 @@ must be visible without scrolling. Delete the folder when done.
 
 ## 4. 3D models (only if `assets/js/mushroom3d/` or morph data changed)
 
-`tools/page_check.sh 1,2,3` checks the model on those taxon pages; without ids it checks all 17 and takes longer.
+`tools/page_check.sh 1,2,3` checks the model on those taxon pages; without ids it checks all 22 and takes longer.
 
 Pages behind a login cannot be checked this way. Say so, and ask the user to try them.

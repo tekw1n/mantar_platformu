@@ -16,7 +16,7 @@ function compare_ids(array $get): array
 function compare_traits(array $t): array
 {
     $m = taxon_morph_params($t);
-    $surface = ['gills' => 'Lamel', 'pores' => 'Gözenek', 'false_gills' => 'Yalancı lamel', 'alveoli' => 'Petek gibi yüzey', 'gleba' => 'İç doku (gleba)'];
+    $surface = ['gills' => 'Lamel', 'pores' => 'Gözenek', 'false_gills' => 'Yalancı lamel', 'alveoli' => 'Petek gibi yüzey', 'spines' => 'Sarkık dişler', 'gleba' => 'İç doku (gleba)'];
     $veil = ['present' => 'Var', 'absent' => 'Yok', 'unknown' => null];
     $spore = trim((string)($t['spore_print_color'] ?? ''));
     return [

@@ -359,9 +359,10 @@ export function createMaterials(rand, q, noise) {
   }
 
   /** Refined stalk or sac: fibres along the height, paler top, soil on the foot, optional recorded pattern. */
-  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1, shade: shadeHex, mark = '#7A5232', pale = 0.3 }, pattern) {
+  function stalkSkin(hex, { height = 1, soil = 0.35, fibres = 1, shade: shadeHex, mark = '#7A5232', pale = 0.3, foot: footHex }, pattern) {
     const net = pattern === 'reticulate', snake = pattern === 'snakeskin', dark = mark && bytes(mark);
     const base = bytes(hex), dirt = bytes('#7A6248'), white = bytes('#FBF5E6');
+    const foot = footHex && bytes(footHex); // a stalk recorded as darkening downwards
     const shade = shadeHex ? bytes(shadeHex) : base.map((b, i) => b * [0.8, 0.72, 0.6][i]);
     const around = (f) => (u, v) => f(Math.cos(u * 6.2832), v * height, Math.sin(u * 6.2832));
     const lines = grid(320, 64, around((c, y, n) => noise.fbm(c * 9, y * 2.6, n * 9, 3)));
@@ -376,6 +377,7 @@ export function createMaterials(rand, q, noise) {
       px[0] = base[0]; px[1] = base[1]; px[2] = base[2];
       mix(px, shade, Math.min(0.8, Math.max(0, 0.22 + 0.55 * fibre * fibres + 0.5 * patch)));
       mix(px, white, pale * ramp(0.7, 1, v));
+      if (foot) mix(px, foot, 0.95 * ramp(0.95, 0.3, v + 0.12 * fibre));
       px[3] = 128 + 60 * fibre * fibres + 16 * grain + 80 * bump * (1.2 - fibres);
       px[4] = 205 + 30 * patch;
       if (net) { // pale raised mesh with tall cells, strongest under the cap

@@ -26,6 +26,7 @@ $b = $row('Gözenek var', 'Halka yok', 'beyaz');
 $r = compare_rows($a, $b);
 check('differs: spore surface', $r['Spor yüzeyi'] === ['Lamel', 'Gözenek', true]);
 check('differs: ring recorded on both', $r['Halka'] === ['Var', 'Yok', true]);
+check('teeth are a surface of their own', compare_traits(['cap_features' => 'Şapkasız gövde'] + $row('Lamel yok; sarkık dişler', 'Sap yok', null))['Spor yüzeyi'] === 'Sarkık dişler');
 check('unknown is not a difference', $r['Volva'] === ['Var', null, false]);
 check('same spore print, different case', $r['Spor izi'][2] === false);
 $empty = compare_traits($row('', '', null));
