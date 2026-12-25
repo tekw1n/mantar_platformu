@@ -5,7 +5,8 @@ SLUGS = {3: 'amanita-muscaria', 4: 'boletus-edulis', 5: 'cantharellus-cibarius',
          17: 'terfezia-boudieri', 10: 'pleurotus-ostreatus', 12: 'gyromitra-esculenta',
          1: 'amanita-caesarea', 2: 'amanita-phalloides', 6: 'omphalotus-olearius', 7: 'agaricus-campestris',
          8: 'agaricus-xanthodermus', 9: 'lactarius-deliciosus', 13: 'macrolepiota-procera', 14: 'lepiota-brunneoincarnata',
-         15: 'armillaria-mellea', 16: 'galerina-marginata'}
+         15: 'armillaria-mellea', 16: 'galerina-marginata',
+         18: 'agaricus-bisporus', 19: 'lentinula-edodes', 20: 'hericium-erinaceus', 21: 'cyclocybe-aegerita', 22: 'flammulina-filiformis'}
 ANGLES = os.environ.get('ANGLES', 'front,quarter,side,bottom,close,under').split(',')
 W, H = 320, 240
 root = os.path.dirname(os.path.abspath(__file__))

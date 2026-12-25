@@ -3,6 +3,8 @@
 --
 -- SAFETY: edibility and lookalike data below is written from general field-guide
 -- knowledge and MUST be reviewed by a mycologist before production use.
+-- Taxa 18-22 (cultivated species) are labelled edible by decision of the site owner (2026-12-25), not by an expert;
+-- sources are listed in migrations/20261225_cultivated_taxa.sql.
 -- gbif_usage_key is NULL on purpose; fill it via the GBIF match tool (Phase 3).
 -- Demo observations carry recorded_by = 'DEMO'; remove before going live:
 --   DELETE FROM observations WHERE recorded_by = 'DEMO';
@@ -117,7 +119,37 @@ INSERT INTO taxa (id, scientific_name, common_name_tr, family, edibility, cap_fe
  'Lamel yok; içi etli, ince damarlı (gleba).',
  'Sap yok.',
  NULL,
- 'İlkbaharda, Helianthemum bitkilerinin köklerinde, kumlu-kireçli step ve maki toprağında bulunur. Türkiye''de sevilen bir trüf türüdür.');
+ 'İlkbaharda, Helianthemum bitkilerinin köklerinde, kumlu-kireçli step ve maki toprağında bulunur. Türkiye''de sevilen bir trüf türüdür.'),
+(18, 'Agaricus bisporus', 'Kültür mantarı', 'Agaricaceae', 'edible',
+ 'Beyazdan kahverengiye değişen, etli şapka; gençken yarım küre, sonra dışbükey; yüzeyi pürüzsüz ya da hafif pullu.',
+ 'Lameller gençken pembe, olgunken çikolata kahvesi; sık dizili, serbest.',
+ 'Kısa, kalın, beyaz sap; ince, zarımsı halka; volva yok.',
+ 'Çikolata kahvesi',
+ 'Dünyada en çok yetiştirilen mantarlardandır; marketteki beyaz, kestane ve portobello mantarları bu türdür. Yabanisi Avrupa ve Kuzey Amerika''da çayırlarda seyrek çıkar; Türkiye''deki yabani yaşam alanı için kaynak bulunamadığından yaşam alanı boş bırakıldı. Doğada ölümcül Amanita phalloides ve zehirli Agaricus xanthodermus ile karışabilir: bu bilgi yetiştirilen ürün içindir, doğadan toplamak için yeterli değildir.'),
+(19, 'Lentinula edodes', 'Şitake', 'Omphalotaceae', 'edible',
+ 'Kahverengi, dışbükey şapka; üzerinde açık renkli pullar bulunur, kuru havada yüzeyi çatlar.',
+ 'Lameller beyaz-krem, sık; yaşlandıkça koyulaşır.',
+ 'Beyazdan açık kahveye değişen, sert ve lifli sap; halka yok, volva yok.',
+ 'Beyaz',
+ 'Doğu ve Güneydoğu Asya''nın yerli türüdür; meşe, kayın ve kestane gibi yaprak döken ağaçların kütüklerinde ya da talaş bloklarında yetiştirilir. Türkiye''de doğal yaşam alanı için kaynak bulunamadı, bu yüzden yaşam alanı boş bırakıldı. Dışarıdaki aşılı kütükte ölümcül Galerina marginata gibi yabani türler de çıkabilir: şitakede halka hiç olmaz ve spor baskısı beyazdır.'),
+(20, 'Hericium erinaceus', 'Aslan yelesi', 'Hericiaceae', 'edible',
+ 'Şapkasız, yuvarlağımsı tek gövde; beyaz, yaşlandıkça sarımsı krem; 30 cm genişliğe ulaşabilir.',
+ 'Lamel ve gözenek yok; gövdeden aşağıya 1-5 cm uzunluğunda, sivri uçlu, beyazımsı sarkık dişler iner.',
+ 'Belirgin sap yok, halka yok, volva yok; gövde ağaca kısa ve geniş bir tabanla bağlanır.',
+ 'Beyaz',
+ 'Sonbaharda, yaprak döken ağaçların, en çok meşe ve kayının gövde ve kütüklerinde çıkar; Türkiye''de seyrektir. Doğadakini yerinde bırakın: tür talaş bloklarında kolayca yetiştirilir. Diğer Hericium türleriyle karışabilir.'),
+(21, 'Cyclocybe aegerita', 'Kavak mantarı', 'Tubariaceae', 'edible',
+ 'Soluk devetüyü ile kahverengi arası, ortası daha koyu, dışbükey, pürüzsüz şapka; kuru havada yüzeyi çatlar.',
+ 'Lameller krem, olgunken gri-kahveden tütün kahvesine döner; sapa yapışık.',
+ 'Krem-beyaz, yaşlandıkça koyulaşan, lifli sap; sarkık, zarımsı halka sporlarla kahverengi lekelenir; volva yok.',
+ 'Tütün kahvesi',
+ 'Eski adı Agrocybe aegerita ya da A. cylindracea. Yaşlı kavak gövdelerinde ve dere kenarlarında, ayrıca karaağaç, söğüt, meşe ve incirde, ilkbahar başından sonbahar sonuna kadar kümeler halinde çıkar. Yetiştiriciliği yapılır. Ölümcül Galerina marginata da odunda çıkar, halkalıdır ve kahverengi spor baskısı verir; kuşkulu örneği yemeyin.'),
+(22, 'Flammulina filiformis', 'Enoki', 'Physalacriaceae', 'edible',
+ 'Okra sarısı ile sarı-kahve arası, küçük (en çok 4,5 cm), dışbükey, pürüzsüz, nemliyken yapışkan şapka; ışıksız yetiştirilen biçimde beyaz ve çok küçüktür.',
+ 'Lameller krem ile sarımsı beyaz arası.',
+ 'İnce, üstte soluk sarı, dibe doğru koyu kahveye dönen sap; halka yok, volva yok; ışıksız yetiştirilen biçimde uzun ve beyazdır.',
+ 'Beyaz',
+ 'Marketteki ince uzun beyaz enoki bu türdür; soğukta ve ışıksız yetiştirildiği için yabani biçimine benzemez. Doğal olarak Çin, Kore ve Japonya''da, yaprak döken ağaçların ölü odununda çıkar; Türkiye''de yaşam alanı bu yüzden boş bırakıldı. Türkiye''de görülen yakın akrabası Flammulina velutipes ayrı bir türdür. Odunda çıkan yabani örnekler ölümcül Galerina marginata ile karışabilir.');
 
 INSERT INTO habitats (id, ecosystem, substrate, description) VALUES
 (1, 'Akdeniz-Ege kızılçam ormanı',    'Pinus brutia',                     'Sıcak ve yarı kurak kıyı ormanları.'),
@@ -158,7 +190,11 @@ INSERT INTO species_habitats (taxon_id, habitat_id, seasons) VALUES
 (15, 6, 'autumn'),
 (15, 3, 'autumn'),
 (16, 6, 'autumn,winter'),
-(17, 7, 'spring');
+(17, 7, 'spring'),
+(20, 4, 'autumn'),
+(20, 3, 'autumn'),
+(20, 6, 'autumn'),
+(21, 6, 'spring,summer,autumn');
 
 INSERT INTO lookalikes (taxon_id, lookalike_taxon_id, distinguishing_features, risk_level) VALUES
 (1, 2, 'Sultan mantarı: şapka turuncu-kırmızı, lamel ve sap SARI. Ölüm şapkası: şapka yeşilimsi-zeytin, lamel ve sap BEYAZ. Her iki türde de dipte beyaz volva bulunur; volvayı çıkarmadan toplamayın. Genç yumurta evresinde ayırt etmek çok güçtür.', 'deadly'),
@@ -167,7 +203,13 @@ INSERT INTO lookalikes (taxon_id, lookalike_taxon_id, distinguishing_features, r
 (7, 2, 'Agaricus lamelleri gençken pembe, olgunken çikolata kahvesidir, volva yoktur. Amanita phalloides lamelleri hep beyazdır ve dipte volva bulunur. Beyaz lamelli ve volvalı hiçbir mantarı çayır mantarı sanıp yemeyin.', 'deadly'),
 (11, 12, 'Gerçek kuzugöbeğini uzunlamasına kesin: şapka ve sap tamamen boş, şapka sapa yapışık, yüzey petek gibidir. Gyromitra esculenta beyin kıvrımlı, içi pamuksu-odacıklıdır.', 'deadly'),
 (13, 14, 'Şemsiye mantarı büyüktür (15-40 cm), sap yılan derisi desenlidir ve halka hareketlidir. Lepiota brunneoincarnata küçüktür (3-6 cm), pembemsi-kahve pulludur ve ölümcüldür. Küçük Lepiota benzerlerini asla yemeyin.', 'deadly'),
-(15, 16, 'Ballı mantar spor baskısı beyazdır, genelde büyük kümeler halinde çıkar, belirgin halkası vardır. Galerina marginata pas kahvesi spor baskısı verir, daha küçüktür ve ölümcüldür. Spor baskısı almadan odun üstü mantar toplamayın.', 'deadly');
+(15, 16, 'Ballı mantar spor baskısı beyazdır, genelde büyük kümeler halinde çıkar, belirgin halkası vardır. Galerina marginata pas kahvesi spor baskısı verir, daha küçüktür ve ölümcüldür. Spor baskısı almadan odun üstü mantar toplamayın.', 'deadly'),
+(10, 6, 'İstiridye mantarının şapkası gri, kahverengi ya da krem, spor baskısı beyaz-leylak grisidir; sapı kısa ve yandadır. Omphalotus olearius bütünüyle turuncudur, zehirlidir, kütük ve ağaç diplerinde kümeler oluşturur. Turuncu renkli hiçbir mantarı istiridye sanıp yemeyin.', 'high'),
+(18, 2, 'Kültür mantarının lamelleri gençken pembe, olgunken çikolata kahvesidir; volva yoktur. Amanita phalloides lamelleri hep beyazdır, dipte volva bulunur, spor baskısı beyazdır. Kapalı genç örnekte lamel görünmez: mantarı dibinden çıkarıp boyuna kesin. Beyaz lamelli ya da volvalı hiçbir mantarı kültür mantarı sanıp yemeyin.', 'deadly'),
+(18, 8, 'Kültür mantarı çizilince parlak sarı olmaz ve kokusu hoştur. A. xanthodermus sap tabanında kromsarı leke yapar ve fenol (mürekkep) kokar. Leke ve koku her örnekte belirgin değildir; yokluğu güvence sayılmaz.', 'high'),
+(19, 16, 'Şitakede halka hiçbir yaşta bulunmaz ve spor baskısı beyazdır. Galerina marginata pas kahvesi spor baskısı verir, genelde halkalıdır ama halka düşebilir. Aşılı kütükte çıkan her mantar şitake değildir: spor baskısı almadan yemeyin.', 'deadly'),
+(21, 16, 'İkisi de odunda çıkar, halkalıdır ve KAHVERENGİ spor baskısı verir: halka ve spor baskısı bu ikisini güvenle ayırmaz. Kavak mantarı daha iri, soluk şapkalı, kalın saplıdır, halkası sarkıktır. Galerina marginata küçük, bal-kahve şapkalı, ince saplıdır, halkası zayıftır. Doğadan toplanan örneği uzman onayı olmadan yemeyin.', 'deadly'),
+(22, 16, 'Enokinin sapında halka yoktur, sap dibi koyu kahve ve kadifemsidir, spor baskısı beyazdır. Galerina marginata pas kahvesi spor baskısı verir ve genelde halkalıdır, ama halka düşebilir. Odunda çıkan küçük kahverengi mantarları spor baskısı almadan yemeyin.', 'deadly');
 
 INSERT INTO guides (author_id, title, slug, category, summary, content) VALUES
 (2, 'Doğadan mantar toplarken güvenlik kuralları', 'mantar-toplarken-guvenlik-kurallari', 'foraging_safety',
@@ -224,6 +266,11 @@ UPDATE taxa SET image_path = 'assets/img/taxa/macrolepiota-procera.jpg', image_c
 UPDATE taxa SET image_path = 'assets/img/taxa/lepiota-brunneoincarnata.jpg', image_credit = 'Murselin Guney (Beyrek) — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Lepiota brunneoincarnata';
 UPDATE taxa SET image_path = 'assets/img/taxa/armillaria-mellea.jpg', image_credit = 'Stu\'s Images — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Armillaria mellea';
 UPDATE taxa SET image_path = 'assets/img/taxa/galerina-marginata.jpg', image_credit = 'EmillimeS — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Galerina marginata';
+UPDATE taxa SET image_path = 'assets/img/taxa/agaricus-bisporus.jpg', image_credit = 'Jose Angel Urquia Goitia — CC BY-SA 4.0 — Wikimedia Commons' WHERE scientific_name = 'Agaricus bisporus';
+UPDATE taxa SET image_path = 'assets/img/taxa/lentinula-edodes.jpg', image_credit = 'Holger Krisp — CC BY 3.0 — Wikimedia Commons' WHERE scientific_name = 'Lentinula edodes';
+UPDATE taxa SET image_path = 'assets/img/taxa/hericium-erinaceus.jpg', image_credit = 'Igelstachelbart,_Hericium_erinaceus.jpg: Lebrac derivative work: Ak ccm — CC BY-SA 3.0 — Wikimedia Commons' WHERE scientific_name = 'Hericium erinaceus';
+UPDATE taxa SET image_path = 'assets/img/taxa/cyclocybe-aegerita.jpg', image_credit = 'Jose Luis Cernadas Iglesias — CC BY 2.0 — Wikimedia Commons' WHERE scientific_name = 'Cyclocybe aegerita';
+UPDATE taxa SET image_path = 'assets/img/taxa/flammulina-filiformis.jpg', image_credit = 'Sharon Squazzo — CC BY 4.0 — Wikimedia Commons' WHERE scientific_name = 'Flammulina filiformis';
 
 -- Culinary notes: only taxa recorded as edible (the edibility guard is part of every statement); idempotent.
 UPDATE taxa SET recipe_title = 'Tereyağında soteli sultan mantarı ve yumurta', recipe_notes = 'Malzemeler: 250 g temiz sultan mantarı, 1 yemek kaşığı tereyağı, 1 yemek kaşığı zeytinyağı, 1 diş sarımsak, 2 yumurta, tuz, karabiber, taze maydanoz.

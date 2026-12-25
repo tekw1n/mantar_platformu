@@ -11,8 +11,9 @@ import { buildVolva } from './geometry/volva.js';
 import { buildMorelCap } from './geometry/morel-cap.js';
 import { buildHypogeous } from './geometry/hypogeous.js';
 import { buildBrainCap } from './geometry/brain-cap.js';
+import { buildSpines } from './geometry/spines.js';
 
-export const PART_IDS = ['pileus', 'lamellae', 'pores', 'false_gills', 'stipe', 'annulus', 'volva', 'alveoli', 'peridium', 'gleba'];
+export const PART_IDS = ['pileus', 'lamellae', 'pores', 'false_gills', 'stipe', 'annulus', 'volva', 'alveoli', 'peridium', 'gleba', 'body', 'spines'];
 
 function tag(parts, id, obj) {
   obj.traverse((o) => {
@@ -33,6 +34,13 @@ export function buildMushroom(spec, ctx) {
     const t = buildHypogeous(spec, ctx);
     add('peridium', t.peridium);
     add('gleba', t.gleba);
+    return { group, parts };
+  }
+
+  if (type === 'hydnoid') {
+    const h = buildSpines(spec, ctx);
+    add('body', h.body);
+    add('spines', h.spines);
     return { group, parts };
   }
 

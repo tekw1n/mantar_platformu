@@ -109,6 +109,10 @@ check('morph: output uses a closed vocabulary only', (static function () use ($m
 $gy = $mp('Beyin gibi kıvrımlı, kahve şapka', 'Lamel ve gözenek yok.', 'Kısa sap; şapka sapa serbest.');
 check('morph: brain folds without gills or pores -> gyromitroid, pileus + stipe', $gy['fruitingBodyType'] === 'gyromitroid' && array_column($gy['parts'], 'id') === ['pileus', 'stipe']);
 check('morph: folds WITH gills stay a gilled mushroom', $mp('Beyin gibi kıvrımlı şapka', 'Lameller beyaz.')['fruitingBodyType'] === 'agaricoid');
+$te = $mp('Şapkasız, beyaz tek gövde', 'Lamel ve gözenek yok; beyaz sarkık dişler iner.', 'Belirgin sap yok, halka yok, volva yok.');
+check('morph: hanging teeth without a cap -> hydnoid, body + spines, no cap or stalk', $te['fruitingBodyType'] === 'hydnoid' && array_column($te['parts'], 'id') === ['body', 'spines']
+    && !$te['cap']['present'] && !$te['stipe']['present']);
+check('morph: a capped tooth fungus is not drawn as hydnoid', $mp('Krem, düzensiz şapka', 'Lamel ve gözenek yok; sarkık dişler iner.', 'Beyaz sap')['fruitingBodyType'] === 'agaricoid');
 $os = $mp('Gri, istiridye biçimli şapka', 'Lameller sapa iner.', 'Sap kısa ve yanda.');
 check('morph: oyster cap + side stalk (flat key stays "flat")', $os['cap']['shape'] === 'shell' && $os['capShape'] === 'flat' && $os['stipe']['position'] === 'lateral');
 check('morph: stalk is central unless the text says otherwise', $mp(null, null, 'Sap dolgun, yandan bakınca düz')['stipe']['position'] === 'central' && $mp()['stipe']['position'] === 'central');
@@ -123,7 +127,7 @@ check('morph: a ring of unrecorded form is assumed, a recorded pendant ring is n
 check('morph: hostile input stays inside the closed vocabulary (type, shape, stalk, assumed traits)', (static function () use ($mp) {
     foreach (['<script>alert(1)</script> beyin istiridye yastık halka volva', "'; DROP TABLE taxa;-- lamel yok yanda"] as $x) {
         $r = $mp($x, $x, $x);
-        if (!in_array($r['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'gyromitroid', 'hypogeous'], true)
+        if (!in_array($r['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'gyromitroid', 'hydnoid', 'hypogeous'], true)
             || !in_array($r['cap']['shape'], ['convex', 'flat', 'conical', 'funnel', 'umbonate', 'irregular', 'cushion', 'shell'], true)
             || !in_array($r['stipe']['position'], ['central', 'lateral'], true)
             || array_diff(array_merge(...array_column($r['parts'], 'defaults')), ['renk', 'biçim', 'kenar', 'yüzey', 'bağlanma', 'kalınlık'])) {
@@ -340,11 +344,11 @@ check('anatomy: closed vocabulary for structured enums', (static function () use
     return in_array($p['cap']['shape'], ['convex', 'flat', 'conical', 'funnel', 'umbonate', 'cushion', 'irregular'], true)
         && in_array($p['cap']['surface'], ['smooth', 'scaly', 'fibrous', 'pruinose', 'moist'], true)
         && in_array($p['cap']['margin'], ['regular', 'smooth', 'striate', 'wavy', 'incurved', 'irregular'], true)
-        && in_array($p['hymenophore']['type'], ['gills', 'pores', 'false_gills', 'alveoli', 'gleba', 'unknown'], true)
+        && in_array($p['hymenophore']['type'], ['gills', 'pores', 'false_gills', 'alveoli', 'spines', 'gleba', 'unknown'], true)
         && in_array($p['hymenophore']['attachment'], ['free', 'adnexed', 'adnate', 'decurrent', 'unknown'], true)
         && in_array($p['stipe']['form'], ['cylindrical', 'clavate', 'fusiform', 'bulbous', 'tapering', 'stout', 'hollow'], true)
         && in_array($p['volvaInfo']['form'], ['saccate', 'cup-shaped', 'lobed', 'irregular', 'ringed'], true)
-        && preg_match('/^#[0-9A-F]{6}$/', $p['stipe']['color'] . '') && in_array($p['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'hypogeous'], true);
+        && preg_match('/^#[0-9A-F]{6}$/', $p['stipe']['color'] . '') && in_array($p['fruitingBodyType'], ['agaricoid', 'boletoid', 'chanterelloid', 'morchelloid', 'hydnoid', 'hypogeous'], true);
 })());
 $aj = taxon_morph_json(['scientific_name' => 'X y', 'cap_features' => 'Şapka <script>alert(1)</script> & "q" \'a\'', 'gill_pore_features' => 'Lameller serbest', 'stipe_volva_features' => 'Sap'], sys_get_temp_dir());
 $ad = json_decode($aj, true);
@@ -515,6 +519,17 @@ if ($pdo !== null) {
     check('db anatomy: Pleurotus ostreatus = shell cap on a side stalk', $po['cap']['shape'] === 'shell' && $po['stipe']['position'] === 'lateral');
     $ge = $rowOf('Gyromitra esculenta');
     check('db anatomy: Gyromitra esculenta = gyromitroid, not a gilled mushroom or morel', $ge['fruitingBodyType'] === 'gyromitroid' && array_column($ge['parts'], 'id') === ['pileus', 'stipe']);
+    $trait = static function (string $name) use ($rowOf): array {
+        $p = $rowOf($name);
+        return [$p['fruitingBodyType'], $p['hymenophore']['type'], $p['annulusInfo']['presence'], $p['volvaInfo']['presence'], isset($p['cap']['build'])];
+    };
+    foreach (['Agaricus bisporus' => ['agaricoid', 'gills', 'present'], 'Lentinula edodes' => ['agaricoid', 'gills', 'absent'], 'Hericium erinaceus' => ['hydnoid', 'spines', 'absent'],
+        'Cyclocybe aegerita' => ['agaricoid', 'gills', 'present'], 'Flammulina filiformis' => ['agaricoid', 'gills', 'absent']] as $name => $want) {
+        check("db anatomy: $name is read as recorded and has its own model", $trait($name) === [...$want, 'absent', true]);
+    }
+    $doubles = $pdo->query("SELECT CONCAT(a.scientific_name, ' > ', b.scientific_name) FROM lookalikes l JOIN taxa a ON a.id = l.taxon_id JOIN taxa b ON b.id = l.lookalike_taxon_id WHERE l.risk_level IN ('deadly', 'high')")->fetchAll(PDO::FETCH_COLUMN);
+    check('db: cultivated species warn about their dangerous doubles', array_diff(['Agaricus bisporus > Amanita phalloides', 'Agaricus bisporus > Agaricus xanthodermus', 'Lentinula edodes > Galerina marginata',
+        'Cyclocybe aegerita > Galerina marginata', 'Flammulina filiformis > Galerina marginata', 'Pleurotus ostreatus > Omphalotus olearius'], $doubles) === []);
     check('db anatomy: Terfezia skin colour comes from its cap text', $tb['cap']['color'] !== '#A89880');
     check('db anatomy: Terfezia surface is listed as assumed (no invented warts)', in_array('yüzey', array_column($tb['parts'], 'defaults', 'id')['peridium'], true));
     check('db anatomy: every real taxon yields only standard part ids and a valid type', (static function () use ($pdo) {

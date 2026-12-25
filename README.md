@@ -31,10 +31,13 @@ Import the SQL files first, then upload the PHP files: the new pages read the ne
 3. `20261223_gbif_occurrences.sql`: GBIF records in Türkiye. It replaces all rows of its table.
 4. `20261223_province_records.sql`: provinces with a published source.
 5. `20261224_recipe_photos.sql`: new recipe photos, their ingredient label and three rewritten recipes. If you import file 1 again, import this one again after it.
+6. `20261224_taxa_photos.sql`: new photos of two species.
+7. `20261225_cultivated_taxa.sql`: five cultivated species, their look-alikes, and the Omphalotus warning for the oyster mushroom. Adds missing rows only.
+8. `20261225_gbif_occurrences.sql`: GBIF records again, now with the new species. Import it after file 7; it replaces file 3.
 
-Then upload the changed files, including `assets/img/recipes/` and `assets/data/`. `mevsim.php` stays on the server: it redirects old links to the map.
+Then upload the changed files, including `assets/img/taxa/`, `assets/img/recipes/` and `assets/data/`. `mevsim.php` stays on the server: it redirects old links to the map.
 
-A new installation needs files 3 and 4 as well; `schema.sql` creates the tables empty.
+A new installation needs files 8 and 4 as well; `schema.sql` creates the tables empty.
 
 ## GBIF records
 
