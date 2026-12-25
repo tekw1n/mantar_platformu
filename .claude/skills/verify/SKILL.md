@@ -11,7 +11,7 @@ Run from the repo root. Report real output; name every step you could not run an
 ## 1. Lint and tests (always)
 
 ```sh
-git ls-files -z '*.php' | xargs -0 -n1 /opt/lampp/bin/php -l | grep -v '^No syntax errors' || true
+git ls-files -z --cached --others --exclude-standard '*.php' | xargs -0 -n1 /opt/lampp/bin/php -l | grep -v '^No syntax errors' || true
 /opt/lampp/bin/php tests/run_tests.php
 for t in tests/*.mjs; do node "$t" || echo "FAILED $t"; done
 ```
