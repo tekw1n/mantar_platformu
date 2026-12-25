@@ -85,6 +85,41 @@
   --myc-cap: #9A5A32;
   --myc-gill: #D9C49C;
   --myc-stipe: #E9DDC2;
+
+  /* Growing steps: straw bag pictures. Caps stay grey-brown: orange would look like Omphalotus. */
+  --art-white: #FFFFFF;
+  --art-ink: #2B2118;
+  --art-wall-light: #F3EFE2;
+  --art-wall: #DFE3D3;
+  --art-dim-light: #5B6259;
+  --art-dim: #353C38;
+  --art-wood-light: #D9B98C;
+  --art-wood: #BC9363;
+  --art-wood-dark: #8A6239;
+  --art-straw-light: #F0D793;
+  --art-straw: #DDB967;
+  --art-straw-dark: #B78D43;
+  --art-straw-deep: #7C5A28;
+  --art-grain: #F6F0E0;
+  --art-grain-dark: #A89570;
+  --art-plastic: #DCE6E4;
+  --art-tie: #1F4632;
+  --art-steel: #C3CACB;
+  --art-steel-dark: #7F8A8D;
+  --art-tub-light: #7FA48F;
+  --art-tub: #4F7C66;
+  --art-tub-dark: #2B5141;
+  --art-water: #A9C6C4;
+  --art-water-dark: #5F8A8C;
+  --art-sky: #D3E6EC;
+  --art-leaf: #7F9F78;
+  --art-sun: #FFF3CF;
+  --art-danger: #B23A2E;
+  --art-cap-light: #D8CFC0;
+  --art-cap: #A19686;
+  --art-cap-dark: #70665B;
+  --art-gill: #EDE4D2;
+  --art-gill-dark: #B9AB92;
 }
 
 /* Reset */
@@ -831,17 +866,54 @@ article.card > form .btn-row { margin-top: 0; }
 .mycelium:not(.mycelium--live) .myc__label:not(.myc__label--sky) { display: none; }
 
 /* Growing guide (yetistirme.php) */
-.cult-stages { list-style: none; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin: 0; padding: 0; }
-.cult-stages svg { display: block; width: 100%; max-width: 12rem; height: auto; background: var(--color-parchment); border-radius: var(--radius); margin-bottom: var(--space-3); }
-.cult-stages h3 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
-.cult-stages p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
-.cult-line, .cult-hypha { fill: none; stroke: var(--color-spore); stroke-width: 2.5; stroke-linecap: round; }
-.cult-bag, .cult-pot { fill: var(--myc-gill); stroke: var(--color-spore); stroke-width: 2.5; stroke-linejoin: round; }
-.cult-pot { fill: var(--color-outline); }
-.cult-drop { fill: var(--color-info); }
-.cult-spawn, .cult-stem { fill: var(--color-surface); stroke: var(--color-spore); stroke-width: 1; }
-.cult-hypha { stroke: var(--color-surface); }
-.cult-cap { fill: var(--myc-cap); }
+.cult-stages { list-style: none; display: grid; gap: var(--space-8) var(--space-6); margin: 0; padding: 0; }
+.cult-stages h3 { font-size: var(--text-lg); margin: var(--space-3) 0 var(--space-1); }
+.cult-stages p { margin: 0; color: var(--color-ink-soft); max-width: var(--measure); }
+.cult-stages .cult-value { font: 500 var(--text-sm)/1.5 var(--font-mono); color: var(--color-spore); margin-bottom: var(--space-1); }
+/* Three pictures, then two centred ones of the same size. */
+@media (min-width: 48rem) {
+  .cult-stages { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cult-stages > li { grid-column: span 2; }
+  .cult-stages > li:nth-child(4) { grid-column: 2 / span 2; }
+}
+.art { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border: var(--border-width) solid var(--color-outline); border-radius: var(--radius); }
+.art-defs { position: absolute; }
+.art-f { fill: var(--c); }
+.art-s { fill: none; stroke: var(--c); stroke-linecap: round; }
+[class*="art-c-"] { stop-color: var(--c); }
+.art-c-white { --c: var(--art-white); }
+.art-c-ink { --c: var(--art-ink); }
+.art-c-wall-light { --c: var(--art-wall-light); }
+.art-c-wall { --c: var(--art-wall); }
+.art-c-dim-light { --c: var(--art-dim-light); }
+.art-c-dim { --c: var(--art-dim); }
+.art-c-wood-light { --c: var(--art-wood-light); }
+.art-c-wood { --c: var(--art-wood); }
+.art-c-wood-dark { --c: var(--art-wood-dark); }
+.art-c-straw-light { --c: var(--art-straw-light); }
+.art-c-straw { --c: var(--art-straw); }
+.art-c-straw-dark { --c: var(--art-straw-dark); }
+.art-c-straw-deep { --c: var(--art-straw-deep); }
+.art-c-grain { --c: var(--art-grain); }
+.art-c-grain-dark { --c: var(--art-grain-dark); }
+.art-c-plastic { --c: var(--art-plastic); }
+.art-c-tie { --c: var(--art-tie); }
+.art-c-steel { --c: var(--art-steel); }
+.art-c-steel-dark { --c: var(--art-steel-dark); }
+.art-c-tub-light { --c: var(--art-tub-light); }
+.art-c-tub { --c: var(--art-tub); }
+.art-c-tub-dark { --c: var(--art-tub-dark); }
+.art-c-water { --c: var(--art-water); }
+.art-c-water-dark { --c: var(--art-water-dark); }
+.art-c-sky { --c: var(--art-sky); }
+.art-c-leaf { --c: var(--art-leaf); }
+.art-c-sun { --c: var(--art-sun); }
+.art-c-danger { --c: var(--art-danger); }
+.art-c-cap-light { --c: var(--art-cap-light); }
+.art-c-cap { --c: var(--art-cap); }
+.art-c-cap-dark { --c: var(--art-cap-dark); }
+.art-c-gill { --c: var(--art-gill); }
+.art-c-gill-dark { --c: var(--art-gill-dark); }
 .cult-conditions { margin: 0 0 var(--space-6); border-top: var(--border-width) solid var(--color-divider); }
 .cult-conditions > div { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-3); border-bottom: var(--border-width) solid var(--color-divider); }
 @media (min-width: 48rem) { .cult-conditions > div { grid-template-columns: 16rem minmax(0, 1fr); } }
