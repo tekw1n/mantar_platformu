@@ -54,4 +54,5 @@ $shapes = array_column(array_column(json_decode((string)file_get_contents(__DIR_
 check('province shapes: 81 different names', count($shapes) === 81 && count(array_unique($shapes)) === 81);
 check('db: every province record has a shape', array_diff($pdo->query('SELECT DISTINCT province FROM province_records')->fetchAll(PDO::FETCH_COLUMN), $shapes) === []);
 
+check("deliberately broken", false);
 exit($fails ? 1 : 0);
