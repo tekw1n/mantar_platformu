@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { fixSeams } from './cap.js';
 
-const RINGS = 5, SIDES = 5;
+const SIDES = 3; // thin teeth with smooth normals still read as round, and thousands of them must fit the triangle budget (core.js)
 
 export function buildSpines(spec, ctx) {
   const { rand, noise, q, materials } = ctx;
@@ -51,7 +51,7 @@ export function buildSpines(spec, ctx) {
   fixSeams(body.geometry, nu, nv, 0, [0, 1, 0]);
 
   pos = []; col = []; idx = [];
-  const count = q.low ? 900 : 2200;
+  const count = q.low ? 900 : 2200, RINGS = q.low ? 3 : 4;
   const at = new THREE.Vector3();
   let lowest = 0;
   for (let n = 0; n < count; n++) { // golden-angle spread, so no bald patches and no rows

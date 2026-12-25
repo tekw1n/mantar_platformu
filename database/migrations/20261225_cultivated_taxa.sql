@@ -2,6 +2,7 @@
 -- Upload the five new JPEGs in assets/img/taxa/ together with this. Import before 20261225_gbif_occurrences.sql.
 --   mysql -u root mantar_db < database/migrations/20261225_cultivated_taxa.sql
 -- Safe to run twice: only missing rows are added, so a label or a text edited later is never overwritten.
+-- A species is skipped while its dangerous double is not in the catalogue: it must never be shown as edible without that warning.
 --
 -- SAFETY: the label "edible" is a decision of the site owner (2026-12-25), not generated and not confirmed by an expert.
 -- Edibility, traits and look-alikes below MUST be reviewed by a mycologist.
@@ -14,7 +15,8 @@
 --   Cyclocybe aegerita: the same OGM book, p. 72-73, and first-nature.com/fungi/cyclocybe-cylindracea.php. No source found names Galerina as
 --     its double: that warning is inferred from shared traits (wood, ring, brown spores) and errs on the side of caution.
 --   Flammulina filiformis: en.wikipedia.org/wiki/Flammulina_filiformis; double: mdc.mo.gov/discover-nature/field-guide/deadly-galerina
---   Pleurotus / Omphalotus: mlbs.virginia.edu/organism/jack-o-lantern-mushroom (traits of Omphalotus)
+--   Pleurotus / Omphalotus: en.wikipedia.org/wiki/Pleurotus_ostreatus names the relatives O. nidiformis and O. olivascens as toxic doubles;
+--     no source found names O. olearius itself: that pair is inferred. Its traits: mlbs.virginia.edu/organism/jack-o-lantern-mushroom
 SET NAMES utf8mb4;
 START TRANSACTION;
 
@@ -26,7 +28,9 @@ SELECT 'Agaricus bisporus', 'Kültür mantarı', 'Agaricaceae', 'edible',
  'Çikolata kahvesi',
  'Dünyada en çok yetiştirilen mantarlardandır; marketteki beyaz, kestane ve portobello mantarları bu türdür. Yabanisi Avrupa ve Kuzey Amerika''da çayırlarda seyrek çıkar; Türkiye''deki yabani yaşam alanı için kaynak bulunamadığından yaşam alanı boş bırakıldı. Doğada ölümcül Amanita phalloides ve zehirli Agaricus xanthodermus ile karışabilir: bu bilgi yetiştirilen ürün içindir, doğadan toplamak için yeterli değildir.',
  'assets/img/taxa/agaricus-bisporus.jpg', 'Jose Angel Urquia Goitia — CC BY-SA 4.0 — Wikimedia Commons'
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Agaricus bisporus');
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Agaricus bisporus')
+ AND EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Amanita phalloides')
+ AND EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Agaricus xanthodermus');
 
 INSERT INTO taxa (scientific_name, common_name_tr, family, edibility, cap_features, gill_pore_features, stipe_volva_features, spore_print_color, description, image_path, image_credit)
 SELECT 'Lentinula edodes', 'Şitake', 'Omphalotaceae', 'edible',
@@ -36,7 +40,8 @@ SELECT 'Lentinula edodes', 'Şitake', 'Omphalotaceae', 'edible',
  'Beyaz',
  'Doğu ve Güneydoğu Asya''nın yerli türüdür; meşe, kayın ve kestane gibi yaprak döken ağaçların kütüklerinde ya da talaş bloklarında yetiştirilir. Türkiye''de doğal yaşam alanı için kaynak bulunamadı, bu yüzden yaşam alanı boş bırakıldı. Dışarıdaki aşılı kütükte ölümcül Galerina marginata gibi yabani türler de çıkabilir: şitakede halka hiç olmaz ve spor baskısı beyazdır.',
  'assets/img/taxa/lentinula-edodes.jpg', 'Holger Krisp — CC BY 3.0 — Wikimedia Commons'
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Lentinula edodes');
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Lentinula edodes')
+ AND EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Galerina marginata');
 
 INSERT INTO taxa (scientific_name, common_name_tr, family, edibility, cap_features, gill_pore_features, stipe_volva_features, spore_print_color, description, image_path, image_credit)
 SELECT 'Hericium erinaceus', 'Aslan yelesi', 'Hericiaceae', 'edible',
@@ -56,7 +61,8 @@ SELECT 'Cyclocybe aegerita', 'Kavak mantarı', 'Tubariaceae', 'edible',
  'Tütün kahvesi',
  'Eski adı Agrocybe aegerita ya da A. cylindracea. Yaşlı kavak gövdelerinde ve dere kenarlarında, ayrıca karaağaç, söğüt, meşe ve incirde, ilkbahar başından sonbahar sonuna kadar kümeler halinde çıkar. Yetiştiriciliği yapılır. Ölümcül Galerina marginata da odunda çıkar, halkalıdır ve kahverengi spor baskısı verir; kuşkulu örneği yemeyin.',
  'assets/img/taxa/cyclocybe-aegerita.jpg', 'Jose Luis Cernadas Iglesias — CC BY 2.0 — Wikimedia Commons'
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Cyclocybe aegerita');
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Cyclocybe aegerita')
+ AND EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Galerina marginata');
 
 INSERT INTO taxa (scientific_name, common_name_tr, family, edibility, cap_features, gill_pore_features, stipe_volva_features, spore_print_color, description, image_path, image_credit)
 SELECT 'Flammulina filiformis', 'Enoki', 'Physalacriaceae', 'edible',
@@ -66,7 +72,8 @@ SELECT 'Flammulina filiformis', 'Enoki', 'Physalacriaceae', 'edible',
  'Beyaz',
  'Marketteki ince uzun beyaz enoki bu türdür; soğukta ve ışıksız yetiştirildiği için yabani biçimine benzemez. Doğal olarak Çin, Kore ve Japonya''da, yaprak döken ağaçların ölü odununda çıkar; Türkiye''de yaşam alanı bu yüzden boş bırakıldı. Türkiye''de görülen yakın akrabası Flammulina velutipes ayrı bir türdür. Odunda çıkan yabani örnekler ölümcül Galerina marginata ile karışabilir.',
  'assets/img/taxa/flammulina-filiformis.jpg', 'Sharon Squazzo — CC BY 4.0 — Wikimedia Commons'
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Flammulina filiformis');
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Flammulina filiformis')
+ AND EXISTS (SELECT 1 FROM taxa WHERE scientific_name = 'Galerina marginata');
 
 INSERT INTO species_habitats (taxon_id, habitat_id, seasons)
 SELECT t.id, h.id, 'autumn' FROM taxa t JOIN habitats h ON h.ecosystem = 'Yaprak döken meşe ormanı'
