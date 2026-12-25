@@ -16,12 +16,15 @@
       if (!next) throw new Error('no key in page');
       if (mine !== latest) return; // a later answer overtook this one
       root.replaceChildren(...next.childNodes);
-      if (push) history.pushState(null, '', url);
-      shown = here();
+      if (push) {
+        history.pushState(null, '', url);
+        shown = here();
+      }
       status.textContent = next.dataset.status;
       root.querySelector('#key-q, #cand-h')?.focus();
     } catch {
-      location.assign(url);
+      if (push) location.assign(url);
+      else location.reload(); // the URL is already current; assign() would only scroll to its #key
     }
   }
 
@@ -32,5 +35,9 @@
     load(link.href, true);
   });
   // In-page links (#...) fire popstate too; they must not reload the answers or steal the focus.
-  window.addEventListener('popstate', () => { if (here() !== shown) load(location.href, false); });
+  window.addEventListener('popstate', () => {
+    if (here() === shown) return;
+    shown = here(); // set now, not after the load: a quick Back + Forward must cancel the first load
+    load(location.href, false);
+  });
 })();

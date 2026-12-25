@@ -60,7 +60,7 @@ if (isset($_GET['tur'])) {
        <strong>Meyve verme:</strong> <?= $m['fruit'][0] ?>-<?= $m['fruit'][1] ?> °C<?= cult_cite($m['fruit'][2], $order) ?><br>
        <strong>Yer:</strong> <?= e(implode(' / ', array_map(static fn(string $p): string => CULT_QUESTIONS['yer'][2][$p], $m['place']))) ?></p>
     <?php if ($m['pressure']): ?>
-    <div class="alert alert--error" role="note"><strong>Basınçlı kap ciddi yanık ve patlama riski taşır.</strong> Sağlam, emniyet valfli bir kap kullan ve üreticinin yönergesine uy. Buhar deliği açıkken 10 dakika havasını al. Kabı soğuk suyla ya da buharını boşaltarak hızla soğutma. Basınç sıfıra inmeden kapağı zorlama; sonra 10 dakika daha bekle ve kapağı yüzünden uzağa doğru kaldır.<?= cult_cite(['nchfp', 'ifas2'], $order) ?></div>
+    <div class="alert alert--error" role="note"><strong>Basınçlı kap ciddi yanık ve patlama riski taşır.</strong> Sağlam, emniyet valfli bir kap kullan ve üreticinin yönergesine uy. Buhar deliği açıkken 10 dakika havasını al. Kabı soğuk suyla ya da buharını boşaltarak hızla soğutma. Basınç sıfıra inmeden kapağa dokunma. Sonra ağırlığı dikkatle çıkar ya da buhar vanasını aç, 10 dakika daha bekle ve kapağı yüzünden uzağa doğru kaldır.<?= cult_cite(['nchfp', 'ifas2'], $order) ?></div>
     <?php endif; ?>
     <ol class="cult-steps">
         <?php foreach ($m['steps'] as [$text, $src]): ?><li><?= e($text) ?><?= cult_cite($src, $order) ?></li><?php endforeach; ?>
@@ -178,7 +178,7 @@ require __DIR__ . '/includes/header.php';
         <?php if (!$match['fit']): ?><p>Bütün yanıtlarına uyan yöntem yok. Aşağıda her tür için en yakın yöntem ve uymama nedeni yazıyor; bir yanıtı değiştirmeyi dene.</p><?php else: ?>
         <ul class="index">
             <?php foreach ($match['fit'] as $slug => $methods):
-                $body = '<p class="entry__trait">Uygun yöntem: ' . e(implode(', ', array_column($methods, 'title'))) . '</p>';
+                $body = '<p class="entry__trait">Uygun yöntem: ' . e(implode(', ', array_map(static fn(array $m): string => $m['title'] . ' (' . $m['fruit'][0] . '-' . $m['fruit'][1] . ' °C)', $methods))) . '</p>';
                 if (($answers['sure'] ?? CULT_SKIP) !== CULT_SKIP && in_array(null, array_column($methods, 'wait'), true)) {
                     $body .= '<p class="entry__trait">Kitin süresi kaynaklarda yok, bu yüzden elenmedi.</p>';
                 }

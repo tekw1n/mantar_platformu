@@ -21,8 +21,8 @@ $all = array_keys(CULT_SPECIES);
 check('no answer and all skipped keep every species', $fits([]) === $all && $fits(array_fill_keys(array_keys(CULT_QUESTIONS), CULT_SKIP)) === $all);
 check('ranges that only touch do not match: enoki 7-15', !in_array('enoki', $fits(['sicaklik' => 'ilik']), true) && in_array('enoki', $fits(['sicaklik' => 'serin']), true));
 check('below 10 °C leaves only enoki', $fits(['sicaklik' => 'cok-serin']) === ['enoki']);
-check('above 25 °C fits nothing and gives a reason for each', $fits(['sicaklik' => 'sicak']) === []
-    && count(array_filter(cult_match(['sicaklik' => 'sicak'])['unfit'], static fn(array $u): bool => isset($u['reasons']['sicaklik']))) === count($all));
+check('above 25 °C leaves only shiitake logs (warm strains) and gives a reason for the rest', $fits(['sicaklik' => 'sicak']) === ['sitake']
+    && count(array_filter(cult_match(['sicaklik' => 'sicak'])['unfit'], static fn(array $u): bool => isset($u['reasons']['sicaklik']))) === count($all) - 1);
 check('one method must satisfy all answers: a log is never quick', $fits(['malzeme' => 'kutuk', 'sure' => 'mevsim']) === []);
 check('a log fits with patience', $fits(['malzeme' => 'kutuk', 'sure' => 'yil']) === ['sitake', 'aslan-yelesi']);
 check('a first try never gets a pressure vessel', array_filter(array_merge(...array_values(cult_match(['deneyim' => 'ilk'])['fit'])), static fn(array $m): bool => $m['pressure']) === []);
