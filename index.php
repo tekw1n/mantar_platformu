@@ -153,6 +153,7 @@ require __DIR__ . '/includes/header.php';
         <li><a href="<?= e(BASE_URL) ?>/compare.php"><strong>Tür karşılaştırma</strong><span>Birbirine benzeyen iki türün özelliklerini yan yana gör.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/sozluk.php"><strong>Terimler sözlüğü</strong><span>Volva, annulus, lamel: tanımları ve şemadaki yerleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/map.php"><strong>Harita ve mevsim</strong><span>Mantarlar nerede görülmüş, hangi tür hangi mevsimde çıkıyor?</span></a></li>
+        <li><a href="<?= e(BASE_URL) ?>/yetistirme.php"><strong>Mantar yetiştirme</strong><span>İlk kez yetiştirecekler için: adımlar, koşullar ve sana uygun tür.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/tarifler.php"><strong>Tarifler</strong><span>Yenilebilir türlerle yapılan yemekler; her birinin başında tehlikeli benzerleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/guides.php"><strong>Bilgi arşivi</strong><span>Güvenlik, taksonomi ve yetiştiricilik rehberleri.</span></a></li>
         <li><a href="<?= e(BASE_URL) ?>/observe.php"><strong>Gözlem ekle</strong><span>Sahada gördüğün mantarı kaydet. Her kayıt doğrulanmamış başlar.</span></a></li>

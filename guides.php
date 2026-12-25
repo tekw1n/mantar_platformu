@@ -29,6 +29,9 @@ if ($slug !== '') {
     <?php if ($g['category'] === 'foraging_safety'): ?>
         <div class="alert alert--warning" role="note">Bu içerik genel bilgidir; yenilebilirlik kararı için mutlaka uzman mikolog onayı alın.</div>
     <?php endif; ?>
+    <?php if ($g['category'] === 'cultivation'): ?>
+        <div class="alert alert--info" role="note"><a href="<?= e(BASE_URL) ?>/yetistirme.php">Mantar yetiştirme bölümünde</a> adımları, koşulları ve kaynakları tür tür bulabilirsin.</div>
+    <?php endif; ?>
     <?php $seenTerms = []; ?>
     <div class="guide__body"><?= glossary_link(guide_body_html($g['content']), $seenTerms) ?></div>
 </article>
@@ -81,6 +84,9 @@ require __DIR__ . '/includes/header.php';
         <a class="btn btn--ghost" href="<?= e(BASE_URL) ?>/guides.php">Temizle</a>
     </div>
 </form>
+<?php if ($cat === 'cultivation'): ?>
+    <div class="alert alert--info" role="note"><a href="<?= e(BASE_URL) ?>/yetistirme.php">Mantar yetiştirme bölümünde</a> adımları, koşulları ve kaynakları tür tür bulabilirsin.</div>
+<?php endif; ?>
 <?php if (!$guides): ?>
     <div class="alert alert--info" role="status">Eşleşen rehber yok.</div>
 <?php else: ?>

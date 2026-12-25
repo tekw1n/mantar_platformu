@@ -829,3 +829,26 @@ article.card > form .btn-row { margin-top: 0; }
 /* Static (no-JS) plate: keep it readable and show only the final anatomy labels. */
 .mycelium:not(.mycelium--live) .mycelium__plate { width: 100%; max-width: 36rem; }
 .mycelium:not(.mycelium--live) .myc__label:not(.myc__label--sky) { display: none; }
+
+/* Growing guide (yetistirme.php) */
+.cult-stages { list-style: none; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin: 0; padding: 0; }
+.cult-stages svg { display: block; width: 100%; max-width: 12rem; height: auto; background: var(--color-parchment); border-radius: var(--radius); margin-bottom: var(--space-3); }
+.cult-stages h3 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
+.cult-stages p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
+.cult-line, .cult-hypha { fill: none; stroke: var(--color-spore); stroke-width: 2.5; stroke-linecap: round; }
+.cult-bag, .cult-pot { fill: var(--myc-gill); stroke: var(--color-spore); stroke-width: 2.5; stroke-linejoin: round; }
+.cult-pot { fill: var(--color-outline); }
+.cult-drop { fill: var(--color-info); }
+.cult-spawn, .cult-stem { fill: var(--color-surface); stroke: var(--color-spore); stroke-width: 1; }
+.cult-hypha { stroke: var(--color-surface); }
+.cult-cap { fill: var(--myc-cap); }
+.cult-conditions { margin: 0 0 var(--space-6); border-top: var(--border-width) solid var(--color-divider); }
+.cult-conditions > div { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-3); border-bottom: var(--border-width) solid var(--color-divider); }
+@media (min-width: 48rem) { .cult-conditions > div { grid-template-columns: 16rem minmax(0, 1fr); } }
+.cult-conditions dt { font-weight: 700; }
+.cult-conditions dd { margin: 0; max-width: var(--measure); }
+.cult-steps { max-width: var(--measure); padding-left: var(--space-6); }
+.cult-steps li { padding-block: var(--space-2); }
+.cult-sources { padding-left: var(--space-6); font-size: var(--text-sm); }
+.cult-sources li { padding-block: var(--space-1); overflow-wrap: anywhere; }
+.cite { font: 400 var(--text-xs)/1 var(--font-mono); text-decoration: none; }
