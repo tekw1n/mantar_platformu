@@ -22,7 +22,7 @@ The database tests read the local `mantar_db`. If only they fail, check that eve
 ## 2. Pages answer (always)
 
 ```sh
-for p in index.php map.php taxa.php 'taxon_detail.php?id=2' compare.php teshis.php tarifler.php guides.php sozluk.php \
+for p in index.php map.php taxa.php 'taxon_detail.php?id=2' compare.php teshis.php yetistirme.php 'yetistirme.php?tur=istiridye' tarifler.php guides.php sozluk.php \
          login.php register.php mevsim.php observe.php my_observations.php admin/verify.php; do
   curl -s -o /dev/null -w "%{http_code} $p %{redirect_url}\n" "http://localhost/mantar_platformu/$p"
 done

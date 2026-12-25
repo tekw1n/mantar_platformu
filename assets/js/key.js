@@ -4,6 +4,8 @@
   const status = document.getElementById('key-status');
   if (!root || !window.fetch) return;
   let latest = 0;
+  const here = () => location.pathname + location.search;
+  let shown = here();
 
   async function load(url, push) {
     const mine = ++latest;
@@ -15,6 +17,7 @@
       if (mine !== latest) return; // a later answer overtook this one
       root.replaceChildren(...next.childNodes);
       if (push) history.pushState(null, '', url);
+      shown = here();
       status.textContent = next.dataset.status;
       root.querySelector('#key-q, #cand-h')?.focus();
     } catch {
@@ -28,5 +31,6 @@
     e.preventDefault();
     load(link.href, true);
   });
-  window.addEventListener('popstate', () => load(location.href, false));
+  // In-page links (#...) fire popstate too; they must not reload the answers or steal the focus.
+  window.addEventListener('popstate', () => { if (here() !== shown) load(location.href, false); });
 })();
