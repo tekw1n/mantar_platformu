@@ -16,7 +16,7 @@ Mushroom (fungi) observation and identification platform. Leaflet map, taxon pag
 - No inline styles, no extra CSS files, no CSS frameworks.
 
 ## Environment
-- Local: Ubuntu 24.04, XAMPP at `/opt/lampp/htdocs/mantar_platformu`, URL `http://localhost/mantar_platformu`.
+- Local: Ubuntu 26.04, XAMPP at `/opt/lampp/htdocs/mantar_platformu`, URL `http://localhost/mantar_platformu`.
 - Production: ESOGU `https://fef.ogu.edu.tr/webler/821620241072`.
 - `config/config.php` selects the profile by `HTTP_HOST` and defines `BASE_URL`, `DB_*`, `db()`.
 - Secrets live in `config/env.local.php` (git-ignored). Template: `config/env.example.php`.
@@ -31,6 +31,7 @@ Mushroom (fungi) observation and identification platform. Leaflet map, taxon pag
 - Validate uploads (MIME via `finfo`, size limit, random filename). Never trust client extension.
 
 ## Verification
+- Before every PR, run the `verify` skill (`.claude/skills/verify/`). CI (`.github/workflows/tests.yml`) runs the lint and the tests again.
 - Run `php -l <file>` after creating or modifying any PHP file.
 - Add small tests for auth, role checks, upload validation and SQL-touching logic.
 
@@ -41,5 +42,5 @@ Mushroom (fungi) observation and identification platform. Leaflet map, taxon pag
 
 ## Feature Branch Workflow
 All changes must follow this workflow:
-Create a `feat/...` branch from the latest `main` -> implement and test -> commit on the feature branch -> merge into `main` -> push `origin main` -> delete the feature branch.
+Create a `feat/...` branch from the latest `main` -> implement and test -> commit on the feature branch -> push it and open a PR -> wait for green CI -> merge the PR into `main` -> delete the feature branch.
 Never commit directly to `main`.
