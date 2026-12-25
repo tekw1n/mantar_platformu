@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.4 # same version as the local XAMPP
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: mantar_ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -uroot -pci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MYSQL_PWD: ci
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint PHP
+        run: php -v && git ls-files -z '*.php' | xargs -0 -n1 php -l
+      - name: Load the database
+        run: |
+          for f in database/schema.sql database/seed.sql database/migrations/*.sql; do
+            echo "$f"
+            mysql -h 127.0.0.1 -u root mantar_ci < "$f"
+          done
+      - name: Write the CI database config
+        run: |
+          echo "<?php return ['host' => '127.0.0.1', 'dbname' => 'mantar_ci', 'user' => 'root', 'pass' => 'ci'];" > config/env.local.php
+      - name: PHP tests
+        run: php tests/run_tests.php
+      - name: JS tests
+        run: for t in tests/*.mjs; do node "$t"; done
