@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/cultivation.php';
+require_once __DIR__ . '/../includes/cultivation_art.php';
 
 $fails = 0;
 function check(string $name, bool $ok): void
@@ -66,5 +67,17 @@ check('methods use known levels, places, materials and waits', $badEnum === []);
 check('a sterilising method carries the pressure warning ' . implode(', ', $noWarning), $noWarning === []);
 check('every source is used and has an https URL', cult_sources_in([CULT_SPECIES, CULT_PROBLEMS, ['nchfp', 'morel', 'truf']]) === array_keys(CULT_SOURCES)
     && array_filter(CULT_SOURCES, static fn(array $s): bool => !str_starts_with($s[1], 'https://')) === []);
+
+// Step pictures: a broken tag, a doubled id or a colour class without a rule would only show as a wrong drawing.
+$art = '<div>' . cult_art_defs() . implode('', array_map(cult_art(...), range(1, 5))) . '</div>';
+$css = (string)file_get_contents(__DIR__ . '/../assets/css/style.css');
+preg_match_all('/ id="([^"]+)"/', $art, $ids);
+preg_match_all('/(?:href="|url\()#([^")]+)/', $art, $refs);
+preg_match_all('/art-c-([a-z-]+)/', $art, $colours);
+$noRule = array_filter(array_unique($colours[1]), static fn(string $c): bool => !str_contains($css, ".art-c-$c { --c: var(--art-$c); }") || !str_contains($css, "--art-$c: #"));
+check('step pictures are well-formed', @simplexml_load_string($art) !== false);
+check('step pictures: ids are unique and every reference exists', count($ids[1]) === count(array_unique($ids[1])) && array_diff($refs[1], $ids[1]) === []);
+check('step pictures: every colour has a rule and a token ' . implode(', ', $noRule), $noRule === []);
+check('step pictures are the same on every request', cult_art(3) === cult_art(3));
 
 exit($fails ? 1 : 0);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 require_once __DIR__ . '/includes/cultivation.php';
+require_once __DIR__ . '/includes/cultivation_art.php';
 
 $self = BASE_URL . '/yetistirme.php';
 
@@ -92,19 +93,18 @@ $link    = static fn(array $a): string => $self . ($a ? '?' . http_build_query($
 $order   = cult_sources_in([CULT_SPECIES, ['morel', 'truf']]);
 $fit     = count($match['fit']);
 
-// Growing in five pictures: [title, text, drawing (static SVG shapes, 120 x 90)].
-$bag = '<path class="cult-bag" d="M38 24h44l6 54H32z"/><path class="cult-line" d="M38 24q22-14 44 0"/>';
+// Growing in five pictures: [title, text, value for oyster on straw, its sources]. Values repeat the 'Saman torbası' method.
 $stages = [
     ['Malzemeyi hazırla', 'Saman, talaş ya da kütük mantarın besinidir. Islak olmalı ama su damlatmamalı.',
-        '<path class="cult-line" d="M24 74l62-18M28 58l66 14M22 66h74M34 48l48 32M84 46L40 80"/><path class="cult-drop" d="M60 12q9 13 0 18q-9-5 0-18z"/>'],
+        '10-13 cm saman, bir gece suda', ['ifas']],
     ['Isıyla temizle', 'Isı, miselin rakiplerini azaltır. Samana pastörizasyon yeter; kepekli talaş sterilizasyon ister.',
-        '<path class="cult-pot" d="M30 40h60v36H30z"/><path class="cult-line" d="M24 40h72M46 30q-5-7 0-13M60 30q-5-7 0-13M74 30q-5-7 0-13"/>'],
+        '74 °C su, 1-2 saat', ['ifas']],
     ['Miseli ekle', 'Soğumuş malzemeye temiz elle, satın alınan miseli karıştır. Buna aşılama denir.',
-        $bag . '<g class="cult-spawn"><circle cx="48" cy="42" r="3"/><circle cx="64" cy="48" r="3"/><circle cx="54" cy="60" r="3"/><circle cx="72" cy="64" r="3"/><circle cx="44" cy="70" r="3"/></g>'],
+        'Ağırlığın %5-10\'u misel', ['ifas', 'attra']],
     ['Sarmasını bekle', 'Misel, ılık ve loş yerde malzemeyi beyaz bir ağ gibi kaplar. Bu dönemde torbayı açma.',
-        $bag . '<path class="cult-hypha" d="M40 74q8-30 20-22t22-20M36 58q16 8 26-6t18 2M46 34q8 22 30 40M42 46q18-4 40 20"/>'],
+        '24-25 °C, karanlık, 2-3 hafta', ['ifas']],
     ['Mantarı çıkar', 'Daha serin, nemli, ışıklı ve havadar ortam mantar oluşumunu başlatır.',
-        $bag . '<path class="cult-stem" d="M80 48l12-8 4 6-14 10zM34 62l-10-6-3 6 12 8z"/><path class="cult-cap" d="M86 40q6-14 22-4-2 12-12 14zM26 54q-6-10-18-2 2 10 12 12z"/>'],
+        '13-20 °C, yaklaşık %90 nem', ['attra', 'ifas']],
 ];
 
 $pageTitle = 'Mantar yetiştirme';
@@ -116,11 +116,14 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section" aria-labelledby="how-h">
     <h2 id="how-h">Yetiştirme nasıl işler?</h2>
+    <p>Resimler ve altlarındaki değerler, saman torbasında istiridye içindir. Başka tür ve malzemede değerler değişir.</p>
+    <?= cult_art_defs() ?>
     <ol class="cult-stages">
-        <?php foreach ($stages as $i => [$title, $text, $svg]): ?>
+        <?php foreach ($stages as $i => [$title, $text, $value, $src]): ?>
         <li>
-            <svg viewBox="0 0 120 90" aria-hidden="true" focusable="false"><?= $svg ?></svg>
+            <?= cult_art($i + 1) ?>
             <h3><?= $i + 1 ?>. <?= e($title) ?></h3>
+            <p class="cult-value"><?= e($value) ?><?= cult_cite($src, $order) ?></p>
             <p><?= e($text) ?></p>
         </li>
         <?php endforeach; ?>
