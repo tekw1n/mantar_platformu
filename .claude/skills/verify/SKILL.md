@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Check that the Mantar Platformu site works after a change - PHP lint, PHP and JS tests, HTTP status of every public page, and screenshots you look at. Use before every commit or PR, and when the user asks "çalışıyor mu", "test et", "kontrol et".
+description: Check that the Mantar Platformu site works after a change - PHP lint, PHP and JS tests, HTTP status of every public page, and screenshots you look at. Use once before a PR, and when the user asks "çalışıyor mu", "test et", "kontrol et".
 ---
 
 # Verify the site
