@@ -120,6 +120,9 @@
   --art-cap-dark: #70665B;
   --art-gill: #EDE4D2;
   --art-gill-dark: #B9AB92;
+  --art-spore-brown: #5A3A22;
+  --art-spore-lilac: #B7A3C4;
+  --art-spore-pink: #D9AFA8;
 }
 
 /* Reset */
@@ -543,6 +546,55 @@ button.map-side__row:hover .map-side__name { text-decoration: underline; }
 .lookalikes .lookalike > h3 { line-height: 1.4; }
 .key-count a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
+/* teshis.php only: step bar, answers with a picture, one row per dangerous double, small candidate cards */
+.key-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); margin: var(--space-6) 0 var(--space-4); padding: 0; font-size: var(--text-sm); counter-reset: step; }
+@media (min-width: 48rem) { .key-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.key-steps li { counter-increment: step; border-top: var(--border-heavy) solid var(--color-divider); color: var(--color-ink-soft); }
+.key-steps li > * { display: block; min-height: var(--tap); padding-top: var(--space-2); }
+.key-steps li > span::before, .key-steps a > span::before { content: counter(step) ". "; }
+.key-steps li:has(a) { border-top-color: var(--color-forest); }
+.key-steps [aria-current] { border-top-color: var(--color-spore); color: var(--color-ink); font-weight: 700; }
+.key-steps a { color: var(--color-ink-soft); text-decoration: none; }
+.key-steps a > * { display: block; overflow-wrap: anywhere; }
+.key-steps strong { color: var(--color-ink); line-height: 1.35; }
+.key-steps small { color: var(--color-forest); font-size: var(--text-xs); text-decoration: underline; }
+.key-steps a:hover strong { color: var(--color-forest); }
+#key > .key-count { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--space-6); margin-bottom: var(--space-3); }
+.key-options--cards { gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+.key-options--cards li { display: grid; }
+.key-options--cards a { flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3); font-weight: 400; background: var(--color-paper); }
+.key-options--cards li:last-child { grid-column: 1 / -1; } /* "Bilmiyorum" has no picture */
+.key-options--cards .art { display: block; width: 100%; height: auto; background: var(--art-wall); border-radius: var(--radius); }
+.key-options--cards strong, .key-options--cards small { display: block; }
+.key-options--cards small { color: var(--color-ink-soft); font-size: var(--text-sm); line-height: 1.45; }
+@media (max-width: 40rem) {
+  .key-options--cards { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .key-options--cards a:has(.art) { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-2); }
+}
+.key-result > h3 { margin-top: var(--space-6); }
+.key-note { color: var(--color-ink-soft); font-size: var(--text-sm); }
+.doubles { margin-block: var(--space-4) var(--space-8); }
+.doubles > h3 { color: var(--color-danger); }
+.double { border: var(--border-width) solid var(--color-danger); border-left-width: var(--border-heavy); border-radius: var(--radius); background: var(--color-danger-bg); margin-bottom: var(--space-2); }
+.double summary { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-2); cursor: pointer; list-style: none; }
+.double summary::-webkit-details-marker { display: none; }
+.double img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.double__text { font-size: var(--text-sm); line-height: 1.5; }
+.double__text > span { display: block; }
+.double .taxon-scientific-name { font-size: var(--text-lg); color: var(--color-danger); }
+.double .badge { margin-left: var(--space-1); }
+.double__more { color: var(--color-danger); font-weight: 700; }
+.double__more::before { content: "+ "; font-family: var(--font-mono); }
+.double[open] .double__more::before { content: "− "; }
+.double > p { margin: 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-divider); }
+.double > p a { color: var(--color-danger); font-weight: 700; }
+.key-cards { list-style: none; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); margin: 0 0 var(--space-6); padding: 0; }
+.key-cards img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-parchment); margin-bottom: var(--space-2); }
+.key-cards .is-danger img { border-bottom: var(--border-heavy) solid var(--color-danger); }
+.key-cards h4 { margin: 0; font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
+.key-cards p { margin: 0; font-size: var(--text-sm); line-height: 1.45; color: var(--color-ink-soft); }
+@media (max-width: 30rem) { .key-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); } }
+
 /* lookalike pair */
 .pair { display: grid; gap: var(--space-4); margin-block: var(--space-6); }
 @media (min-width: 48rem) { .pair { grid-template-columns: 1fr 1fr; } }
@@ -914,6 +966,9 @@ article.card > form .btn-row { margin-top: 0; }
 .art-c-cap-dark { --c: var(--art-cap-dark); }
 .art-c-gill { --c: var(--art-gill); }
 .art-c-gill-dark { --c: var(--art-gill-dark); }
+.art-c-spore-brown { --c: var(--art-spore-brown); }
+.art-c-spore-lilac { --c: var(--art-spore-lilac); }
+.art-c-spore-pink { --c: var(--art-spore-pink); }
 .cult-conditions { margin: 0 0 var(--space-6); border-top: var(--border-width) solid var(--color-divider); }
 .cult-conditions > div { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-3); border-bottom: var(--border-width) solid var(--color-divider); }
 @media (min-width: 48rem) { .cult-conditions > div { grid-template-columns: 16rem minmax(0, 1fr); } }

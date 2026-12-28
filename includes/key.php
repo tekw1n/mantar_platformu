@@ -20,6 +20,29 @@ const KEY_QUESTIONS = [
     'mevsim' => ['Hangi mevsimde?', 'Çıkış zamanı yükseltiye ve havaya göre kayabilir.', SEASONS],
 ];
 
+/** Short names for the step bar, in the order of KEY_QUESTIONS. */
+const KEY_STEPS = ['yuzey' => 'Şapka altı', 'halka' => 'Halka', 'volva' => 'Volva', 'spor' => 'Spor izi', 'ortam' => 'Ortam', 'mevsim' => 'Mevsim'];
+
+/**
+ * One sentence under each answer; habitats bring their own text from the database.
+ * SAFETY: wording from general mycology, to be reviewed by a mycologist.
+ */
+const KEY_HINTS = [
+    'yuzey'  => [
+        'lamel'   => 'Saptan kenara dizilen, birbirinden ayrı ince yapraklar.',
+        'gozenek' => 'Sünger gibi, yan yana küçük delikler.',
+        'yalanci' => 'Şapka etinden ayrılmayan, çatallanan kalın damarlar.',
+        'petek'   => 'Şapka çukur çukurdur, arı peteğine benzer.',
+        'beyin'   => 'Şapkada derin ve dolambaçlı kıvrımlar vardır.',
+        'dis'     => 'Yaprak yerine aşağı sarkan yumuşak, sivri uzantılar.',
+        'gleba'   => 'Toprak altında yumru gibi. Kesince içinde şapka ya da sap taslağı görünmez.',
+    ],
+    'halka'  => ['var' => 'Sapın çevresinde zar gibi bir bilezik ya da etek.', 'yok' => 'Sap baştan sona çıplak, halka izi de yok.'],
+    'volva'  => ['var' => 'Sapın dibini saran, torba gibi bir zar.', 'yok' => 'Sap dibinden çıkarıldı; çevresinde zar ya da kese kalıntısı yok.'],
+    'spor'   => ['acik' => 'Koyu kâğıtta daha iyi görünür.', 'sari' => 'Soluk sarıdan okraya.', 'kahve' => 'Pas ya da çikolata kahvesinden siyaha.', 'leylak' => 'Soluk leylak, gri ya da pembe ton.'],
+    'mevsim' => ['spring' => 'Mart, nisan, mayıs', 'summer' => 'Haziran, temmuz, ağustos', 'autumn' => 'Eylül, ekim, kasım', 'winter' => 'Aralık, ocak, şubat'],
+];
+
 /** answer value => the trait value compare_traits() reads from the record */
 const KEY_SURFACE = ['lamel' => 'Lamel', 'gozenek' => 'Gözenek', 'yalanci' => 'Yalancı lamel', 'petek' => 'Petek gibi yüzey', 'beyin' => 'Beyin gibi kıvrımlı yüzey', 'dis' => 'Sarkık dişler', 'gleba' => 'İç doku (gleba)'];
 
@@ -55,7 +78,7 @@ const KEY_LOSABLE = ['halka', 'volva']; // soft only when the answer is "yok": s
 
 /**
  * Taxa that the answers do not rule out. Each taxon carries, per question, what its record says (empty = nothing).
- * A trait missing from the record never excludes: it is listed in 'unrecorded' instead.
+ * A trait missing from the record never excludes: it is listed in 'unrecorded' instead. 'danger' = poisonous or deadly.
  */
 function key_candidates(array $taxa, array $answers): array
 {
@@ -63,7 +86,7 @@ function key_candidates(array $taxa, array $answers): array
     foreach ($taxa as $t) {
         $t['unrecorded'] = [];
         $t['kept'] = [];
-        $danger = in_array($t['edibility'] ?? '', ['poisonous', 'deadly'], true);
+        $danger = $t['danger'] = in_array($t['edibility'] ?? '', ['poisonous', 'deadly'], true);
         foreach ($answers as $id => $answer) {
             if ($answer === KEY_SKIP) {
                 continue;
@@ -128,11 +151,23 @@ function key_warnings(PDO $pdo, array $candidateIds): array
         return [];
     }
     $st = $pdo->prepare(
-        'SELECT a.id AS of_id, a.scientific_name AS of_name, b.id, b.scientific_name, l.risk_level, l.distinguishing_features
+        'SELECT a.id AS of_id, a.scientific_name AS of_name, a.common_name_tr AS of_common,
+                b.id, b.scientific_name, b.common_name_tr, b.image_path, l.risk_level, l.distinguishing_features
          FROM lookalikes l JOIN taxa a ON a.id = l.taxon_id JOIN taxa b ON b.id = l.lookalike_taxon_id
          WHERE l.risk_level IN (\'deadly\', \'high\') AND l.taxon_id IN (' . implode(',', array_fill(0, count($candidateIds), '?')) . ')
          ORDER BY FIELD(l.risk_level, \'deadly\', \'high\'), a.scientific_name, b.scientific_name'
     );
     $st->execute($candidateIds);
     return $st->fetchAll();
+}
+
+/** key_warnings() rows as one entry per dangerous taxon, its rows under 'pairs'. Order and risk come from its first row, which is the worst. */
+function key_warning_groups(array $warnings): array
+{
+    $groups = [];
+    foreach ($warnings as $w) {
+        $groups[$w['id']] ??= $w + ['pairs' => []];
+        $groups[$w['id']]['pairs'][] = $w;
+    }
+    return array_values($groups);
 }

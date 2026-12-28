@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/key.php';
+require_once __DIR__ . '/../includes/key_art.php';
 
 $fails = 0;
 function check(string $name, bool $ok): void
@@ -56,5 +57,30 @@ $caesarea = (int)db()->query("SELECT id FROM taxa WHERE scientific_name = 'Amani
 check('db: hanging teeth lead to Hericium only', $ids(['yuzey' => 'dis']) === ['Hericium erinaceus']);
 check('db: warnings name the deadly double even when only one side is a candidate', in_array('Amanita phalloides', array_column(key_warnings(db(), [$caesarea]), 'scientific_name'), true));
 check('db: no candidates, no warnings', key_warnings(db(), []) === []);
+
+check('every question has a short step name, in the same order', array_keys(KEY_STEPS) === array_keys(KEY_QUESTIONS));
+foreach (KEY_QUESTIONS as $id => [, , $opts]) {
+    check("$id: every fixed answer has a hint, and no hint is left over", array_keys(KEY_HINTS[$id] ?? []) === array_keys($opts));
+    if (in_array($id, ['yuzey', 'halka', 'volva', 'spor'], true)) {
+        $art = array_map(static fn(string $v): string => key_art($id, $v), array_map('strval', array_keys($opts)));
+        check("$id: every answer has its own picture, all valid XML", !in_array('', $art, true) && count(array_unique($art)) === count($opts)
+            && !in_array(false, array_map(static fn(string $svg): bool => simplexml_load_string($svg) !== false, $art), true));
+    }
+}
+check('no picture for an unknown answer', key_art('yuzey', KEY_SKIP) === '' && key_art('ortam', '4') === '');
+
+$rows = key_warnings(db(), array_map('intval', array_column($real, 'id')));
+$groups = key_warning_groups($rows);
+$pairs = static fn(array $r): array => array_map(static fn(array $w): string => $w['of_id'] . '-' . $w['id'], $r);
+$flat = $pairs(array_merge(...array_column($groups, 'pairs')));
+$all = $pairs($rows);
+sort($flat);
+sort($all);
+check('db: grouping keeps every pair', $flat === $all && count($all) > count($groups));
+check('db: one group per dangerous taxon', count(array_unique(array_column($groups, 'id'))) === count($groups));
+$risks = array_column($groups, 'risk_level');
+check('db: deadly groups come first', $risks === array_merge(array_keys($risks, 'deadly') ? array_fill(0, count(array_keys($risks, 'deadly')), 'deadly') : [], array_fill(0, count(array_keys($risks, 'high')), 'high')));
+$mixed = key_warning_groups([['id' => 1, 'of_id' => 5, 'risk_level' => 'deadly'], ['id' => 2, 'of_id' => 5, 'risk_level' => 'high'], ['id' => 1, 'of_id' => 6, 'risk_level' => 'high']]);
+check('a taxon with two risks shows the worse one', array_column($mixed, 'risk_level', 'id') === [1 => 'deadly', 2 => 'high'] && count($mixed[0]['pairs']) === 2);
 
 exit($fails ? 1 : 0);
