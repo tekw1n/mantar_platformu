@@ -3,7 +3,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/taxa.php';
 require_once __DIR__ . '/includes/cultivation.php';
-require_once __DIR__ . '/includes/cultivation_art.php';
 
 $self = BASE_URL . '/yetistirme.php';
 
@@ -93,7 +92,7 @@ $link    = static fn(array $a): string => $self . ($a ? '?' . http_build_query($
 $order   = cult_sources_in([CULT_SPECIES, ['morel', 'truf']]);
 $fit     = count($match['fit']);
 
-// Growing in five pictures: [title, text, value for oyster on straw, its sources]. Values repeat the 'Saman torbası' method.
+// Growing in five steps: [title, text, value for oyster on straw, its sources]. Values repeat the 'Saman torbası' method.
 $stages = [
     ['Malzemeyi hazırla', 'Saman, talaş ya da kütük mantarın besinidir. Islak olmalı ama su damlatmamalı.',
         '10-13 cm saman, bir gece suda', ['ifas']],
@@ -116,15 +115,15 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section" aria-labelledby="how-h">
     <h2 id="how-h">Yetiştirme nasıl işler?</h2>
-    <p>Resimler ve altlarındaki değerler, saman torbasında istiridye içindir. Başka tür ve malzemede değerler değişir.</p>
-    <?= cult_art_defs() ?>
+    <p>Değerler, saman torbasında istiridye içindir. Başka tür ve malzemede değişir.</p>
     <ol class="cult-stages">
         <?php foreach ($stages as $i => [$title, $text, $value, $src]): ?>
         <li>
-            <?= cult_art($i + 1) ?>
             <h3><?= $i + 1 ?>. <?= e($title) ?></h3>
-            <p class="cult-value"><?= e($value) ?><?= cult_cite($src, $order) ?></p>
-            <p><?= e($text) ?></p>
+            <div>
+                <p class="cult-value"><?= e($value) ?><?= cult_cite($src, $order) ?></p>
+                <p><?= e($text) ?></p>
+            </div>
         </li>
         <?php endforeach; ?>
     </ol>

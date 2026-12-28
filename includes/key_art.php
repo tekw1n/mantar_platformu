@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /*
  * Pictures for the answers of the identification key. Inline SVG, 200 x 150, decorative: the text of each answer says the same.
- * Same method as cultivation_art.php: art-f = fill, art-s = stroke, art-c-<token> = colour from the --art-* tokens.
+ * art-f = fill, art-s = stroke, art-c-<token> = colour from the --art-* tokens.
  * SAFETY: they show one feature each. All use the same grey-brown, so no picture looks like a species or hints that it can be eaten.
  */
 

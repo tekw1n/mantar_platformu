@@ -67,6 +67,18 @@ foreach (KEY_QUESTIONS as $id => [, , $opts]) {
             && !in_array(false, array_map(static fn(string $svg): bool => simplexml_load_string($svg) !== false, $art), true));
     }
 }
+// A colour class without a rule or a reference without its gradient would only show as a wrong drawing.
+$art = key_art_defs();
+foreach (KEY_QUESTIONS as $id => [, , $opts]) {
+    $art .= implode('', array_map(static fn(int|string $v): string => key_art($id, (string)$v), array_keys($opts)));
+}
+$css = (string)file_get_contents(__DIR__ . '/../assets/css/style.css');
+preg_match_all('/ id="([^"]+)"/', $art, $artIds);
+preg_match_all('/(?:href="|url\()#([^")]+)/', $art, $refs);
+preg_match_all('/art-c-([a-z-]+)/', $art, $colours);
+$noRule = array_filter(array_unique($colours[1]), static fn(string $c): bool => !str_contains($css, ".art-c-$c { --c: var(--art-$c); }") || !str_contains($css, "--art-$c: #"));
+check('pictures: ids are unique and every reference exists', count($artIds[1]) === count(array_unique($artIds[1])) && array_diff($refs[1], $artIds[1]) === []);
+check('pictures: every colour has a rule and a token ' . implode(', ', $noRule), $noRule === []);
 check('no picture for an unknown answer', key_art('yuzey', KEY_SKIP) === '' && key_art('ortam', '4') === '');
 
 $rows = key_warnings(db(), array_map('intval', array_column($real, 'id')));
