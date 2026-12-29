@@ -179,6 +179,14 @@ require __DIR__ . '/includes/header.php';
     </ul>
     <?php endif; ?>
 </section>
+
+<?php if (is_file(__DIR__ . '/assets/docs/rapor.pdf')): /* git-ignored: it holds personal details, so a fresh clone has no report */ ?>
+<section class="chapter reveal" id="rapor" aria-labelledby="report-h">
+    <h2 id="report-h">Proje raporu</h2>
+    <p>Sitenin amacı, bölümleri, kullanılan teknolojiler, güvenlik önlemleri ve veritabanı diyagramı.</p>
+    <p class="btn-row"><a class="btn btn--primary" href="<?= e(BASE_URL) ?>/assets/docs/rapor.pdf">Raporu aç (PDF)</a></p>
+</section>
+<?php endif; ?>
 <?= glossary_cards($seenTerms) ?>
 <?php
 $footExtra = '<script src="' . e(BASE_URL) . '/assets/js/mycelium.js?v=' . (int)@filemtime(__DIR__ . '/assets/js/mycelium.js') . '" defer></script>';
