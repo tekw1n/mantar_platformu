@@ -18,6 +18,7 @@ Mushroom observation and identification platform (pure PHP 8, MariaDB/MySQL, Lea
    ```
 3. **Config:** create `config/env.local.php` on the server from `config/env.example.php` with the production `DB_*` values. It is git-ignored, so upload it by hand. `config/config.php` picks the profile from `HTTP_HOST` and sets `BASE_URL`.
 4. **Upload (FileZilla):** send the whole project folder to the web root of the account (`/webler/821620241072`). Skip `.git/`, `tests/` and `uploads/*` contents.
+   The report at the bottom of the home page is `assets/docs/rapor.pdf`. It is git-ignored; without the file the section is not shown.
 5. **Permissions (suEXEC):** directories `755`, files `644`. `uploads/` must be writable and keep its `.htaccess` (it only denies script execution; do not add `Options` or `RemoveHandler` lines, they cause HTTP 500 on this server).
 6. **Accounts:** register through the site, then promote the first admin in phpMyAdmin: `UPDATE users SET role = 'admin' WHERE username = '<name>';`
 7. **Smoke test:** home page, `taxa.php`, `map.php`, `tarifler.php`, register, add an observation with photos.

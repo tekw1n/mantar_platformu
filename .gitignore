@@ -6,3 +6,6 @@ uploads/*
 .DS_Store
 *.log
 tools/shots/
+
+# Project report: name and student number, so it is uploaded by hand and never committed
+assets/docs/rapor.pdf
